@@ -22,7 +22,11 @@ import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.escritorio.EscritorioApi;
 import br.com.juridora.escritorio.LimitesDoPlano;
 import br.com.juridora.identidade.dominio.CodificadorSenha;
+import br.com.juridora.identidade.UsuarioAlteradoEvent;
+import br.com.juridora.identidade.UsuarioCadastradoEvent;
+import br.com.juridora.identidade.UsuarioDesativadoEvent;
 import br.com.juridora.identidade.UsuarioGrupoAlteradoEvent;
+import br.com.juridora.identidade.UsuarioReativadoEvent;
 import br.com.juridora.identidade.dominio.Email;
 import br.com.juridora.identidade.dominio.GrupoReservadoAoProprietarioException;
 import br.com.juridora.identidade.dominio.Usuario;
@@ -35,12 +39,13 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionOperations;
 
-/** HU08 e HU10: regras da gestão de usuários, sem banco (a integração fica no {@code GestaoUsuariosIT} e no {@code TrocaDeGrupoIT}). */
+/** HU08, HU10 e HU12: regras da gestão de usuários, sem banco, e os eventos para a auditoria (a integração fica no {@code GestaoUsuariosIT} e no {@code TrocaDeGrupoIT}). */
 class GestaoUsuariosServicoTest {
 
 	private static final UUID ESCRITORIO = UUID.randomUUID();
 	private static final UUID GRUPO = UUID.randomUUID();
 	private static final int LIMITE = 2;
+	private static final Instant AGORA = Instant.parse("2026-11-22T10:00:00Z");
 
 	private final UsuarioRepositorio usuarios = mock(UsuarioRepositorio.class);
 	private final AutorizacaoApi autorizacao = mock(AutorizacaoApi.class);
@@ -58,7 +63,7 @@ class GestaoUsuariosServicoTest {
 	void preparar() {
 		gestao = new GestaoUsuariosServico(usuarios, autorizacao, escritorio, codificador, tenantContext,
 				TransactionOperations.withoutTransaction(), eventos,
-				Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC));
+				Clock.fixed(AGORA, ZoneOffset.UTC));
 		proprietario = comId(Usuario.proprietario("Ana", new Email("ana@exemplo.com"), "hash", GRUPO));
 		membro = comId(Usuario.membro("Bruno", new Email("bruno@exemplo.com"), "hash", GRUPO));
 		when(usuarios.buscar(proprietario.getId())).thenReturn(Optional.of(proprietario));
@@ -233,6 +238,71 @@ class GestaoUsuariosServicoTest {
 		assertThatThrownBy(() -> como(membro, () -> gestao.trocarGrupo(membro.getId(), UUID.randomUUID())))
 				.isInstanceOf(AutoTrocaDeGrupoException.class);
 		assertThat(membro.getGrupoId()).isEqualTo(GRUPO);
+	}
+
+	// ------------------------------------------------------ eventos para a auditoria (HU12)
+
+	@Test
+	void cadastroPublicaOEventoComQuemCadastrou() {
+		when(usuarios.contarAtivosComTrava()).thenReturn(1L);
+
+		comoProprietario(() -> gestao.cadastrar(comando("carla@exemplo.com", GRUPO)));
+
+		UsuarioCadastradoEvent evento = unicoEvento(UsuarioCadastradoEvent.class);
+		assertThat(evento.tenantId()).isEqualTo(ESCRITORIO);
+		assertThat(evento.email()).isEqualTo("carla@exemplo.com");
+		assertThat(evento.grupoId()).isEqualTo(GRUPO);
+		assertThat(evento.proprietario()).isFalse();
+		assertThat(evento.executadoPor()).isEqualTo(proprietario.getId());
+	}
+
+	@Test
+	void alteracaoPublicaAntesEDepois() {
+		comoProprietario(() -> gestao.alterar(membro.getId(), new AlterarUsuarioComando("Bruno Costa", "bc@exemplo.com")));
+
+		assertThat(unicoEvento(UsuarioAlteradoEvent.class)).isEqualTo(new UsuarioAlteradoEvent(ESCRITORIO,
+				membro.getId(), "Bruno", "bruno@exemplo.com", "Bruno Costa", "bc@exemplo.com", proprietario.getId(),
+				AGORA));
+	}
+
+	@Test
+	void alteracaoComOsMesmosDadosNaoPublica() {
+		comoProprietario(() -> gestao.alterar(membro.getId(), new AlterarUsuarioComando("Bruno", "bruno@exemplo.com")));
+
+		verifyNoInteractions(eventos);
+	}
+
+	@Test
+	void desativacaoPublicaSoQuandoOUsuarioEstavaAtivo() {
+		comoProprietario(() -> {
+			gestao.desativar(membro.getId());
+			gestao.desativar(membro.getId());
+			return null;
+		});
+
+		assertThat(unicoEvento(UsuarioDesativadoEvent.class))
+				.isEqualTo(new UsuarioDesativadoEvent(ESCRITORIO, membro.getId(), proprietario.getId(), AGORA));
+	}
+
+	@Test
+	void reativacaoPublicaSoQuandoOUsuarioEstavaDesativado() {
+		when(usuarios.contarAtivosComTrava()).thenReturn(1L);
+		membro.desativar(AGORA);
+
+		comoProprietario(() -> {
+			gestao.reativar(membro.getId());
+			gestao.reativar(membro.getId());
+			return null;
+		});
+
+		assertThat(unicoEvento(UsuarioReativadoEvent.class))
+				.isEqualTo(new UsuarioReativadoEvent(ESCRITORIO, membro.getId(), proprietario.getId(), AGORA));
+	}
+
+	private <E> E unicoEvento(Class<E> tipo) {
+		ArgumentCaptor<Object> evento = ArgumentCaptor.forClass(Object.class);
+		verify(eventos).publishEvent(evento.capture());
+		return tipo.cast(evento.getValue());
 	}
 
 	private static CadastrarUsuarioComando comando(String email, UUID grupo) {

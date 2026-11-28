@@ -83,13 +83,14 @@ financeiro ──(PagamentoRegistradoEvent)──► auditoria
 | `id` | Identificador do registro |
 | `tenant_id` | Escritório do registro |
 | `usuario_id` | Usuário que executou a ação |
-| `acao` | Criação, alteração, exclusão etc. |
+| `acao` | O fato, do enum `AcaoAuditoria` (ex.: `GRUPO_RENOMEADO`, `USUARIO_DESATIVADO`) |
 | `entidade` / `entidade_id` | Entidade afetada e seu identificador |
 | `ocorrido_em` | Data/hora da operação |
 | `dados_alterados` | Dados alterados (JSONB, antes/depois) |
 
 - Registros de auditoria são **somente inserção**: não há endpoint de alteração ou exclusão.
 - Toda operação relevante (criação, alteração e exclusão de dados de negócio, mudanças de permissão, pagamentos, exportações/backup) deve gerar evento auditável.
+- Como fazer (HU12): publique o evento só quando algo muda, com `tenantId`, `executadoPor`, `ocorridoEm` e os valores antes/depois (nunca senha); acrescente o valor em `AcaoAuditoria` (com a `EntidadeAuditada`) e um método `@Async @TransactionalEventListener` no `AuditoriaListener` que monte `antes`/`depois`. A gravação é idempotente pela chave `(tenant_id, acao, entidade_id, ocorrido_em)`, então o mesmo evento reentregue não duplica. Nos testes de integração, a gravação é assíncrona: espere o registro com `ApoioApi.registrosDeAuditoria`.
 
 ## Backup e portabilidade de dados
 

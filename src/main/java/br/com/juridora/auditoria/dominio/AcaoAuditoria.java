@@ -1,0 +1,32 @@
+package br.com.juridora.auditoria.dominio;
+
+/**
+ * O que aconteceu (coluna {@code acao}, RN24), sempre ligado a uma {@link EntidadeAuditada}.
+ * Um valor por fato de negócio, para o proprietário ler o histórico sem interpretar os dados.
+ */
+public enum AcaoAuditoria {
+
+	ESCRITORIO_CADASTRADO(EntidadeAuditada.ESCRITORIO),
+
+	USUARIO_CADASTRADO(EntidadeAuditada.USUARIO),
+	USUARIO_ALTERADO(EntidadeAuditada.USUARIO),
+	USUARIO_GRUPO_ALTERADO(EntidadeAuditada.USUARIO),
+	USUARIO_DESATIVADO(EntidadeAuditada.USUARIO),
+	USUARIO_REATIVADO(EntidadeAuditada.USUARIO),
+
+	GRUPO_CRIADO(EntidadeAuditada.GRUPO),
+	GRUPO_RENOMEADO(EntidadeAuditada.GRUPO),
+	GRUPO_PERMISSOES_ALTERADAS(EntidadeAuditada.GRUPO),
+	GRUPO_EXCLUIDO(EntidadeAuditada.GRUPO);
+
+	private final EntidadeAuditada entidade;
+
+	AcaoAuditoria(EntidadeAuditada entidade) {
+		this.entidade = entidade;
+	}
+
+	public EntidadeAuditada entidade() {
+		return entidade;
+	}
+
+}

@@ -96,7 +96,8 @@ class ControleDeAcessoIT {
 						{"nome": "Recepção %s"}""".formatted(UUID.randomUUID()))),
 				new Rota("definir permissões", PROPRIETARIO,
 						t -> api.alterar(t, grupo + "/permissoes", "{\"permissoes\": []}")),
-				new Rota("excluir grupo", PROPRIETARIO, t -> api.excluir(t, grupo)));
+				new Rota("excluir grupo", PROPRIETARIO, t -> api.excluir(t, grupo)),
+				new Rota("consultar auditoria", "AUDITORIA_VISUALIZAR", t -> api.auditoria(t, "")));
 	}
 
 	// -------------------------------------------------------------- critério 1

@@ -1,6 +1,7 @@
 package br.com.juridora.identidade.aplicacao;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.UUID;
 
 import br.com.juridora.autorizacao.AutorizacaoApi;
@@ -9,7 +10,11 @@ import br.com.juridora.compartilhado.excecao.ValidacaoException;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.escritorio.EscritorioApi;
 import br.com.juridora.identidade.dominio.CodificadorSenha;
+import br.com.juridora.identidade.UsuarioAlteradoEvent;
+import br.com.juridora.identidade.UsuarioCadastradoEvent;
+import br.com.juridora.identidade.UsuarioDesativadoEvent;
 import br.com.juridora.identidade.UsuarioGrupoAlteradoEvent;
+import br.com.juridora.identidade.UsuarioReativadoEvent;
 import br.com.juridora.identidade.dominio.Email;
 import br.com.juridora.identidade.dominio.GrupoReservadoAoProprietarioException;
 import br.com.juridora.identidade.dominio.PoliticaSenha;
@@ -81,6 +86,8 @@ public class GestaoUsuariosServico {
 			garantirGrupoParaMembro(comando.grupoId());
 			garantirVagaNoPlano();
 			Usuario novo = usuarios.adicionar(Usuario.membro(comando.nome(), email, senhaHash, comando.grupoId()));
+			eventos.publishEvent(new UsuarioCadastradoEvent(tenantContext.tenantAtual(), novo.getId(), novo.getNome(),
+					novo.getEmail().valor(), novo.getGrupoId(), false, tenantContext.usuarioAtual(), relogio.instant()));
 			return DadosUsuario.de(novo);
 		});
 	}
@@ -101,8 +108,17 @@ public class GestaoUsuariosServico {
 		if (usuario.isProprietario() && !ehOUsuarioAtual(usuario)) {
 			throw new AcessoNegadoException("Só o proprietário pode alterar o próprio cadastro.");
 		}
+		String nomeAnterior = usuario.getNome();
+		String emailAnterior = usuario.getEmail().valor();
 		usuario.alterar(comando.nome(), new Email(comando.email()));
-		return DadosUsuario.de(usuarios.atualizar(usuario));
+		Usuario atualizado = usuarios.atualizar(usuario);
+		// Salvar os mesmos dados não é alteração: não gera registro na auditoria.
+		if (!nomeAnterior.equals(atualizado.getNome()) || !emailAnterior.equals(atualizado.getEmail().valor())) {
+			eventos.publishEvent(new UsuarioAlteradoEvent(tenantContext.tenantAtual(), id, nomeAnterior, emailAnterior,
+					atualizado.getNome(), atualizado.getEmail().valor(), tenantContext.usuarioAtual(),
+					relogio.instant()));
+		}
+		return DadosUsuario.de(atualizado);
 	}
 
 	/**
@@ -141,8 +157,14 @@ public class GestaoUsuariosServico {
 		if (!usuario.isProprietario() && ehOUsuarioAtual(usuario)) {
 			throw new AutoDesativacaoException();
 		}
-		usuario.desativar(relogio.instant());
+		boolean estavaAtivo = usuario.isAtivo();
+		Instant agora = relogio.instant();
+		usuario.desativar(agora);
 		usuarios.atualizar(usuario);
+		if (estavaAtivo) {
+			eventos.publishEvent(new UsuarioDesativadoEvent(tenantContext.tenantAtual(), id,
+					tenantContext.usuarioAtual(), agora));
+		}
 	}
 
 	@Transactional
@@ -154,6 +176,8 @@ public class GestaoUsuariosServico {
 		garantirVagaNoPlano();
 		usuario.reativar();
 		usuarios.atualizar(usuario);
+		eventos.publishEvent(new UsuarioReativadoEvent(tenantContext.tenantAtual(), id,
+				tenantContext.usuarioAtual(), relogio.instant()));
 	}
 
 	private Usuario encontrar(UUID id) {
