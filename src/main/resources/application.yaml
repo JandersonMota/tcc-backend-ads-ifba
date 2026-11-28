@@ -25,6 +25,13 @@ spring:
       # As tabelas event_publication* são criadas pelo Flyway (V1).
       republish-outstanding-events-on-restart: true
 
+  task:
+    execution:
+      # Listeners @Async (auditoria): ao desligar, espera os que estão rodando terminarem.
+      shutdown:
+        await-termination: true
+        await-termination-period: 10s
+
 springdoc:
   api-docs:
     path: /v3/api-docs

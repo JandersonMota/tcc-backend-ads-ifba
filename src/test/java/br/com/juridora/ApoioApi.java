@@ -1,11 +1,15 @@
 package br.com.juridora;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.jayway.jsonpath.JsonPath;
 import org.springframework.http.HttpHeaders;
@@ -17,7 +21,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 /**
  * Chamadas de API repetidas nos testes de integração: cadastro de escritório (HU05),
  * login (HU06), logout (HU07), gestão de usuários (HU08), grupos (HU09), troca de grupo
- * (HU10) e leitura do corpo da resposta.
+ * (HU10), auditoria (HU12) e leitura do corpo da resposta.
  */
 public final class ApoioApi {
 
@@ -133,6 +137,30 @@ public final class ApoioApi {
 	public MvcTestResult trocarGrupo(String token, UUID usuarioId, UUID grupoId) {
 		return alterar(token, "/api/usuarios/" + usuarioId + "/grupo", """
 				{"grupoId": "%s"}""".formatted(grupoId));
+	}
+
+	// ------------------------------------------------------------------ auditoria (HU12)
+
+	/** {@code GET /api/auditoria} com a query string informada (sem o {@code ?}; pode ser vazia). */
+	public MvcTestResult auditoria(String token, String consulta) {
+		return obter(token, "/api/auditoria" + (consulta.isEmpty() ? "" : "?" + consulta));
+	}
+
+	/**
+	 * Registros de auditoria da consulta, esperando até haver ao menos {@code minimo}: a auditoria
+	 * é gravada depois do commit, em outra thread.
+	 */
+	public List<Map<String, Object>> registrosDeAuditoria(String token, String consulta, int minimo) {
+		AtomicReference<List<Map<String, Object>>> registros =
+				new AtomicReference<>();
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+			MvcTestResult resposta = auditoria(token, consulta);
+			assertThat(resposta).hasStatus(HttpStatus.OK);
+			List<Map<String, Object>> conteudo = JsonPath.read(corpo(resposta), "$.content");
+			assertThat(conteudo).hasSizeGreaterThanOrEqualTo(minimo);
+			registros.set(conteudo);
+		});
+		return registros.get();
 	}
 
 	public static String campo(MvcTestResult resposta, String caminho) {
