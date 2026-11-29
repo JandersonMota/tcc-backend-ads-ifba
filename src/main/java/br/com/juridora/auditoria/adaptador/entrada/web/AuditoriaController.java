@@ -9,6 +9,7 @@ import br.com.juridora.auditoria.dominio.EntidadeAuditada;
 import br.com.juridora.auditoria.dominio.FiltroAuditoria;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -47,7 +48,7 @@ class AuditoriaController {
 			@RequestParam(required = false) AcaoAuditoria acao,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant de,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant ate,
-			@PageableDefault(size = 20) Pageable pagina) {
+			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
 		FiltroAuditoria filtro = new FiltroAuditoria(entidade, entidadeId, usuario, acao, de, ate);
 		// A ordem é sempre do mais recente para o mais antigo; ordenação pedida é ignorada.
 		Pageable semOrdenacao = PageRequest.of(pagina.getPageNumber(), pagina.getPageSize());

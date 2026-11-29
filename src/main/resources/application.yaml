@@ -66,5 +66,5 @@ juridora:
   planos:
     free:
       usuarios-ativos: 2
-      clientes-ativos: 50
+      clientes: 50
       processos-ativos: 50
