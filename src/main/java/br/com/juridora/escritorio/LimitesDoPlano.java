@@ -5,13 +5,13 @@ package br.com.juridora.escritorio;
  * ({@code juridora.planos.<plano>}); ao atingir um limite, só a criação é bloqueada.
  *
  * @param usuariosAtivos máximo de usuários ativos, contando o proprietário
- * @param clientesAtivos máximo de clientes ativos
- * @param processosAtivos máximo de processos ativos (arquivados não contam)
+ * @param clientes máximo de clientes cadastrados, ativos ou desativados (só a exclusão libera vaga)
+ * @param processos máximo de processos cadastrados, em qualquer status (só a exclusão libera vaga)
  */
-public record LimitesDoPlano(int usuariosAtivos, int clientes, int processosAtivos) {
+public record LimitesDoPlano(int usuariosAtivos, int clientes, int processos) {
 
 	public LimitesDoPlano {
-		if (usuariosAtivos < 1 || clientes < 0 || processosAtivos < 0) {
+		if (usuariosAtivos < 1 || clientes < 0 || processos < 0) {
 			throw new IllegalArgumentException("Limites do plano inválidos");
 		}
 	}

@@ -221,7 +221,7 @@ class AuditoriaIT {
 	void filtrosInvalidosRespondem400() {
 		assertThat(api.auditoria(proprietario, "de=2026-11-28T10:00:00Z&ate=2026-11-27T10:00:00Z"))
 				.hasStatus(HttpStatus.BAD_REQUEST);
-		assertThat(api.auditoria(proprietario, "entidade=PROCESSO")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(api.auditoria(proprietario, "entidade=INEXISTENTE")).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(api.auditoria(proprietario, "de=ontem")).hasStatus(HttpStatus.BAD_REQUEST);
 	}
 

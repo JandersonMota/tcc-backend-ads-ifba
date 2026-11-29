@@ -178,6 +178,36 @@ public final class ApoioApi {
 		return cpf.toString();
 	}
 
+	// ------------------------------------------------------------------ processos (HU14)
+
+	/** {@code POST /api/processos} só com o número CNJ informado. */
+	public MvcTestResult cadastrarProcesso(String token, String numeroCnj) {
+		return postar(token, "/api/processos", """
+				{"numeroCnj": "%s"}""".formatted(numeroCnj));
+	}
+
+	/** Processo com número novo que precisa dar certo; devolve o ID. */
+	public UUID processo(String token) {
+		MvcTestResult resposta = cadastrarProcesso(token, numeroCnj());
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	/** Número CNJ válido e aleatório do TJBA (J.TR = 8.05), ajuizado em 2025, formatado. */
+	public static String numeroCnj() {
+		return numeroCnj("8", "05");
+	}
+
+	/** Número CNJ válido e aleatório no segmento e tribunal informados, ajuizado em 2025, formatado. */
+	public static String numeroCnj(String segmento, String tribunal) {
+		java.util.concurrent.ThreadLocalRandom aleatorio = java.util.concurrent.ThreadLocalRandom.current();
+		String sequencial = "%07d".formatted(aleatorio.nextInt(10_000_000));
+		String origem = "%04d".formatted(aleatorio.nextInt(1, 10_000));
+		String semDigito = sequencial + "2025" + segmento + tribunal + origem + "00";
+		int resto = new java.math.BigInteger(semDigito).mod(java.math.BigInteger.valueOf(97)).intValue();
+		return "%s-%02d.2025.%s.%s.%s".formatted(sequencial, 98 - resto, segmento, tribunal, origem);
+	}
+
 	// ------------------------------------------------------------------ auditoria (HU12)
 
 	/** {@code GET /api/auditoria} com a query string informada (sem o {@code ?}; pode ser vazia). */

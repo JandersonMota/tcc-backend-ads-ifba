@@ -1,0 +1,30 @@
+package br.com.juridora.processo.aplicacao.casodeuso;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+import br.com.juridora.processo.DadosCadastraisProcesso;
+import br.com.juridora.processo.dominio.modelo.Processo;
+
+/** Apoio dos casos de uso: o retrato do processo para os eventos e a data de hoje. */
+final class Retratos {
+
+	/** Fuso dos escritórios atendidos no MVP; define o "hoje" das datas do processo. */
+	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+
+	private Retratos() {
+	}
+
+	static DadosCadastraisProcesso dadosCadastrais(Processo processo) {
+		return new DadosCadastraisProcesso(processo.getNumeroCnj().formatado(), processo.getTribunal(),
+				processo.getComarca(), processo.getVara(), processo.getClasse(), processo.getAssunto(),
+				processo.getValorCausa() == null ? null : processo.getValorCausa().toPlainString(),
+				processo.getDataDistribuicao() == null ? null : processo.getDataDistribuicao().toString());
+	}
+
+	static LocalDate hoje(Clock relogio) {
+		return LocalDate.now(relogio.withZone(FUSO));
+	}
+
+}

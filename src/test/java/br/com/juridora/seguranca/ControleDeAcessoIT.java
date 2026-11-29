@@ -3,6 +3,7 @@ package br.com.juridora.seguranca;
 import static br.com.juridora.ApoioApi.campo;
 import static br.com.juridora.ApoioApi.cpf;
 import static br.com.juridora.ApoioApi.emailUnico;
+import static br.com.juridora.ApoioApi.numeroCnj;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
@@ -56,6 +57,8 @@ class ControleDeAcessoIT {
 
 	UUID clienteAlvo;
 
+	UUID processoAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -65,6 +68,7 @@ class ControleDeAcessoIT {
 		advogado = api.grupo(proprietario, "Advogado");
 		personalizado = api.grupoPersonalizado(proprietario, "Recepção");
 		clienteAlvo = api.cliente(proprietario);
+		processoAlvo = api.processo(proprietario);
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -83,6 +87,7 @@ class ControleDeAcessoIT {
 		String usuario = "/api/usuarios/" + alvo;
 		String grupo = "/api/grupos/" + personalizado;
 		String cliente = "/api/clientes/" + clienteAlvo;
+		String processo = "/api/processos/" + processoAlvo;
 		return List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
@@ -112,7 +117,18 @@ class ControleDeAcessoIT {
 				new Rota("reativar cliente", "CLIENTE_EDITAR", t -> api.acionar(t, cliente + "/reativar")),
 				// Cliente novo a cada chamada: a exclusão que dá certo não pode tirar o alvo das outras rotas.
 				new Rota("excluir cliente", "CLIENTE_EXCLUIR",
-						t -> api.excluir(t, "/api/clientes/" + api.cliente(proprietario))));
+						t -> api.excluir(t, "/api/clientes/" + api.cliente(proprietario))),
+				new Rota("listar processos", "PROCESSO_VISUALIZAR", t -> api.obter(t, "/api/processos")),
+				new Rota("buscar processo", "PROCESSO_VISUALIZAR", t -> api.obter(t, processo)),
+				new Rota("cadastrar processo", "PROCESSO_CRIAR", t -> api.cadastrarProcesso(t, numeroCnj())),
+				new Rota("editar processo", "PROCESSO_EDITAR", t -> api.alterar(t, processo, """
+						{"numeroCnj": "%s"}""".formatted(numeroCnj()))),
+				new Rota("suspender processo", "PROCESSO_EDITAR", t -> api.acionar(t, processo + "/suspender")),
+				new Rota("desativar processo", "PROCESSO_EDITAR", t -> api.acionar(t, processo + "/desativar")),
+				new Rota("reativar processo", "PROCESSO_EDITAR", t -> api.acionar(t, processo + "/reativar")),
+				// Processo novo a cada chamada, pelo mesmo motivo do cliente.
+				new Rota("excluir processo", "PROCESSO_EXCLUIR",
+						t -> api.excluir(t, "/api/processos/" + api.processo(proprietario))));
 	}
 
 	// -------------------------------------------------------------- critério 1
@@ -179,6 +195,7 @@ class ControleDeAcessoIT {
 		String usuario = "/api/usuarios/" + usuarioDoOutro;
 		String grupo = "/api/grupos/" + api.grupoPersonalizado(outro, "Recepção");
 		String cliente = "/api/clientes/" + api.cliente(outro);
+		String processo = "/api/processos/" + api.processo(outro);
 
 		List<MvcTestResult> respostas = List.of(
 				api.obter(proprietario, cliente),
@@ -187,6 +204,13 @@ class ControleDeAcessoIT {
 				api.acionar(proprietario, cliente + "/desativar"),
 				api.acionar(proprietario, cliente + "/reativar"),
 				api.excluir(proprietario, cliente),
+				api.obter(proprietario, processo),
+				api.alterar(proprietario, processo, """
+						{"numeroCnj": "%s"}""".formatted(numeroCnj())),
+				api.acionar(proprietario, processo + "/suspender"),
+				api.acionar(proprietario, processo + "/desativar"),
+				api.acionar(proprietario, processo + "/reativar"),
+				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """
 						{"nome": "Invadido", "email": "%s"}""".formatted(emailUnico())),
@@ -202,6 +226,7 @@ class ControleDeAcessoIT {
 		assertThat(api.obter(outro, usuario)).hasStatus(HttpStatus.OK);
 		assertThat(campo(api.obter(outro, grupo), "$.nome")).isEqualTo("Recepção");
 		assertThat(campo(api.obter(outro, cliente), "$.nome")).isEqualTo("Cliente");
+		assertThat(campo(api.obter(outro, processo), "$.status")).isEqualTo("ATIVO");
 	}
 
 	// -------------------------------------------------------------- critério 4
