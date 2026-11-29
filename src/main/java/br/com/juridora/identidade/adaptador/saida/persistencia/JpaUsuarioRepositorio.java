@@ -1,5 +1,7 @@
 package br.com.juridora.identidade.adaptador.saida.persistencia;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -65,6 +67,11 @@ class JpaUsuarioRepositorio implements UsuarioRepositorio {
 	@Override
 	public Optional<Usuario> buscar(UUID id) {
 		return spring.findById(id);
+	}
+
+	@Override
+	public List<Usuario> buscarTodos(Collection<UUID> ids) {
+		return spring.findAllById(ids);
 	}
 
 	@Override

@@ -30,6 +30,12 @@ public interface ProcessoRepositorio {
 
 	Optional<Processo> buscar(UUID id);
 
+	/**
+	 * Como {@link #buscar}, travando o processo ({@code FOR UPDATE}) até o fim da transação: as
+	 * mudanças nos envolvidos do mesmo processo (HU15) acontecem uma de cada vez.
+	 */
+	Optional<Processo> buscarParaAlterar(UUID id);
+
 	Page<Processo> listar(FiltroProcessos filtro, Pageable pagina);
 
 	/** Apaga o processo imediatamente. */

@@ -9,6 +9,7 @@ import br.com.juridora.cliente.ClienteDesativadoEvent;
 import br.com.juridora.cliente.ClienteExcluidoEvent;
 import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.cliente.DadosCadastraisCliente;
+import br.com.juridora.cliente.VinculosDoCliente;
 import br.com.juridora.cliente.dominio.Cliente;
 import br.com.juridora.cliente.dominio.ClienteNaoEncontradoException;
 import br.com.juridora.cliente.dominio.ClienteRepositorio;
@@ -36,22 +37,23 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>cadastrar respeita o limite de clientes do plano (RN09), que conta ativos e
  *       desativados: só excluir libera vaga;</li>
  *   <li>cada mudança publica um evento, e só quando algo muda (a auditoria o registra).</li>
+ *   <li>cliente vinculado a processo não é excluído (RN13, HU15); pode ser desativado.</li>
  * </ul>
- * A exclusão ainda não confere vínculos com processos (RN13): o módulo processo chega na HU14,
- * e a HU15, que cria o vínculo, acrescenta essa verificação.
  */
 @Service
 public class GestaoClientesServico {
 
 	private final ClienteRepositorio clientes;
+	private final VinculosDoCliente vinculos;
 	private final EscritorioApi escritorioApi;
 	private final TenantContext tenantContext;
 	private final ApplicationEventPublisher eventos;
 	private final Clock relogio;
 
-	GestaoClientesServico(ClienteRepositorio clientes, EscritorioApi escritorioApi, TenantContext tenantContext,
-			ApplicationEventPublisher eventos, Clock relogio) {
+	GestaoClientesServico(ClienteRepositorio clientes, VinculosDoCliente vinculos, EscritorioApi escritorioApi,
+			TenantContext tenantContext, ApplicationEventPublisher eventos, Clock relogio) {
 		this.clientes = clientes;
+		this.vinculos = vinculos;
 		this.escritorioApi = escritorioApi;
 		this.tenantContext = tenantContext;
 		this.eventos = eventos;
@@ -132,10 +134,21 @@ public class GestaoClientesServico {
 		}
 	}
 
-	/** Exclui o cliente de vez, ativo ou desativado. */
+	/**
+	 * Exclui o cliente de vez, ativo ou desativado, se não estiver vinculado a nenhum processo (RN13).
+	 * <p>
+	 * Concorrência: o cliente é travado ({@code FOR UPDATE}) antes de conferir os vínculos. Quem o
+	 * vincula a um processo trava o cliente para leitura ({@code FOR SHARE}, {@code ClienteApi}):
+	 * se chegou antes, a exclusão espera e enxerga o vínculo; se chegou depois, não o encontra mais.
+	 *
+	 * @throws ClienteVinculadoAProcessoException se algum processo do escritório tiver o cliente
+	 */
 	@Transactional
 	public void excluir(UUID id) {
-		Cliente cliente = encontrar(id);
+		Cliente cliente = clientes.buscarComTravaDeEscrita(id).orElseThrow(ClienteNaoEncontradoException::new);
+		if (vinculos.possuiProcessos(id)) {
+			throw new ClienteVinculadoAProcessoException();
+		}
 		clientes.excluir(cliente);
 		eventos.publishEvent(new ClienteExcluidoEvent(tenantContext.tenantAtual(), id, cliente.getTipo().name(),
 				cliente.getNome(), cliente.getDocumento(), tenantContext.usuarioAtual(), relogio.instant()));

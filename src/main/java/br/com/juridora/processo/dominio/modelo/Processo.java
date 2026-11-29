@@ -2,18 +2,34 @@ package br.com.juridora.processo.dominio.modelo;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 import br.com.juridora.compartilhado.dominio.EntidadeTenant;
 import br.com.juridora.compartilhado.excecao.ValidacaoException;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 /**
  * Processo judicial acompanhado pelo escritório (HU14, RF12). Agregado do módulo processo:
- * clientes, partes e advogados (HU15) e movimentações (HU16) entram nele depois.
+ * os envolvidos (HU15) são parte dele; as movimentações (HU16) entram depois.
+ * <p>
+ * Envolvidos (RN12): vários clientes e advogados responsáveis, guardados só pelo ID (são de
+ * outros módulos), e várias {@link Parte partes}, até {@value #MAXIMO_ENVOLVIDOS} de cada. Nenhum
+ * é obrigatório: o processo pode ser cadastrado só com o número e ganhar os envolvidos depois.
  * <p>
  * O número CNJ é válido (RN11) e único no escritório; o tribunal sai do número. Comarca, vara,
  * classe, assunto, valor da causa e data de distribuição são opcionais, para cadastrar só com o
@@ -28,6 +44,9 @@ public class Processo extends EntidadeTenant {
 	public static final int TAMANHO_VARA = 150;
 	public static final int TAMANHO_CLASSE = 150;
 	public static final int TAMANHO_ASSUNTO = 200;
+
+	/** Máximo de clientes, de advogados e de partes de um processo (HU15). */
+	public static final int MAXIMO_ENVOLVIDOS = 50;
 
 	/** Até R$ 9.999.999.999.999,99 ({@code NUMERIC(15, 2)}). */
 	public static final BigDecimal VALOR_MAXIMO_CAUSA = new BigDecimal("9999999999999.99");
@@ -60,6 +79,21 @@ public class Processo extends EntidadeTenant {
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 10)
 	private StatusProcesso status;
+
+	/** Clientes do escritório vinculados (RF13), só pelo ID: o cliente é de outro módulo. */
+	@ElementCollection
+	@CollectionTable(name = "processo_cliente", joinColumns = @JoinColumn(name = "processo_id"))
+	@Column(name = "cliente_id", nullable = false)
+	private Set<UUID> clienteIds = new HashSet<>();
+
+	/** Usuários do escritório responsáveis pelo processo (RF12), só pelo ID. */
+	@ElementCollection
+	@CollectionTable(name = "processo_advogado", joinColumns = @JoinColumn(name = "processo_id"))
+	@Column(name = "usuario_id", nullable = false)
+	private Set<UUID> advogadoIds = new HashSet<>();
+
+	@OneToMany(mappedBy = "processo", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<Parte> partes = new ArrayList<>();
 
 	protected Processo() {
 	}
@@ -100,6 +134,100 @@ public class Processo extends EntidadeTenant {
 		boolean mudou = status != novo;
 		status = novo;
 		return mudou;
+	}
+
+	// --------------------------------------------------------- envolvidos (HU15)
+
+	/**
+	 * Substitui os clientes vinculados (RN12); conjunto vazio desvincula todos. Quem chama confere
+	 * antes, pela API do cliente, que os clientes novos existem e estão ativos.
+	 *
+	 * @return {@code true} se o conjunto mudou
+	 * @throws ValidacaoException se passar de {@value #MAXIMO_ENVOLVIDOS} clientes
+	 */
+	public boolean definirClientes(Set<UUID> novos) {
+		return substituir(clienteIds, novos, "clientes");
+	}
+
+	/**
+	 * Substitui os advogados responsáveis (RN12); conjunto vazio retira todos. Quem chama confere
+	 * antes, pela API da identidade, que os usuários novos existem e estão ativos.
+	 *
+	 * @return {@code true} se o conjunto mudou
+	 * @throws ValidacaoException se passar de {@value #MAXIMO_ENVOLVIDOS} advogados
+	 */
+	public boolean definirAdvogados(Set<UUID> novos) {
+		return substituir(advogadoIds, novos, "advogados");
+	}
+
+	/**
+	 * Acrescenta uma parte (RF14).
+	 *
+	 * @throws ValidacaoException se algum dado for inválido ou o processo já tiver {@value #MAXIMO_ENVOLVIDOS} partes
+	 * @throws DocumentoDaParteRepetidoException se o documento já for de outra parte do processo
+	 */
+	public Parte adicionarParte(String nome, TipoPessoa tipoPessoa, String documento, Polo polo) {
+		if (partes.size() >= MAXIMO_ENVOLVIDOS) {
+			throw new ValidacaoException("O processo pode ter até " + MAXIMO_ENVOLVIDOS + " partes.");
+		}
+		Parte parte = new Parte(this, nome, tipoPessoa, documento, polo);
+		garantirDocumentoUnico(parte.getDocumento(), parte);
+		partes.add(parte);
+		return parte;
+	}
+
+	/**
+	 * Substitui os dados de uma parte.
+	 *
+	 * @return {@code true} se algum dado mudou
+	 * @throws ParteNaoEncontradaException se a parte não for deste processo
+	 * @throws DocumentoDaParteRepetidoException se o documento novo já for de outra parte do processo
+	 */
+	public boolean alterarParte(UUID parteId, String nome, TipoPessoa tipoPessoa, String documento, Polo polo) {
+		Parte parte = parte(parteId);
+		garantirDocumentoUnico(tipoPessoa == null ? null : Parte.documentoValido(tipoPessoa, documento), parte);
+		return parte.alterar(nome, tipoPessoa, documento, polo);
+	}
+
+	/**
+	 * Retira a parte do processo.
+	 *
+	 * @return a parte retirada, para o registro do que saiu
+	 * @throws ParteNaoEncontradaException se a parte não for deste processo
+	 */
+	public Parte removerParte(UUID parteId) {
+		Parte parte = parte(parteId);
+		partes.remove(parte);
+		return parte;
+	}
+
+	/** @throws ParteNaoEncontradaException se a parte não for deste processo */
+	public Parte parte(UUID parteId) {
+		return partes.stream().filter(parte -> parte.getId() != null && parte.getId().equals(parteId)).findFirst()
+				.orElseThrow(ParteNaoEncontradaException::new);
+	}
+
+	private void garantirDocumentoUnico(String documento, Parte propria) {
+		if (documento != null && partes.stream()
+				.anyMatch(outra -> outra != propria && documento.equals(outra.getDocumento()))) {
+			throw new DocumentoDaParteRepetidoException();
+		}
+	}
+
+	private static boolean substituir(Set<UUID> atuais, Set<UUID> novos, String nome) {
+		// Sem contains(null): conjuntos imutáveis (Set.of) lançam NullPointerException nele.
+		if (novos == null || novos.stream().anyMatch(Objects::isNull)) {
+			throw new ValidacaoException("Informe a lista de " + nome + " (use [] para nenhum), sem itens vazios.");
+		}
+		if (novos.size() > MAXIMO_ENVOLVIDOS) {
+			throw new ValidacaoException("O processo pode ter até " + MAXIMO_ENVOLVIDOS + " " + nome + ".");
+		}
+		if (atuais.equals(novos)) {
+			return false;
+		}
+		atuais.retainAll(novos);
+		atuais.addAll(novos);
+		return true;
 	}
 
 	private void preencher(NumeroCnj numero, String comarca, String vara, String classe, String assunto,
@@ -195,6 +323,21 @@ public class Processo extends EntidadeTenant {
 
 	public StatusProcesso getStatus() {
 		return status;
+	}
+
+	public Set<UUID> getClienteIds() {
+		return Set.copyOf(clienteIds);
+	}
+
+	public Set<UUID> getAdvogadoIds() {
+		return Set.copyOf(advogadoIds);
+	}
+
+	/** Partes do processo: polo ativo, passivo e terceiros, cada polo em ordem de nome. */
+	public List<Parte> getPartes() {
+		return partes.stream()
+				.sorted(Comparator.comparing(Parte::getPolo).thenComparing(Parte::getNome, String.CASE_INSENSITIVE_ORDER))
+				.toList();
 	}
 
 	@Override

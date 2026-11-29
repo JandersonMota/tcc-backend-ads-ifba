@@ -21,7 +21,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 /**
  * Chamadas de API repetidas nos testes de integração: cadastro de escritório (HU05),
  * login (HU06), logout (HU07), gestão de usuários (HU08), grupos (HU09), troca de grupo
- * (HU10), auditoria (HU12), clientes (HU13) e leitura do corpo da resposta.
+ * (HU10), auditoria (HU12), clientes (HU13), processos (HU14), envolvidos do processo (HU15) e
+ * leitura do corpo da resposta.
  */
 public final class ApoioApi {
 
@@ -206,6 +207,38 @@ public final class ApoioApi {
 		String semDigito = sequencial + "2025" + segmento + tribunal + origem + "00";
 		int resto = new java.math.BigInteger(semDigito).mod(java.math.BigInteger.valueOf(97)).intValue();
 		return "%s-%02d.2025.%s.%s.%s".formatted(sequencial, 98 - resto, segmento, tribunal, origem);
+	}
+
+	// ------------------------------------------------------- envolvidos do processo (HU15)
+
+	/** {@code PUT /api/processos/{id}/clientes} com o conjunto informado. */
+	public MvcTestResult definirClientes(String token, UUID processoId, UUID... clienteIds) {
+		return alterar(token, "/api/processos/" + processoId + "/clientes", """
+				{"clienteIds": [%s]}""".formatted(lista(clienteIds)));
+	}
+
+	/** {@code PUT /api/processos/{id}/advogados} com o conjunto informado. */
+	public MvcTestResult definirAdvogados(String token, UUID processoId, UUID... usuarioIds) {
+		return alterar(token, "/api/processos/" + processoId + "/advogados", """
+				{"advogadoIds": [%s]}""".formatted(lista(usuarioIds)));
+	}
+
+	/** {@code POST /api/processos/{id}/partes} de pessoa física sem documento. */
+	public MvcTestResult adicionarParte(String token, UUID processoId, String nome, String polo) {
+		return postar(token, "/api/processos/" + processoId + "/partes", """
+				{"nome": "%s", "tipoPessoa": "PF", "polo": "%s"}""".formatted(nome, polo));
+	}
+
+	/** Parte que precisa dar certo; devolve o ID. */
+	public UUID parte(String token, UUID processoId) {
+		MvcTestResult resposta = adicionarParte(token, processoId, "Parte", "PASSIVO");
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	private static String lista(UUID... ids) {
+		return java.util.Arrays.stream(ids).map(id -> "\"" + id + "\"")
+				.collect(java.util.stream.Collectors.joining(", "));
 	}
 
 	// ------------------------------------------------------------------ auditoria (HU12)

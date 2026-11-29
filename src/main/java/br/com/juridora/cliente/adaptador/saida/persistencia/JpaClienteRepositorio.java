@@ -1,6 +1,7 @@
 package br.com.juridora.cliente.adaptador.saida.persistencia;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -62,6 +63,21 @@ class JpaClienteRepositorio implements ClienteRepositorio {
 	@Override
 	public Optional<Cliente> buscar(UUID id) {
 		return spring.findById(id);
+	}
+
+	@Override
+	public Optional<Cliente> buscarComTravaDeEscrita(UUID id) {
+		return spring.buscarComTravaDeEscrita(id);
+	}
+
+	@Override
+	public Optional<Cliente> buscarComTravaDeLeitura(UUID id) {
+		return spring.buscarComTravaDeLeitura(id);
+	}
+
+	@Override
+	public List<Cliente> buscarTodos(Collection<UUID> ids) {
+		return spring.findAllById(ids);
 	}
 
 	@Override

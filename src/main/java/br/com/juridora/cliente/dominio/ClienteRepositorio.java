@@ -1,5 +1,7 @@
 package br.com.juridora.cliente.dominio;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +27,21 @@ public interface ClienteRepositorio {
 
 	/** Cliente do escritório da execução; vazio se não existir ou for de outro escritório. */
 	Optional<Cliente> buscar(UUID id);
+
+	/**
+	 * Como {@link #buscar}, travando o cliente para escrita ({@code FOR UPDATE}) até o fim da
+	 * transação: quem o vincula a um processo espera (RN13).
+	 */
+	Optional<Cliente> buscarComTravaDeEscrita(UUID id);
+
+	/**
+	 * Como {@link #buscar}, travando o cliente para leitura ({@code FOR SHARE}) até o fim da
+	 * transação: ele não pode ser excluído enquanto é vinculado a um processo (RN13).
+	 */
+	Optional<Cliente> buscarComTravaDeLeitura(UUID id);
+
+	/** Clientes do escritório da execução com os IDs informados; os demais são ignorados. */
+	List<Cliente> buscarTodos(Collection<UUID> ids);
 
 	/** Clientes do escritório da execução que atendem ao filtro. */
 	Page<Cliente> listar(FiltroClientes filtro, Pageable pagina);

@@ -21,6 +21,7 @@ import br.com.juridora.cliente.ClienteDesativadoEvent;
 import br.com.juridora.cliente.ClienteCadastradoEvent;
 import br.com.juridora.cliente.ClienteExcluidoEvent;
 import br.com.juridora.cliente.ClienteReativadoEvent;
+import br.com.juridora.cliente.VinculosDoCliente;
 import br.com.juridora.cliente.dominio.Cliente;
 import br.com.juridora.cliente.dominio.ClienteNaoEncontradoException;
 import br.com.juridora.cliente.dominio.ClienteRepositorio;
@@ -45,6 +46,7 @@ class GestaoClientesServicoTest {
 	private static final String CPF = "529.982.247-25";
 
 	private final ClienteRepositorio clientes = mock(ClienteRepositorio.class);
+	private final VinculosDoCliente vinculos = mock(VinculosDoCliente.class);
 	private final EscritorioApi escritorio = mock(EscritorioApi.class);
 	private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
 	private final TenantContext tenantContext = new TenantContext();
@@ -55,10 +57,11 @@ class GestaoClientesServicoTest {
 
 	@BeforeEach
 	void preparar() {
-		gestao = new GestaoClientesServico(clientes, escritorio, tenantContext, eventos,
+		gestao = new GestaoClientesServico(clientes, vinculos, escritorio, tenantContext, eventos,
 				Clock.fixed(AGORA, ZoneOffset.UTC));
 		ana = comId(new Cliente(TipoCliente.PF, "Ana", CPF, null, "ana@exemplo.com", null, null));
 		when(clientes.buscar(ana.getId())).thenReturn(Optional.of(ana));
+		when(clientes.buscarComTravaDeEscrita(ana.getId())).thenReturn(Optional.of(ana));
 		when(clientes.adicionar(any())).thenAnswer(chamada -> comId(chamada.getArgument(0)));
 		when(clientes.atualizar(any())).thenAnswer(chamada -> chamada.getArgument(0));
 		when(escritorio.limitesDoPlano()).thenReturn(new LimitesDoPlano(2, LIMITE, 50));
@@ -155,6 +158,20 @@ class GestaoClientesServicoTest {
 		verify(clientes).excluir(ana);
 		assertThat(unicoEvento(ClienteExcluidoEvent.class)).isEqualTo(new ClienteExcluidoEvent(ESCRITORIO,
 				ana.getId(), "PF", "Ana", "52998224725", USUARIO, AGORA));
+	}
+
+	@Test
+	void clienteVinculadoAProcessoNaoEExcluido() {
+		when(vinculos.possuiProcessos(ana.getId())).thenReturn(true);
+
+		assertThatThrownBy(() -> executar(() -> {
+			gestao.excluir(ana.getId());
+			return null;
+		})).isInstanceOf(ClienteVinculadoAProcessoException.class)
+				.hasMessage("O cliente está vinculado a processo e não pode ser excluído."
+						+ " Desvincule-o dos processos ou desative-o.");
+		verify(clientes, never()).excluir(any());
+		verifyNoInteractions(eventos);
 	}
 
 	@Test
