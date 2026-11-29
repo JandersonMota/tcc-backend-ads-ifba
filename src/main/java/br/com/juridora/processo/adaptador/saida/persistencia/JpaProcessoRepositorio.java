@@ -11,6 +11,7 @@ import br.com.juridora.processo.dominio.modelo.NumeroCnj;
 import br.com.juridora.processo.dominio.modelo.NumeroCnjJaCadastradoException;
 import br.com.juridora.processo.dominio.modelo.Processo;
 import br.com.juridora.processo.dominio.repositorio.ProcessoRepositorio;
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,9 +45,12 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 
 	private final JdbcClient jdbc;
 
-	JpaProcessoRepositorio(SpringProcessoRepositorio spring, JdbcClient jdbc) {
+	private final EntityManager entityManager;
+
+	JpaProcessoRepositorio(SpringProcessoRepositorio spring, JdbcClient jdbc, EntityManager entityManager) {
 		this.spring = spring;
 		this.jdbc = jdbc;
+		this.entityManager = entityManager;
 	}
 
 	@Override
@@ -62,6 +66,11 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 	@Override
 	public Optional<Processo> buscar(UUID id) {
 		return spring.findById(id);
+	}
+
+	@Override
+	public Optional<Processo> buscarParaAlterar(UUID id) {
+		return spring.buscarComTravaDeEscrita(id);
 	}
 
 	@Override
@@ -111,7 +120,11 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 
 	private Processo gravar(Processo processo) {
 		try {
-			return spring.saveAndFlush(processo);
+			// Processo já carregado nesta transação: só o flush, para as partes novas ganharem o ID
+			// na própria instância (um merge criaria cópias delas).
+			Processo gravado = entityManager.contains(processo) ? processo : spring.save(processo);
+			spring.flush();
+			return gravado;
 		}
 		catch (DataIntegrityViolationException excecao) {
 			if (violouNumeroUnico(excecao)) {

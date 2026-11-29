@@ -1,5 +1,7 @@
 package br.com.juridora.identidade.dominio;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +27,9 @@ public interface UsuarioRepositorio {
 
 	/** Usuário do escritório da execução; vazio se não existir ou for de outro escritório. */
 	Optional<Usuario> buscar(UUID id);
+
+	/** Usuários do escritório da execução com os IDs informados; os demais são ignorados (HU15). */
+	List<Usuario> buscarTodos(Collection<UUID> ids);
 
 	/** Usuários do escritório da execução, ativos e desativados. */
 	Page<Usuario> listar(Pageable pagina);

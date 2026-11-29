@@ -59,6 +59,8 @@ class ControleDeAcessoIT {
 
 	UUID processoAlvo;
 
+	UUID parteAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -69,6 +71,7 @@ class ControleDeAcessoIT {
 		personalizado = api.grupoPersonalizado(proprietario, "Recepção");
 		clienteAlvo = api.cliente(proprietario);
 		processoAlvo = api.processo(proprietario);
+		parteAlvo = api.parte(proprietario, processoAlvo);
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -128,7 +131,20 @@ class ControleDeAcessoIT {
 				new Rota("reativar processo", "PROCESSO_EDITAR", t -> api.acionar(t, processo + "/reativar")),
 				// Processo novo a cada chamada, pelo mesmo motivo do cliente.
 				new Rota("excluir processo", "PROCESSO_EXCLUIR",
-						t -> api.excluir(t, "/api/processos/" + api.processo(proprietario))));
+						t -> api.excluir(t, "/api/processos/" + api.processo(proprietario))),
+				new Rota("envolvidos do processo", "PROCESSO_VISUALIZAR", t -> api.obter(t, processo + "/envolvidos")),
+				new Rota("definir clientes do processo", "PROCESSO_EDITAR",
+						t -> api.definirClientes(t, processoAlvo, clienteAlvo)),
+				new Rota("definir advogados do processo", "PROCESSO_EDITAR",
+						t -> api.definirAdvogados(t, processoAlvo, alvo)),
+				new Rota("listar partes", "PROCESSO_VISUALIZAR", t -> api.obter(t, processo + "/partes")),
+				new Rota("adicionar parte", "PROCESSO_EDITAR",
+						t -> api.adicionarParte(t, processoAlvo, "Nova", "ATIVO")),
+				new Rota("editar parte", "PROCESSO_EDITAR", t -> api.alterar(t, processo + "/partes/" + parteAlvo, """
+						{"nome": "Editada", "tipoPessoa": "PF", "polo": "TERCEIRO"}""")),
+				// Parte nova a cada chamada, pelo mesmo motivo do cliente.
+				new Rota("remover parte", "PROCESSO_EDITAR",
+						t -> api.excluir(t, processo + "/partes/" + api.parte(proprietario, processoAlvo))));
 	}
 
 	// -------------------------------------------------------------- critério 1
@@ -195,7 +211,9 @@ class ControleDeAcessoIT {
 		String usuario = "/api/usuarios/" + usuarioDoOutro;
 		String grupo = "/api/grupos/" + api.grupoPersonalizado(outro, "Recepção");
 		String cliente = "/api/clientes/" + api.cliente(outro);
-		String processo = "/api/processos/" + api.processo(outro);
+		UUID processoDoOutro = api.processo(outro);
+		String processo = "/api/processos/" + processoDoOutro;
+		UUID parteDoOutro = api.parte(outro, processoDoOutro);
 
 		List<MvcTestResult> respostas = List.of(
 				api.obter(proprietario, cliente),
@@ -210,6 +228,15 @@ class ControleDeAcessoIT {
 				api.acionar(proprietario, processo + "/suspender"),
 				api.acionar(proprietario, processo + "/desativar"),
 				api.acionar(proprietario, processo + "/reativar"),
+				api.obter(proprietario, processo + "/envolvidos"),
+				api.alterar(proprietario, processo + "/clientes", "{\"clienteIds\": []}"),
+				api.alterar(proprietario, processo + "/advogados", "{\"advogadoIds\": []}"),
+				api.obter(proprietario, processo + "/partes"),
+				api.postar(proprietario, processo + "/partes", """
+						{"nome": "Invasora", "tipoPessoa": "PF", "polo": "ATIVO"}"""),
+				api.alterar(proprietario, processo + "/partes/" + parteDoOutro, """
+						{"nome": "Invadida", "tipoPessoa": "PF", "polo": "ATIVO"}"""),
+				api.excluir(proprietario, processo + "/partes/" + parteDoOutro),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

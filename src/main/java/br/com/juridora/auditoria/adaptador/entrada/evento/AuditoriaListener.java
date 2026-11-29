@@ -27,9 +27,14 @@ import br.com.juridora.identidade.UsuarioCadastradoEvent;
 import br.com.juridora.identidade.UsuarioDesativadoEvent;
 import br.com.juridora.identidade.UsuarioGrupoAlteradoEvent;
 import br.com.juridora.identidade.UsuarioReativadoEvent;
+import br.com.juridora.processo.ProcessoAdvogadosAlteradosEvent;
 import br.com.juridora.processo.ProcessoAlteradoEvent;
 import br.com.juridora.processo.ProcessoCadastradoEvent;
+import br.com.juridora.processo.ProcessoClientesAlteradosEvent;
 import br.com.juridora.processo.ProcessoExcluidoEvent;
+import br.com.juridora.processo.ProcessoParteAdicionadaEvent;
+import br.com.juridora.processo.ProcessoParteAlteradaEvent;
+import br.com.juridora.processo.ProcessoParteRemovidaEvent;
 import br.com.juridora.processo.ProcessoStatusAlteradoEvent;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -209,7 +214,71 @@ class AuditoriaListener {
 				evento.ocorridoEm(), dados("numeroCnj", evento.numeroCnj()), null);
 	}
 
+	// ------------------------------------------------- envolvidos do processo (HU15)
+	// A entidade é o processo: o histórico dele mostra quem entrou e saiu. Nas partes, o parteId
+	// vai nos dados, para distinguir partes com o mesmo nome.
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarClientesDoProcesso(ProcessoClientesAlteradosEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PROCESSO_CLIENTES_ALTERADOS,
+				evento.processoId(), evento.ocorridoEm(), dados("clienteIds", ordenados(evento.anteriores())),
+				dados("clienteIds", ordenados(evento.atuais())));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarAdvogadosDoProcesso(ProcessoAdvogadosAlteradosEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PROCESSO_ADVOGADOS_ALTERADOS,
+				evento.processoId(), evento.ocorridoEm(), dados("advogadoIds", ordenados(evento.anteriores())),
+				dados("advogadoIds", ordenados(evento.atuais())));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAdicionarParte(ProcessoParteAdicionadaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PROCESSO_PARTE_ADICIONADA,
+				evento.processoId(), evento.ocorridoEm(), null, comParte(evento.parteId(),
+						informados(evento.dados().campos())));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarParte(ProcessoParteAlteradaEvent evento) {
+		Map<String, Object> antes = new LinkedHashMap<>();
+		Map<String, Object> depois = new LinkedHashMap<>();
+		Map<String, Object> atuais = evento.atuais().campos();
+		evento.anteriores().campos().forEach((campo, valor) -> {
+			if (!Objects.equals(valor, atuais.get(campo))) {
+				antes.put(campo, valor);
+				depois.put(campo, atuais.get(campo));
+			}
+		});
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PROCESSO_PARTE_ALTERADA,
+				evento.processoId(), evento.ocorridoEm(), comParte(evento.parteId(), antes),
+				comParte(evento.parteId(), depois));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoRemoverParte(ProcessoParteRemovidaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PROCESSO_PARTE_REMOVIDA,
+				evento.processoId(), evento.ocorridoEm(), comParte(evento.parteId(),
+						informados(evento.dados().campos())), null);
+	}
+
 	// ----------------------------------------------------------------- apoio
+
+	/** Os dados com o {@code parteId} na frente. */
+	private static Map<String, Object> comParte(UUID parteId, Map<String, Object> campos) {
+		Map<String, Object> dados = dados("parteId", parteId);
+		dados.putAll(campos);
+		return dados;
+	}
+
+	private static List<String> ordenados(Collection<UUID> ids) {
+		return ids.stream().map(UUID::toString).sorted().toList();
+	}
 
 	/** Registra só os campos que mudaram; um campo apagado aparece como {@code null} no depois. */
 	private void registrarAlteracao(UUID tenantId, UUID usuarioId, AcaoAuditoria acao, UUID entidadeId,
