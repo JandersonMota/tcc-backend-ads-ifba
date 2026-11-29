@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import br.com.juridora.auditoria.aplicacao.RegistrarAuditoriaServico;
@@ -14,6 +15,11 @@ import br.com.juridora.autorizacao.GrupoCriadoEvent;
 import br.com.juridora.autorizacao.GrupoExcluidoEvent;
 import br.com.juridora.autorizacao.GrupoRenomeadoEvent;
 import br.com.juridora.autorizacao.PermissoesDoGrupoAlteradasEvent;
+import br.com.juridora.cliente.ClienteAlteradoEvent;
+import br.com.juridora.cliente.ClienteDesativadoEvent;
+import br.com.juridora.cliente.ClienteCadastradoEvent;
+import br.com.juridora.cliente.ClienteExcluidoEvent;
+import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.escritorio.EscritorioCadastradoEvent;
 import br.com.juridora.identidade.UsuarioAlteradoEvent;
@@ -126,7 +132,69 @@ class AuditoriaListener {
 				evento.ocorridoEm(), dados("nome", evento.nome()), null);
 	}
 
+	// --------------------------------------------------------------- cliente
+
+	@Async
+	@TransactionalEventListener
+	void aoCadastrarCliente(ClienteCadastradoEvent evento) {
+		Map<String, Object> depois = informados(evento.dados().campos());
+		depois.put("ativo", true);
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CLIENTE_CADASTRADO, evento.clienteId(),
+				evento.ocorridoEm(), null, depois);
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarCliente(ClienteAlteradoEvent evento) {
+		// Só os campos que mudaram; um campo apagado aparece como null no depois.
+		Map<String, Object> anteriores = evento.anteriores().campos();
+		Map<String, Object> atuais = evento.atuais().campos();
+		Map<String, Object> antes = new LinkedHashMap<>();
+		Map<String, Object> depois = new LinkedHashMap<>();
+		anteriores.forEach((campo, valor) -> {
+			if (!Objects.equals(valor, atuais.get(campo))) {
+				antes.put(campo, valor);
+				depois.put(campo, atuais.get(campo));
+			}
+		});
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CLIENTE_ALTERADO, evento.clienteId(),
+				evento.ocorridoEm(), antes, depois);
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoDesativarCliente(ClienteDesativadoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CLIENTE_DESATIVADO, evento.clienteId(),
+				evento.ocorridoEm(), dados("ativo", true), dados("ativo", false));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoReativarCliente(ClienteReativadoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CLIENTE_REATIVADO, evento.clienteId(),
+				evento.ocorridoEm(), dados("ativo", false), dados("ativo", true));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirCliente(ClienteExcluidoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CLIENTE_EXCLUIDO, evento.clienteId(),
+				evento.ocorridoEm(), dados("tipo", evento.tipo(), "nome", evento.nome(), "documento",
+						evento.documento()), null);
+	}
+
 	// ----------------------------------------------------------------- apoio
+
+	/** Só os campos com valor (nem nulo nem lista vazia), na mesma ordem. */
+	private static Map<String, Object> informados(Map<String, Object> campos) {
+		Map<String, Object> informados = new LinkedHashMap<>();
+		campos.forEach((campo, valor) -> {
+			if (valor != null && !(valor instanceof Collection<?> lista && lista.isEmpty())) {
+				informados.put(campo, valor);
+			}
+		});
+		return informados;
+	}
 
 	private void registrar(UUID tenantId, UUID usuarioId, AcaoAuditoria acao, UUID entidadeId, Instant ocorridoEm,
 			Map<String, Object> antes, Map<String, Object> depois) {

@@ -8,6 +8,7 @@ import br.com.juridora.identidade.aplicacao.DadosUsuario;
 import br.com.juridora.identidade.aplicacao.GestaoUsuariosServico;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -46,7 +47,7 @@ class UsuarioController {
 
 	@GetMapping
 	@PreAuthorize("hasAuthority('USUARIO_VISUALIZAR')")
-	PagedModel<UsuarioResponse> listar(@PageableDefault(size = 20, sort = "nome") Pageable pagina) {
+	PagedModel<UsuarioResponse> listar(@ParameterObject @PageableDefault(size = 20, sort = "nome") Pageable pagina) {
 		return new PagedModel<>(gestao.listar(comOrdenacaoPermitida(pagina)).map(UsuarioResponse::de));
 	}
 

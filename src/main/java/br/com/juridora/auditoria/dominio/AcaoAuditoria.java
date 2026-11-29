@@ -17,7 +17,13 @@ public enum AcaoAuditoria {
 	GRUPO_CRIADO(EntidadeAuditada.GRUPO),
 	GRUPO_RENOMEADO(EntidadeAuditada.GRUPO),
 	GRUPO_PERMISSOES_ALTERADAS(EntidadeAuditada.GRUPO),
-	GRUPO_EXCLUIDO(EntidadeAuditada.GRUPO);
+	GRUPO_EXCLUIDO(EntidadeAuditada.GRUPO),
+
+	CLIENTE_CADASTRADO(EntidadeAuditada.CLIENTE),
+	CLIENTE_ALTERADO(EntidadeAuditada.CLIENTE),
+	CLIENTE_DESATIVADO(EntidadeAuditada.CLIENTE),
+	CLIENTE_REATIVADO(EntidadeAuditada.CLIENTE),
+	CLIENTE_EXCLUIDO(EntidadeAuditada.CLIENTE);
 
 	private final EntidadeAuditada entidade;
 

@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 /**
  * Chamadas de API repetidas nos testes de integração: cadastro de escritório (HU05),
  * login (HU06), logout (HU07), gestão de usuários (HU08), grupos (HU09), troca de grupo
- * (HU10), auditoria (HU12) e leitura do corpo da resposta.
+ * (HU10), auditoria (HU12), clientes (HU13) e leitura do corpo da resposta.
  */
 public final class ApoioApi {
 
@@ -137,6 +137,45 @@ public final class ApoioApi {
 	public MvcTestResult trocarGrupo(String token, UUID usuarioId, UUID grupoId) {
 		return alterar(token, "/api/usuarios/" + usuarioId + "/grupo", """
 				{"grupoId": "%s"}""".formatted(grupoId));
+	}
+
+	// ------------------------------------------------------------------- clientes (HU13)
+
+	/** {@code POST /api/clientes} de pessoa física com o nome e o CPF informados. */
+	public MvcTestResult cadastrarCliente(String token, String nome, String cpf) {
+		return postar(token, "/api/clientes", """
+				{"tipo": "PF", "nome": "%s", "documento": "%s"}""".formatted(nome, cpf));
+	}
+
+	/** Cliente PF com CPF novo que precisa dar certo; devolve o ID. */
+	public UUID cliente(String token) {
+		MvcTestResult resposta = cadastrarCliente(token, "Cliente", cpf());
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	/** CPF válido e aleatório, só com os dígitos. */
+	public static String cpf() {
+		int[] digitos = new int[11];
+		do {
+			for (int i = 0; i < 9; i++) {
+				digitos[i] = java.util.concurrent.ThreadLocalRandom.current().nextInt(10);
+			}
+		}
+		while (java.util.Arrays.stream(digitos, 0, 9).distinct().count() == 1);
+		for (int tamanho = 9; tamanho <= 10; tamanho++) {
+			int soma = 0;
+			for (int i = 0; i < tamanho; i++) {
+				soma += digitos[i] * (tamanho + 1 - i);
+			}
+			int resto = soma % 11;
+			digitos[tamanho] = resto < 2 ? 0 : 11 - resto;
+		}
+		StringBuilder cpf = new StringBuilder();
+		for (int digito : digitos) {
+			cpf.append(digito);
+		}
+		return cpf.toString();
 	}
 
 	// ------------------------------------------------------------------ auditoria (HU12)

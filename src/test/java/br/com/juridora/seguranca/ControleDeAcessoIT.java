@@ -1,6 +1,7 @@
 package br.com.juridora.seguranca;
 
 import static br.com.juridora.ApoioApi.campo;
+import static br.com.juridora.ApoioApi.cpf;
 import static br.com.juridora.ApoioApi.emailUnico;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,6 +54,8 @@ class ControleDeAcessoIT {
 
 	UUID personalizado;
 
+	UUID clienteAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -61,6 +64,7 @@ class ControleDeAcessoIT {
 		alvo = api.membro(proprietario, emailUnico(), "Advogado");
 		advogado = api.grupo(proprietario, "Advogado");
 		personalizado = api.grupoPersonalizado(proprietario, "Recepção");
+		clienteAlvo = api.cliente(proprietario);
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -78,6 +82,7 @@ class ControleDeAcessoIT {
 	private List<Rota> rotas() {
 		String usuario = "/api/usuarios/" + alvo;
 		String grupo = "/api/grupos/" + personalizado;
+		String cliente = "/api/clientes/" + clienteAlvo;
 		return List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
@@ -97,7 +102,17 @@ class ControleDeAcessoIT {
 				new Rota("definir permissões", PROPRIETARIO,
 						t -> api.alterar(t, grupo + "/permissoes", "{\"permissoes\": []}")),
 				new Rota("excluir grupo", PROPRIETARIO, t -> api.excluir(t, grupo)),
-				new Rota("consultar auditoria", "AUDITORIA_VISUALIZAR", t -> api.auditoria(t, "")));
+				new Rota("consultar auditoria", "AUDITORIA_VISUALIZAR", t -> api.auditoria(t, "")),
+				new Rota("listar clientes", "CLIENTE_VISUALIZAR", t -> api.obter(t, "/api/clientes")),
+				new Rota("buscar cliente", "CLIENTE_VISUALIZAR", t -> api.obter(t, cliente)),
+				new Rota("cadastrar cliente", "CLIENTE_CRIAR", t -> api.cadastrarCliente(t, "Novo", cpf())),
+				new Rota("editar cliente", "CLIENTE_EDITAR", t -> api.alterar(t, cliente, """
+						{"tipo": "PF", "nome": "Editado", "documento": "%s"}""".formatted(cpf()))),
+				new Rota("desativar cliente", "CLIENTE_EDITAR", t -> api.acionar(t, cliente + "/desativar")),
+				new Rota("reativar cliente", "CLIENTE_EDITAR", t -> api.acionar(t, cliente + "/reativar")),
+				// Cliente novo a cada chamada: a exclusão que dá certo não pode tirar o alvo das outras rotas.
+				new Rota("excluir cliente", "CLIENTE_EXCLUIR",
+						t -> api.excluir(t, "/api/clientes/" + api.cliente(proprietario))));
 	}
 
 	// -------------------------------------------------------------- critério 1
@@ -163,8 +178,15 @@ class ControleDeAcessoIT {
 		UUID usuarioDoOutro = api.membro(outro, emailUnico(), "Advogado");
 		String usuario = "/api/usuarios/" + usuarioDoOutro;
 		String grupo = "/api/grupos/" + api.grupoPersonalizado(outro, "Recepção");
+		String cliente = "/api/clientes/" + api.cliente(outro);
 
 		List<MvcTestResult> respostas = List.of(
+				api.obter(proprietario, cliente),
+				api.alterar(proprietario, cliente, """
+						{"tipo": "PF", "nome": "Invadido", "documento": "%s"}""".formatted(cpf())),
+				api.acionar(proprietario, cliente + "/desativar"),
+				api.acionar(proprietario, cliente + "/reativar"),
+				api.excluir(proprietario, cliente),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """
 						{"nome": "Invadido", "email": "%s"}""".formatted(emailUnico())),
@@ -179,6 +201,7 @@ class ControleDeAcessoIT {
 		assertThat(respostas).allSatisfy(resposta -> assertThat(resposta).hasStatus(HttpStatus.NOT_FOUND));
 		assertThat(api.obter(outro, usuario)).hasStatus(HttpStatus.OK);
 		assertThat(campo(api.obter(outro, grupo), "$.nome")).isEqualTo("Recepção");
+		assertThat(campo(api.obter(outro, cliente), "$.nome")).isEqualTo("Cliente");
 	}
 
 	// -------------------------------------------------------------- critério 4

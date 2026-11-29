@@ -8,10 +8,10 @@ package br.com.juridora.escritorio;
  * @param clientesAtivos máximo de clientes ativos
  * @param processosAtivos máximo de processos ativos (arquivados não contam)
  */
-public record LimitesDoPlano(int usuariosAtivos, int clientesAtivos, int processosAtivos) {
+public record LimitesDoPlano(int usuariosAtivos, int clientes, int processosAtivos) {
 
 	public LimitesDoPlano {
-		if (usuariosAtivos < 1 || clientesAtivos < 0 || processosAtivos < 0) {
+		if (usuariosAtivos < 1 || clientes < 0 || processosAtivos < 0) {
 			throw new IllegalArgumentException("Limites do plano inválidos");
 		}
 	}
