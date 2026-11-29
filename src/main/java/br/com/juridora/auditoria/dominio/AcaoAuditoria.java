@@ -23,7 +23,11 @@ public enum AcaoAuditoria {
 	CLIENTE_ALTERADO(EntidadeAuditada.CLIENTE),
 	CLIENTE_DESATIVADO(EntidadeAuditada.CLIENTE),
 	CLIENTE_REATIVADO(EntidadeAuditada.CLIENTE),
-	CLIENTE_EXCLUIDO(EntidadeAuditada.CLIENTE);
+	CLIENTE_EXCLUIDO(EntidadeAuditada.CLIENTE),
+	PROCESSO_CADASTRADO(EntidadeAuditada.PROCESSO),
+	PROCESSO_ALTERADO(EntidadeAuditada.PROCESSO),
+	PROCESSO_STATUS_ALTERADO(EntidadeAuditada.PROCESSO),
+	PROCESSO_EXCLUIDO(EntidadeAuditada.PROCESSO);
 
 	private final EntidadeAuditada entidade;
 

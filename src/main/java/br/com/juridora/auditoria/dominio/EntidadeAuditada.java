@@ -6,6 +6,7 @@ public enum EntidadeAuditada {
 	ESCRITORIO,
 	USUARIO,
 	GRUPO,
-	CLIENTE
+	CLIENTE,
+	PROCESSO
 
 }
