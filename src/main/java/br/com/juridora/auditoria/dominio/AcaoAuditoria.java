@@ -32,7 +32,11 @@ public enum AcaoAuditoria {
 	PROCESSO_ADVOGADOS_ALTERADOS(EntidadeAuditada.PROCESSO),
 	PROCESSO_PARTE_ADICIONADA(EntidadeAuditada.PROCESSO),
 	PROCESSO_PARTE_ALTERADA(EntidadeAuditada.PROCESSO),
-	PROCESSO_PARTE_REMOVIDA(EntidadeAuditada.PROCESSO);
+	PROCESSO_PARTE_REMOVIDA(EntidadeAuditada.PROCESSO),
+	// Sem o prefixo PROCESSO_: a coluna acao tem 30 caracteres.
+	MOVIMENTACAO_REGISTRADA(EntidadeAuditada.PROCESSO),
+	MOVIMENTACAO_ALTERADA(EntidadeAuditada.PROCESSO),
+	MOVIMENTACAO_REMOVIDA(EntidadeAuditada.PROCESSO);
 
 	private final EntidadeAuditada entidade;
 

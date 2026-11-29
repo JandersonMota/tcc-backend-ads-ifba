@@ -236,6 +236,21 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// ------------------------------------------------- movimentações do processo (HU16)
+
+	/** {@code POST /api/processos/{id}/movimentacoes}; data ISO ({@code 2026-08-20}). */
+	public MvcTestResult registrarMovimentacao(String token, UUID processoId, String data, String descricao) {
+		return postar(token, "/api/processos/" + processoId + "/movimentacoes", """
+				{"data": "%s", "descricao": "%s"}""".formatted(data, descricao));
+	}
+
+	/** Movimentação de 01/01/2025 (processos de teste são de 2025) que precisa dar certo; devolve o ID. */
+	public UUID movimentacao(String token, UUID processoId) {
+		MvcTestResult resposta = registrarMovimentacao(token, processoId, "2025-01-01", "Movimentação");
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	private static String lista(UUID... ids) {
 		return java.util.Arrays.stream(ids).map(id -> "\"" + id + "\"")
 				.collect(java.util.stream.Collectors.joining(", "));

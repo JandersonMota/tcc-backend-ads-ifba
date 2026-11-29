@@ -25,7 +25,8 @@ import jakarta.persistence.Table;
 
 /**
  * Processo judicial acompanhado pelo escritório (HU14, RF12). Agregado do módulo processo:
- * os envolvidos (HU15) são parte dele; as movimentações (HU16) entram depois.
+ * os envolvidos (HU15) são parte dele. As {@link Movimentacao movimentações} (HU16) são um agregado
+ * próprio, ligado pelo ID, mas nascem e mudam por aqui, que confere as regras do processo.
  * <p>
  * Envolvidos (RN12): vários clientes e advogados responsáveis, guardados só pelo ID (são de
  * outros módulos), e várias {@link Parte partes}, até {@value #MAXIMO_ENVOLVIDOS} de cada. Nenhum
@@ -205,6 +206,74 @@ public class Processo extends EntidadeTenant {
 	public Parte parte(UUID parteId) {
 		return partes.stream().filter(parte -> parte.getId() != null && parte.getId().equals(parteId)).findFirst()
 				.orElseThrow(ParteNaoEncontradaException::new);
+	}
+
+	// ------------------------------------------------------ movimentações (HU16)
+
+	/**
+	 * Registra uma movimentação manual (RF15, RN14). Só em processo ativo; a data não fica no
+	 * futuro nem antes do ano do ajuizamento (AAAA do número). Quem grava é o repositório das
+	 * movimentações: elas não ficam carregadas no processo.
+	 *
+	 * @param hoje data atual, para recusar datas no futuro
+	 * @throws ProcessoNaoAtivoException se o processo estiver suspenso ou desativado
+	 * @throws ValidacaoException se a data ou a descrição for inválida
+	 */
+	public Movimentacao registrarMovimentacao(LocalDate data, String descricao, LocalDate hoje) {
+		exigirAtivoParaMovimentar();
+		return new Movimentacao(getId(), dataDaMovimentacao(data, hoje), descricao);
+	}
+
+	/**
+	 * Substitui a data e a descrição de uma movimentação deste processo, nas mesmas regras do
+	 * registro.
+	 *
+	 * @return {@code true} se algo mudou
+	 * @throws MovimentacaoNaoEncontradaException se a movimentação for de outro processo
+	 * @throws ProcessoNaoAtivoException se o processo estiver suspenso ou desativado
+	 * @throws ValidacaoException se a data ou a descrição for inválida
+	 */
+	public boolean alterarMovimentacao(Movimentacao movimentacao, LocalDate data, String descricao,
+			LocalDate hoje) {
+		exigirPropria(movimentacao);
+		exigirAtivoParaMovimentar();
+		return movimentacao.alterar(dataDaMovimentacao(data, hoje), descricao);
+	}
+
+	/**
+	 * Confere se a movimentação pode sair do processo; quem apaga é o repositório.
+	 *
+	 * @throws MovimentacaoNaoEncontradaException se a movimentação for de outro processo
+	 * @throws ProcessoNaoAtivoException se o processo estiver suspenso ou desativado
+	 */
+	public void removerMovimentacao(Movimentacao movimentacao) {
+		exigirPropria(movimentacao);
+		exigirAtivoParaMovimentar();
+	}
+
+	private void exigirAtivoParaMovimentar() {
+		if (status != StatusProcesso.ATIVO) {
+			throw new ProcessoNaoAtivoException(status);
+		}
+	}
+
+	private void exigirPropria(Movimentacao movimentacao) {
+		if (movimentacao == null || !movimentacao.getProcessoId().equals(getId())) {
+			throw new MovimentacaoNaoEncontradaException();
+		}
+	}
+
+	private LocalDate dataDaMovimentacao(LocalDate data, LocalDate hoje) {
+		if (data == null) {
+			throw new ValidacaoException("A data da movimentação é obrigatória.");
+		}
+		if (data.isAfter(hoje)) {
+			throw new ValidacaoException("A data da movimentação não pode estar no futuro.");
+		}
+		if (data.getYear() < getNumeroCnj().ano()) {
+			throw new ValidacaoException("A data da movimentação não pode ser anterior ao ano do número CNJ.");
+		}
+		return data;
 	}
 
 	private void garantirDocumentoUnico(String documento, Parte propria) {

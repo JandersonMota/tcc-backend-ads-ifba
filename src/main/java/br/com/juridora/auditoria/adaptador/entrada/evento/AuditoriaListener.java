@@ -32,6 +32,9 @@ import br.com.juridora.processo.ProcessoAlteradoEvent;
 import br.com.juridora.processo.ProcessoCadastradoEvent;
 import br.com.juridora.processo.ProcessoClientesAlteradosEvent;
 import br.com.juridora.processo.ProcessoExcluidoEvent;
+import br.com.juridora.processo.ProcessoMovimentacaoAlteradaEvent;
+import br.com.juridora.processo.ProcessoMovimentacaoRegistradaEvent;
+import br.com.juridora.processo.ProcessoMovimentacaoRemovidaEvent;
 import br.com.juridora.processo.ProcessoParteAdicionadaEvent;
 import br.com.juridora.processo.ProcessoParteAlteradaEvent;
 import br.com.juridora.processo.ProcessoParteRemovidaEvent;
@@ -245,18 +248,9 @@ class AuditoriaListener {
 	@Async
 	@TransactionalEventListener
 	void aoAlterarParte(ProcessoParteAlteradaEvent evento) {
-		Map<String, Object> antes = new LinkedHashMap<>();
-		Map<String, Object> depois = new LinkedHashMap<>();
-		Map<String, Object> atuais = evento.atuais().campos();
-		evento.anteriores().campos().forEach((campo, valor) -> {
-			if (!Objects.equals(valor, atuais.get(campo))) {
-				antes.put(campo, valor);
-				depois.put(campo, atuais.get(campo));
-			}
-		});
-		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PROCESSO_PARTE_ALTERADA,
-				evento.processoId(), evento.ocorridoEm(), comParte(evento.parteId(), antes),
-				comParte(evento.parteId(), depois));
+		registrarAlteracaoDoItem(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PROCESSO_PARTE_ALTERADA,
+				evento.processoId(), evento.ocorridoEm(), "parteId", evento.parteId(), evento.anteriores().campos(),
+				evento.atuais().campos());
 	}
 
 	@Async
@@ -267,13 +261,60 @@ class AuditoriaListener {
 						informados(evento.dados().campos())), null);
 	}
 
+	// ------------------------------------------------------ movimentações (HU16)
+
+	@Async
+	@TransactionalEventListener
+	void aoRegistrarMovimentacao(ProcessoMovimentacaoRegistradaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.MOVIMENTACAO_REGISTRADA,
+				evento.processoId(), evento.ocorridoEm(), null,
+				comItem("movimentacaoId", evento.movimentacaoId(), evento.dados().campos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarMovimentacao(ProcessoMovimentacaoAlteradaEvent evento) {
+		registrarAlteracaoDoItem(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.MOVIMENTACAO_ALTERADA,
+				evento.processoId(), evento.ocorridoEm(), "movimentacaoId", evento.movimentacaoId(),
+				evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoRemoverMovimentacao(ProcessoMovimentacaoRemovidaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.MOVIMENTACAO_REMOVIDA,
+				evento.processoId(), evento.ocorridoEm(),
+				comItem("movimentacaoId", evento.movimentacaoId(), evento.dados().campos()), null);
+	}
+
 	// ----------------------------------------------------------------- apoio
 
 	/** Os dados com o {@code parteId} na frente. */
 	private static Map<String, Object> comParte(UUID parteId, Map<String, Object> campos) {
-		Map<String, Object> dados = dados("parteId", parteId);
+		return comItem("parteId", parteId, campos);
+	}
+
+	/** Os dados com o ID do item do processo (parte, movimentação) na frente. */
+	private static Map<String, Object> comItem(String chave, UUID id, Map<String, Object> campos) {
+		Map<String, Object> dados = dados(chave, id);
 		dados.putAll(campos);
 		return dados;
+	}
+
+	/** Alteração de um item do processo: só os campos que mudaram, com o ID do item na frente. */
+	private void registrarAlteracaoDoItem(UUID tenantId, UUID usuarioId, AcaoAuditoria acao, UUID processoId,
+			Instant ocorridoEm, String chave, UUID itemId, Map<String, Object> anteriores,
+			Map<String, Object> atuais) {
+		Map<String, Object> antes = new LinkedHashMap<>();
+		Map<String, Object> depois = new LinkedHashMap<>();
+		anteriores.forEach((campo, valor) -> {
+			if (!Objects.equals(valor, atuais.get(campo))) {
+				antes.put(campo, valor);
+				depois.put(campo, atuais.get(campo));
+			}
+		});
+		registrar(tenantId, usuarioId, acao, processoId, ocorridoEm, comItem(chave, itemId, antes),
+				comItem(chave, itemId, depois));
 	}
 
 	private static List<String> ordenados(Collection<UUID> ids) {
