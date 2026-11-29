@@ -61,6 +61,11 @@ class ControleDeAcessoIT {
 
 	UUID parteAlvo;
 
+	/** Processo só das movimentações: o processoAlvo passa por suspender e desativar nas rotas. */
+	UUID processoMovimentado;
+
+	UUID movimentacaoAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -72,6 +77,8 @@ class ControleDeAcessoIT {
 		clienteAlvo = api.cliente(proprietario);
 		processoAlvo = api.processo(proprietario);
 		parteAlvo = api.parte(proprietario, processoAlvo);
+		processoMovimentado = api.processo(proprietario);
+		movimentacaoAlvo = api.movimentacao(proprietario, processoMovimentado);
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -144,7 +151,23 @@ class ControleDeAcessoIT {
 						{"nome": "Editada", "tipoPessoa": "PF", "polo": "TERCEIRO"}""")),
 				// Parte nova a cada chamada, pelo mesmo motivo do cliente.
 				new Rota("remover parte", "PROCESSO_EDITAR",
-						t -> api.excluir(t, processo + "/partes/" + api.parte(proprietario, processoAlvo))));
+						t -> api.excluir(t, processo + "/partes/" + api.parte(proprietario, processoAlvo))),
+				new Rota("listar movimentações", "PROCESSO_VISUALIZAR",
+						t -> api.obter(t, movimentacoes())),
+				new Rota("buscar movimentação", "PROCESSO_VISUALIZAR",
+						t -> api.obter(t, movimentacoes() + "/" + movimentacaoAlvo)),
+				new Rota("registrar movimentação", "PROCESSO_EDITAR",
+						t -> api.registrarMovimentacao(t, processoMovimentado, "2025-02-01", "Nova")),
+				new Rota("editar movimentação", "PROCESSO_EDITAR",
+						t -> api.alterar(t, movimentacoes() + "/" + movimentacaoAlvo, """
+								{"data": "2025-03-01", "descricao": "Editada"}""")),
+				// Movimentação nova a cada chamada, pelo mesmo motivo do cliente.
+				new Rota("remover movimentação", "PROCESSO_EDITAR",
+						t -> api.excluir(t, movimentacoes() + "/" + api.movimentacao(proprietario, processoMovimentado))));
+	}
+
+	private String movimentacoes() {
+		return "/api/processos/" + processoMovimentado + "/movimentacoes";
 	}
 
 	// -------------------------------------------------------------- critério 1
@@ -214,6 +237,8 @@ class ControleDeAcessoIT {
 		UUID processoDoOutro = api.processo(outro);
 		String processo = "/api/processos/" + processoDoOutro;
 		UUID parteDoOutro = api.parte(outro, processoDoOutro);
+		UUID movimentacaoDoOutro = api.movimentacao(outro, processoDoOutro);
+		String movimentacaoAlheia = processo + "/movimentacoes/" + movimentacaoDoOutro;
 
 		List<MvcTestResult> respostas = List.of(
 				api.obter(proprietario, cliente),
@@ -237,6 +262,12 @@ class ControleDeAcessoIT {
 				api.alterar(proprietario, processo + "/partes/" + parteDoOutro, """
 						{"nome": "Invadida", "tipoPessoa": "PF", "polo": "ATIVO"}"""),
 				api.excluir(proprietario, processo + "/partes/" + parteDoOutro),
+				api.obter(proprietario, processo + "/movimentacoes"),
+				api.obter(proprietario, movimentacaoAlheia),
+				api.registrarMovimentacao(proprietario, processoDoOutro, "2025-02-01", "Invasora"),
+				api.alterar(proprietario, movimentacaoAlheia, """
+						{"data": "2025-02-01", "descricao": "Invadida"}"""),
+				api.excluir(proprietario, movimentacaoAlheia),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """
