@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import br.com.juridora.atividade.aplicacao.casodeuso.AlterarAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.casodeuso.CriarAtividadeCasoDeUso;
+import br.com.juridora.atividade.aplicacao.casodeuso.DelegarAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.casodeuso.ExcluirAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.consulta.ConsultarAtividadesCasoDeUso;
 import br.com.juridora.atividade.aplicacao.consulta.DadosDaAtividade;
@@ -35,7 +36,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Atividades do escritório (HU18, RF18). Ler exige {@code ATIVIDADE_VISUALIZAR}; criar,
- * {@code ATIVIDADE_CRIAR}; editar, {@code ATIVIDADE_EDITAR}; excluir, {@code ATIVIDADE_EXCLUIR}
+ * {@code ATIVIDADE_CRIAR}; editar, {@code ATIVIDADE_EDITAR}; excluir, {@code ATIVIDADE_EXCLUIR}; delegar,
+ * {@code ATIVIDADE_DELEGAR} (HU19)
  * (Matriz de Permissões). O escritório vem do token; atividade de outro escritório responde 404.
  */
 @RestController
@@ -55,12 +57,15 @@ class AtividadeController {
 
 	private final ExcluirAtividadeCasoDeUso excluir;
 
+	private final DelegarAtividadeCasoDeUso delegar;
+
 	AtividadeController(ConsultarAtividadesCasoDeUso consultar, CriarAtividadeCasoDeUso criar,
-			AlterarAtividadeCasoDeUso alterar, ExcluirAtividadeCasoDeUso excluir) {
+			AlterarAtividadeCasoDeUso alterar, ExcluirAtividadeCasoDeUso excluir, DelegarAtividadeCasoDeUso delegar) {
 		this.consultar = consultar;
 		this.criar = criar;
 		this.alterar = alterar;
 		this.excluir = excluir;
+		this.delegar = delegar;
 	}
 
 	@GetMapping
@@ -104,6 +109,15 @@ class AtividadeController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void excluir(@PathVariable UUID id) {
 		excluir.excluir(id);
+	}
+
+	@PostMapping("/{id}/delegar")
+	@PreAuthorize("hasAuthority('ATIVIDADE_DELEGAR')")
+	@Operation(summary = "Delega a atividade a outro usuário",
+			description = "O novo responsável é qualquer usuário ativo do escritório. Atividade concluída ou "
+					+ "cancelada não é delegada (422). Delegar a quem já é o responsável não muda nada.")
+	AtividadeResponse delegar(@PathVariable UUID id, @Valid @RequestBody DelegarAtividadeRequest request) {
+		return AtividadeResponse.de(delegar.delegar(id, request.responsavelId()));
 	}
 
 	private static Pageable comOrdenacaoPermitida(Pageable pagina) {

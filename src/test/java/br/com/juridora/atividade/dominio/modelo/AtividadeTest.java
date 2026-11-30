@@ -87,6 +87,34 @@ class AtividadeTest {
 		assertThat(atividade.getPrioridade()).isEqualTo(Prioridade.MEDIA);
 	}
 
+	// ------------------------------------------------------------ delegação (HU19)
+
+	@Test
+	void delegaSemMudarOStatusEDizSeMudou() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+		UUID helena = UUID.randomUUID();
+
+		assertThat(atividade.delegar(CRIADOR)).isFalse();
+		assertThat(atividade.delegar(helena)).isTrue();
+		assertThat(atividade.delegar(helena)).isFalse();
+
+		assertThat(atividade.getResponsavelId()).isEqualTo(helena);
+		assertThat(atividade.getStatus()).isEqualTo(StatusAtividade.A_FAZER);
+	}
+
+	@Test
+	void atividadeConcluidaOuCanceladaNaoEDelegada() {
+		for (StatusAtividade finalizada : new StatusAtividade[] { StatusAtividade.CONCLUIDA,
+				StatusAtividade.CANCELADA }) {
+			Atividade atividade = nova("Petição", Prioridade.MEDIA);
+			org.springframework.test.util.ReflectionTestUtils.setField(atividade, "status", finalizada);
+
+			assertThatThrownBy(() -> atividade.delegar(UUID.randomUUID()))
+					.isInstanceOf(AtividadeFinalizadaException.class);
+			assertThat(atividade.getResponsavelId()).isEqualTo(CRIADOR);
+		}
+	}
+
 	private static Atividade nova(String titulo, Prioridade prioridade) {
 		return new Atividade(titulo, null, null, prioridade, null, null, null, CRIADOR);
 	}
