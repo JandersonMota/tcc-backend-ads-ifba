@@ -2,6 +2,7 @@ package br.com.juridora.atividade.dominio.modelo;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -23,7 +24,8 @@ import jakarta.persistence.Table;
  * e perde o vínculo.
  * <p>
  * Nasce {@link StatusAtividade#A_FAZER}, com quem a criou como responsável: delegar a outro
- * usuário é a HU19 e mudar o status, a HU20. Quem criou e quando ficam nas colunas de controle
+ * usuário é a HU19 e mudar o status, a HU20 ({@link #aplicar}). Concluída e cancelada não são
+ * editadas nem delegadas. Quem criou e quando ficam nas colunas de controle
  * ({@code created_by}, {@code created_at}).
  */
 @Entity
@@ -89,9 +91,11 @@ public class Atividade extends EntidadeTenant {
 	 *
 	 * @return {@code true} se algum dado mudou
 	 * @throws ValidacaoException se algum dado for inválido
+	 * @throws AtividadeFinalizadaException se a atividade estiver concluída ou cancelada (HU20)
 	 */
 	public boolean alterar(String titulo, String descricao, String tipo, Prioridade prioridade, LocalDate prazo,
 			UUID clienteId, UUID processoId) {
+		exigirNaoFinalizada("editada");
 		Object[] antes = { this.titulo, this.descricao, this.tipo, this.prioridade, this.prazo, this.clienteId,
 				this.processoId };
 		preencher(titulo, descricao, tipo, prioridade, prazo, clienteId, processoId);
@@ -112,11 +116,57 @@ public class Atividade extends EntidadeTenant {
 		if (novoResponsavel.equals(responsavelId)) {
 			return false;
 		}
-		if (status == StatusAtividade.CONCLUIDA || status == StatusAtividade.CANCELADA) {
-			throw new AtividadeFinalizadaException(status);
-		}
+		exigirNaoFinalizada("delegada");
 		responsavelId = novoResponsavel;
 		return true;
+	}
+
+	/**
+	 * Muda o status pelo fluxo da RN15 (HU20, RF20). Ao bloquear, guarda o status atual; ao
+	 * desbloquear, volta exatamente a ele. Pedir a ação cujo destino já é o status atual (ex.:
+	 * concluir uma concluída) não é erro e não muda nada.
+	 *
+	 * @return {@code true} se o status mudou
+	 * @throws TransicaoDeStatusInvalidaException se a ação não valer para o status atual
+	 */
+	public boolean aplicar(AcaoDeStatus acao) {
+		Objects.requireNonNull(acao, "ação é obrigatória");
+		StatusAtividade destino = switch (acao) {
+			case INICIAR -> transicao(acao, StatusAtividade.EM_ANDAMENTO, StatusAtividade.A_FAZER);
+			case CONCLUIR -> transicao(acao, StatusAtividade.CONCLUIDA, StatusAtividade.EM_ANDAMENTO);
+			case REABRIR -> transicao(acao, StatusAtividade.REFAZER, StatusAtividade.CONCLUIDA);
+			case RETOMAR -> transicao(acao, StatusAtividade.EM_ANDAMENTO, StatusAtividade.REFAZER);
+			case BLOQUEAR -> transicao(acao, StatusAtividade.BLOQUEADA, StatusAtividade.A_FAZER,
+					StatusAtividade.EM_ANDAMENTO, StatusAtividade.REFAZER);
+			case CANCELAR -> transicao(acao, StatusAtividade.CANCELADA, StatusAtividade.A_FAZER,
+					StatusAtividade.EM_ANDAMENTO, StatusAtividade.REFAZER, StatusAtividade.BLOQUEADA);
+			case DESBLOQUEAR -> {
+				if (status != StatusAtividade.BLOQUEADA) {
+					throw new TransicaoDeStatusInvalidaException(acao, status);
+				}
+				yield statusAnterior;
+			}
+		};
+		if (destino == status) {
+			return false;
+		}
+		statusAnterior = destino == StatusAtividade.BLOQUEADA ? status : null;
+		status = destino;
+		return true;
+	}
+
+	/** O destino da ação se o status atual for uma das origens (ou já for o destino). */
+	private StatusAtividade transicao(AcaoDeStatus acao, StatusAtividade destino, StatusAtividade... origens) {
+		if (status != destino && !List.of(origens).contains(status)) {
+			throw new TransicaoDeStatusInvalidaException(acao, status);
+		}
+		return destino;
+	}
+
+	private void exigirNaoFinalizada(String operacao) {
+		if (status == StatusAtividade.CONCLUIDA || status == StatusAtividade.CANCELADA) {
+			throw new AtividadeFinalizadaException(status, operacao);
+		}
 	}
 
 	private void preencher(String titulo, String descricao, String tipo, Prioridade prioridade, LocalDate prazo,

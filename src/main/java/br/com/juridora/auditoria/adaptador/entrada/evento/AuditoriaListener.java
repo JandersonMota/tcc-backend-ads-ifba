@@ -12,6 +12,7 @@ import br.com.juridora.atividade.AtividadeAlteradaEvent;
 import br.com.juridora.atividade.AtividadeCriadaEvent;
 import br.com.juridora.atividade.AtividadeDelegadaEvent;
 import br.com.juridora.atividade.AtividadeExcluidaEvent;
+import br.com.juridora.atividade.AtividadeStatusAlteradoEvent;
 import br.com.juridora.auditoria.aplicacao.RegistrarAuditoriaServico;
 import br.com.juridora.auditoria.dominio.AcaoAuditoria;
 import br.com.juridora.auditoria.dominio.NovoRegistroAuditoria;
@@ -320,6 +321,14 @@ class AuditoriaListener {
 		registrar(evento.tenantId(), evento.delegadoPor(), AcaoAuditoria.ATIVIDADE_DELEGADA, evento.atividadeId(),
 				evento.ocorridoEm(), dados("responsavelId", evento.responsavelAnterior()),
 				dados("responsavelId", evento.responsavelId()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoMudarStatusDaAtividade(AtividadeStatusAlteradoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.ATIVIDADE_STATUS_ALTERADO,
+				evento.atividadeId(), evento.ocorridoEm(), dados("status", evento.anterior()),
+				dados("status", evento.atual(), "acao", evento.acao()));
 	}
 
 	// ----------------------------------------------------------------- apoio

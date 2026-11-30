@@ -115,6 +115,96 @@ class AtividadeTest {
 		}
 	}
 
+	// --------------------------------------------------------------- status (HU20, RN15)
+
+	@Test
+	void fluxoPrincipalComReaberturaERetomada() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+
+		assertThat(atividade.aplicar(AcaoDeStatus.INICIAR)).isTrue();
+		assertThat(atividade.aplicar(AcaoDeStatus.CONCLUIR)).isTrue();
+		assertThat(atividade.getStatus()).isEqualTo(StatusAtividade.CONCLUIDA);
+		assertThat(atividade.aplicar(AcaoDeStatus.REABRIR)).isTrue();
+		assertThat(atividade.getStatus()).isEqualTo(StatusAtividade.REFAZER);
+		assertThat(atividade.aplicar(AcaoDeStatus.RETOMAR)).isTrue();
+		assertThat(atividade.getStatus()).isEqualTo(StatusAtividade.EM_ANDAMENTO);
+	}
+
+	@Test
+	void desbloquearVoltaExatamenteAoStatusAnterior() {
+		for (AcaoDeStatus ate : new AcaoDeStatus[] { null, AcaoDeStatus.INICIAR, AcaoDeStatus.REABRIR }) {
+			Atividade atividade = nova("Petição", Prioridade.MEDIA);
+			if (ate == AcaoDeStatus.REABRIR) {
+				atividade.aplicar(AcaoDeStatus.INICIAR);
+				atividade.aplicar(AcaoDeStatus.CONCLUIR);
+			}
+			if (ate != null) {
+				atividade.aplicar(ate);
+			}
+			StatusAtividade antes = atividade.getStatus();
+
+			assertThat(atividade.aplicar(AcaoDeStatus.BLOQUEAR)).isTrue();
+			assertThat(atividade.getStatusAnterior()).isEqualTo(antes);
+			assertThat(atividade.aplicar(AcaoDeStatus.BLOQUEAR)).isFalse();
+			assertThat(atividade.getStatusAnterior()).isEqualTo(antes);
+			assertThat(atividade.aplicar(AcaoDeStatus.DESBLOQUEAR)).isTrue();
+
+			assertThat(atividade.getStatus()).isEqualTo(antes);
+			assertThat(atividade.getStatusAnterior()).isNull();
+		}
+	}
+
+	@Test
+	void canceladaEFinalEAcaoRepetidaNaoMudaNada() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+		atividade.aplicar(AcaoDeStatus.BLOQUEAR);
+
+		assertThat(atividade.aplicar(AcaoDeStatus.CANCELAR)).isTrue();
+		assertThat(atividade.getStatusAnterior()).isNull();
+		assertThat(atividade.aplicar(AcaoDeStatus.CANCELAR)).isFalse();
+		for (AcaoDeStatus acao : new AcaoDeStatus[] { AcaoDeStatus.INICIAR, AcaoDeStatus.RETOMAR,
+				AcaoDeStatus.REABRIR, AcaoDeStatus.BLOQUEAR, AcaoDeStatus.DESBLOQUEAR, AcaoDeStatus.CONCLUIR }) {
+			assertThatThrownBy(() -> atividade.aplicar(acao)).as(acao.verbo())
+					.isInstanceOf(TransicaoDeStatusInvalidaException.class)
+					.hasMessageContaining("CANCELADA");
+		}
+		assertThat(atividade.getStatus()).isEqualTo(StatusAtividade.CANCELADA);
+	}
+
+	@Test
+	void transicoesForaDoFluxoSaoRecusadas() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+
+		assertThatThrownBy(() -> atividade.aplicar(AcaoDeStatus.CONCLUIR))
+				.isInstanceOf(TransicaoDeStatusInvalidaException.class)
+				.hasMessage("Não é possível concluir uma atividade com status A_FAZER.");
+		assertThatThrownBy(() -> atividade.aplicar(AcaoDeStatus.REABRIR))
+				.isInstanceOf(TransicaoDeStatusInvalidaException.class);
+		assertThatThrownBy(() -> atividade.aplicar(AcaoDeStatus.RETOMAR))
+				.isInstanceOf(TransicaoDeStatusInvalidaException.class);
+		assertThatThrownBy(() -> atividade.aplicar(AcaoDeStatus.DESBLOQUEAR))
+				.isInstanceOf(TransicaoDeStatusInvalidaException.class);
+		atividade.aplicar(AcaoDeStatus.INICIAR);
+		atividade.aplicar(AcaoDeStatus.CONCLUIR);
+		assertThat(atividade.aplicar(AcaoDeStatus.CONCLUIR)).isFalse();
+		assertThatThrownBy(() -> atividade.aplicar(AcaoDeStatus.BLOQUEAR))
+				.isInstanceOf(TransicaoDeStatusInvalidaException.class);
+		assertThatThrownBy(() -> atividade.aplicar(AcaoDeStatus.CANCELAR))
+				.isInstanceOf(TransicaoDeStatusInvalidaException.class);
+	}
+
+	@Test
+	void concluidaOuCanceladaNaoEEditadaEReabertaVolta() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+		atividade.aplicar(AcaoDeStatus.INICIAR);
+		atividade.aplicar(AcaoDeStatus.CONCLUIR);
+
+		assertThatThrownBy(() -> atividade.alterar("Petição", null, null, Prioridade.MEDIA, null, null, null))
+				.isInstanceOf(AtividadeFinalizadaException.class).hasMessageContaining("Reabra");
+		atividade.aplicar(AcaoDeStatus.REABRIR);
+		assertThat(atividade.alterar("Petição revisada", null, null, Prioridade.MEDIA, null, null, null)).isTrue();
+	}
+
 	private static Atividade nova(String titulo, Prioridade prioridade) {
 		return new Atividade(titulo, null, null, prioridade, null, null, null, CRIADOR);
 	}
