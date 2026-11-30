@@ -74,6 +74,11 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 	}
 
 	@Override
+	public Optional<Processo> buscarParaVincular(UUID id) {
+		return spring.buscarComTravaDeLeitura(id);
+	}
+
+	@Override
 	public Page<Processo> listar(FiltroProcessos filtro, Pageable pagina) {
 		return spring.findAll(especificacao(filtro), pagina);
 	}

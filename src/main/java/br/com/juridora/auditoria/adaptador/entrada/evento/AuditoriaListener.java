@@ -8,6 +8,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import br.com.juridora.atividade.AtividadeAlteradaEvent;
+import br.com.juridora.atividade.AtividadeCriadaEvent;
+import br.com.juridora.atividade.AtividadeExcluidaEvent;
 import br.com.juridora.auditoria.aplicacao.RegistrarAuditoriaServico;
 import br.com.juridora.auditoria.dominio.AcaoAuditoria;
 import br.com.juridora.auditoria.dominio.NovoRegistroAuditoria;
@@ -285,6 +288,29 @@ class AuditoriaListener {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.MOVIMENTACAO_REMOVIDA,
 				evento.processoId(), evento.ocorridoEm(),
 				comItem("movimentacaoId", evento.movimentacaoId(), evento.dados().campos()), null);
+	}
+
+	// ------------------------------------------------------------ atividades (HU18)
+
+	@Async
+	@TransactionalEventListener
+	void aoCriarAtividade(AtividadeCriadaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.ATIVIDADE_CRIADA, evento.atividadeId(),
+				evento.ocorridoEm(), null, informados(evento.dados().campos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarAtividade(AtividadeAlteradaEvent evento) {
+		registrarAlteracao(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.ATIVIDADE_ALTERADA,
+				evento.atividadeId(), evento.ocorridoEm(), evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirAtividade(AtividadeExcluidaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.ATIVIDADE_EXCLUIDA, evento.atividadeId(),
+				evento.ocorridoEm(), informados(evento.dados().campos()), null);
 	}
 
 	// ----------------------------------------------------------------- apoio

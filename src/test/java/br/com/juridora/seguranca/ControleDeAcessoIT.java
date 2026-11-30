@@ -66,6 +66,8 @@ class ControleDeAcessoIT {
 
 	UUID movimentacaoAlvo;
 
+	UUID atividadeAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -79,6 +81,7 @@ class ControleDeAcessoIT {
 		parteAlvo = api.parte(proprietario, processoAlvo);
 		processoMovimentado = api.processo(proprietario);
 		movimentacaoAlvo = api.movimentacao(proprietario, processoMovimentado);
+		atividadeAlvo = api.atividade(proprietario);
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -164,7 +167,15 @@ class ControleDeAcessoIT {
 								{"data": "2025-03-01", "descricao": "Editada"}""")),
 				// Movimentação nova a cada chamada, pelo mesmo motivo do cliente.
 				new Rota("remover movimentação", "PROCESSO_EDITAR",
-						t -> api.excluir(t, movimentacoes() + "/" + api.movimentacao(proprietario, processoMovimentado))));
+						t -> api.excluir(t, movimentacoes() + "/" + api.movimentacao(proprietario, processoMovimentado))),
+				new Rota("listar atividades", "ATIVIDADE_VISUALIZAR", t -> api.obter(t, "/api/atividades")),
+				new Rota("buscar atividade", "ATIVIDADE_VISUALIZAR", t -> api.obter(t, "/api/atividades/" + atividadeAlvo)),
+				new Rota("criar atividade", "ATIVIDADE_CRIAR", t -> api.criarAtividade(t, "Nova", null, null)),
+				new Rota("editar atividade", "ATIVIDADE_EDITAR", t -> api.alterar(t, "/api/atividades/" + atividadeAlvo,
+						"{\"titulo\": \"Editada\"}")),
+				// Atividade nova a cada chamada, pelo mesmo motivo do cliente.
+				new Rota("excluir atividade", "ATIVIDADE_EXCLUIR",
+						t -> api.excluir(t, "/api/atividades/" + api.atividade(proprietario))));
 	}
 
 	private String movimentacoes() {
@@ -240,6 +251,7 @@ class ControleDeAcessoIT {
 		UUID parteDoOutro = api.parte(outro, processoDoOutro);
 		UUID movimentacaoDoOutro = api.movimentacao(outro, processoDoOutro);
 		String movimentacaoAlheia = processo + "/movimentacoes/" + movimentacaoDoOutro;
+		String atividade = "/api/atividades/" + api.atividade(outro);
 
 		List<MvcTestResult> respostas = List.of(
 				api.obter(proprietario, cliente),
@@ -270,6 +282,9 @@ class ControleDeAcessoIT {
 				api.alterar(proprietario, movimentacaoAlheia, """
 						{"data": "2025-02-01", "descricao": "Invadida"}"""),
 				api.excluir(proprietario, movimentacaoAlheia),
+				api.obter(proprietario, atividade),
+				api.alterar(proprietario, atividade, "{\"titulo\": \"Invadida\"}"),
+				api.excluir(proprietario, atividade),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

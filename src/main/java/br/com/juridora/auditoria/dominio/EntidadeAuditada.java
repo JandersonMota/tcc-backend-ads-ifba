@@ -7,6 +7,7 @@ public enum EntidadeAuditada {
 	USUARIO,
 	GRUPO,
 	CLIENTE,
-	PROCESSO
+	PROCESSO,
+	ATIVIDADE
 
 }
