@@ -2,6 +2,7 @@ package br.com.juridora.atividade.adaptador.entrada.web;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import br.com.juridora.atividade.aplicacao.casodeuso.AlterarAtividadeCasoDeUso;
@@ -13,6 +14,10 @@ import br.com.juridora.atividade.aplicacao.consulta.ConsultarAtividadesCasoDeUso
 import br.com.juridora.atividade.aplicacao.consulta.DadosDaAtividade;
 import br.com.juridora.atividade.dominio.modelo.AcaoDeStatus;
 import br.com.juridora.atividade.dominio.modelo.FiltroAtividades;
+import br.com.juridora.atividade.dominio.modelo.Prioridade;
+import br.com.juridora.atividade.dominio.modelo.StatusAtividade;
+import br.com.juridora.compartilhado.excecao.ValidacaoException;
+import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -64,27 +69,37 @@ class AtividadeController {
 
 	private final MudarStatusDaAtividadeCasoDeUso mudarStatus;
 
+	private final TenantContext tenantContext;
+
 	AtividadeController(ConsultarAtividadesCasoDeUso consultar, CriarAtividadeCasoDeUso criar,
 			AlterarAtividadeCasoDeUso alterar, ExcluirAtividadeCasoDeUso excluir, DelegarAtividadeCasoDeUso delegar,
-			MudarStatusDaAtividadeCasoDeUso mudarStatus) {
+			MudarStatusDaAtividadeCasoDeUso mudarStatus, TenantContext tenantContext) {
 		this.consultar = consultar;
 		this.criar = criar;
 		this.alterar = alterar;
 		this.excluir = excluir;
 		this.delegar = delegar;
 		this.mudarStatus = mudarStatus;
+		this.tenantContext = tenantContext;
 	}
 
 	@GetMapping
 	@PreAuthorize("hasAuthority('ATIVIDADE_VISUALIZAR')")
 	@Operation(summary = "Lista as atividades",
-			description = "Da criada mais recente para a mais antiga, salvo outra ordenação. clienteId e processoId "
-					+ "filtram pelo vínculo. sort aceita titulo, prazo e criadaEm.")
+			description = "Por padrão, só as pendentes (sem CONCLUIDA e CANCELADA), do prazo mais próximo para o mais "
+					+ "distante (sem prazo no fim) e, no mesmo prazo, da prioridade ALTA para a BAIXA. "
+					+ "responsavel=eu traz as atividades do usuário do token (\"minhas atividades\"); "
+					+ "responsavel=<id> as de outro usuário. status e prioridade aceitam vários valores. "
+					+ "clienteId e processoId filtram pelo vínculo. sort aceita titulo, prazo e criadaEm.")
 	PagedModel<AtividadeResponse> listar(@RequestParam(required = false) UUID clienteId,
 			@RequestParam(required = false) UUID processoId,
+			@RequestParam(required = false) String responsavel,
+			@RequestParam(required = false) Set<StatusAtividade> status,
+			@RequestParam(required = false) Set<Prioridade> prioridade,
 			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
-		return new PagedModel<>(consultar.listar(new FiltroAtividades(clienteId, processoId),
-				comOrdenacaoPermitida(pagina)).map(AtividadeResponse::de));
+		FiltroAtividades filtro = new FiltroAtividades(clienteId, processoId, responsavel(responsavel), status,
+				prioridade);
+		return new PagedModel<>(consultar.listar(filtro, comOrdenacaoPermitida(pagina)).map(AtividadeResponse::de));
 	}
 
 	@GetMapping("/{id}")
@@ -193,10 +208,27 @@ class AtividadeController {
 				.map(ordem -> ordem.withProperty(ORDENACOES.get(ordem.getProperty())))
 				.toList());
 		if (ordenacao.isUnsorted()) {
-			ordenacao = Sort.by(Sort.Direction.DESC, "createdAt");
+			// Sem ordenação pedida: a ordem padrão (prazo e prioridade, HU21) fica com o repositório.
+			return PageRequest.of(pagina.getPageNumber(), pagina.getPageSize());
 		}
 		// Desempate estável, para a paginação não repetir nem pular atividades.
 		return PageRequest.of(pagina.getPageNumber(), pagina.getPageSize(), ordenacao.and(Sort.by("id")));
+	}
+
+	/** {@code eu} → o usuário do token; senão, o ID informado; ausente → sem filtro. */
+	private UUID responsavel(String valor) {
+		if (valor == null || valor.isBlank()) {
+			return null;
+		}
+		if (valor.strip().equalsIgnoreCase("eu")) {
+			return tenantContext.usuarioAtual();
+		}
+		try {
+			return UUID.fromString(valor.strip());
+		}
+		catch (IllegalArgumentException invalido) {
+			throw new ValidacaoException("O filtro responsavel aceita \"eu\" ou o ID de um usuário.");
+		}
 	}
 
 }
