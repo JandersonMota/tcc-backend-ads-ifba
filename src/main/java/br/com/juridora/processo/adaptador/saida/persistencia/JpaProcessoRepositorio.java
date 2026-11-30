@@ -91,10 +91,16 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 		return spring.count();
 	}
 
-	/** Status e busca por trecho do número (sem pontuação), da classe ou do assunto (sem caixa). */
+	/**
+	 * Cliente vinculado (subconsulta em {@code processo_cliente}, sem repetir processos), status e
+	 * busca por trecho do número (sem pontuação), da classe ou do assunto (sem caixa).
+	 */
 	private static Specification<Processo> especificacao(FiltroProcessos filtro) {
 		return (raiz, consulta, cb) -> {
 			List<Predicate> condicoes = new ArrayList<>();
+			if (filtro.clienteId() != null) {
+				condicoes.add(cb.isMember(filtro.clienteId(), raiz.<java.util.Collection<UUID>>get("clienteIds")));
+			}
 			if (filtro.status() != null) {
 				condicoes.add(cb.equal(raiz.get("status"), filtro.status()));
 			}

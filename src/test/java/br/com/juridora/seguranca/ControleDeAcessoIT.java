@@ -129,6 +129,7 @@ class ControleDeAcessoIT {
 				new Rota("excluir cliente", "CLIENTE_EXCLUIR",
 						t -> api.excluir(t, "/api/clientes/" + api.cliente(proprietario))),
 				new Rota("listar processos", "PROCESSO_VISUALIZAR", t -> api.obter(t, "/api/processos")),
+				new Rota("processos do cliente", "PROCESSO_VISUALIZAR", t -> api.obter(t, cliente + "/processos")),
 				new Rota("buscar processo", "PROCESSO_VISUALIZAR", t -> api.obter(t, processo)),
 				new Rota("cadastrar processo", "PROCESSO_CRIAR", t -> api.cadastrarProcesso(t, numeroCnj())),
 				new Rota("editar processo", "PROCESSO_EDITAR", t -> api.alterar(t, processo, """
@@ -242,6 +243,7 @@ class ControleDeAcessoIT {
 
 		List<MvcTestResult> respostas = List.of(
 				api.obter(proprietario, cliente),
+				api.obter(proprietario, cliente + "/processos"),
 				api.alterar(proprietario, cliente, """
 						{"tipo": "PF", "nome": "Invadido", "documento": "%s"}""".formatted(cpf())),
 				api.acionar(proprietario, cliente + "/desativar"),
