@@ -131,7 +131,8 @@ class ProcessoController {
 		excluir.excluir(id);
 	}
 
-	private static Pageable comOrdenacaoPermitida(Pageable pagina) {
+	/** Só os campos de {@link #ORDENACOES}; também usada nos processos do cliente (HU17). */
+	static Pageable comOrdenacaoPermitida(Pageable pagina) {
 		Sort ordenacao = Sort.by(pagina.getSort().stream()
 				.filter(ordem -> ORDENACOES.containsKey(ordem.getProperty()))
 				.map(ordem -> ordem.withProperty(ORDENACOES.get(ordem.getProperty())))
