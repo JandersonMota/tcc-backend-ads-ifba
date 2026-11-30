@@ -176,7 +176,25 @@ class ControleDeAcessoIT {
 				// Atividade nova a cada chamada, pelo mesmo motivo do cliente.
 				new Rota("excluir atividade", "ATIVIDADE_EXCLUIR",
 						t -> api.excluir(t, "/api/atividades/" + api.atividade(proprietario))),
-				new Rota("delegar atividade", "ATIVIDADE_DELEGAR", t -> api.delegar(t, atividadeAlvo, alvo)));
+				new Rota("delegar atividade", "ATIVIDADE_DELEGAR", t -> api.delegar(t, atividadeAlvo, alvo)),
+				// Atividade nova a cada chamada, já no status de onde a ação parte.
+				new Rota("iniciar atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "iniciar")),
+				new Rota("concluir atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "concluir", "iniciar")),
+				new Rota("reabrir atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "reabrir", "iniciar", "concluir")),
+				new Rota("retomar atividade", "ATIVIDADE_EDITAR",
+						t -> acaoDeStatus(t, "retomar", "iniciar", "concluir", "reabrir")),
+				new Rota("bloquear atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "bloquear")),
+				new Rota("desbloquear atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "desbloquear", "bloquear")),
+				new Rota("cancelar atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "cancelar")));
+	}
+
+	/** Atividade nova do proprietário levada pelas ações {@code antes}; depois, a ação com o token. */
+	private MvcTestResult acaoDeStatus(String token, String acao, String... antes) {
+		String atividade = "/api/atividades/" + api.atividade(proprietario);
+		for (String passo : antes) {
+			assertThat(api.acionar(proprietario, atividade + "/" + passo)).hasStatus(HttpStatus.OK);
+		}
+		return api.acionar(token, atividade + "/" + acao);
 	}
 
 	private String movimentacoes() {
@@ -286,6 +304,8 @@ class ControleDeAcessoIT {
 				api.obter(proprietario, atividade),
 				api.alterar(proprietario, atividade, "{\"titulo\": \"Invadida\"}"),
 				api.postar(proprietario, atividade + "/delegar", "{\"responsavelId\": \"" + usuarioDoOutro + "\"}"),
+				api.acionar(proprietario, atividade + "/iniciar"),
+				api.acionar(proprietario, atividade + "/cancelar"),
 				api.excluir(proprietario, atividade),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),

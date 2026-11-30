@@ -8,8 +8,10 @@ import br.com.juridora.atividade.aplicacao.casodeuso.AlterarAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.casodeuso.CriarAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.casodeuso.DelegarAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.casodeuso.ExcluirAtividadeCasoDeUso;
+import br.com.juridora.atividade.aplicacao.casodeuso.MudarStatusDaAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.consulta.ConsultarAtividadesCasoDeUso;
 import br.com.juridora.atividade.aplicacao.consulta.DadosDaAtividade;
+import br.com.juridora.atividade.dominio.modelo.AcaoDeStatus;
 import br.com.juridora.atividade.dominio.modelo.FiltroAtividades;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,7 +39,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Atividades do escritório (HU18, RF18). Ler exige {@code ATIVIDADE_VISUALIZAR}; criar,
  * {@code ATIVIDADE_CRIAR}; editar, {@code ATIVIDADE_EDITAR}; excluir, {@code ATIVIDADE_EXCLUIR}; delegar,
- * {@code ATIVIDADE_DELEGAR} (HU19)
+ * {@code ATIVIDADE_DELEGAR} (HU19); mudar o status, o responsável ou quem tem {@code ATIVIDADE_EDITAR}
+ * (HU20)
  * (Matriz de Permissões). O escritório vem do token; atividade de outro escritório responde 404.
  */
 @RestController
@@ -59,13 +62,17 @@ class AtividadeController {
 
 	private final DelegarAtividadeCasoDeUso delegar;
 
+	private final MudarStatusDaAtividadeCasoDeUso mudarStatus;
+
 	AtividadeController(ConsultarAtividadesCasoDeUso consultar, CriarAtividadeCasoDeUso criar,
-			AlterarAtividadeCasoDeUso alterar, ExcluirAtividadeCasoDeUso excluir, DelegarAtividadeCasoDeUso delegar) {
+			AlterarAtividadeCasoDeUso alterar, ExcluirAtividadeCasoDeUso excluir, DelegarAtividadeCasoDeUso delegar,
+			MudarStatusDaAtividadeCasoDeUso mudarStatus) {
 		this.consultar = consultar;
 		this.criar = criar;
 		this.alterar = alterar;
 		this.excluir = excluir;
 		this.delegar = delegar;
+		this.mudarStatus = mudarStatus;
 	}
 
 	@GetMapping
@@ -118,6 +125,66 @@ class AtividadeController {
 					+ "cancelada não é delegada (422). Delegar a quem já é o responsável não muda nada.")
 	AtividadeResponse delegar(@PathVariable UUID id, @Valid @RequestBody DelegarAtividadeRequest request) {
 		return AtividadeResponse.de(delegar.delegar(id, request.responsavelId()));
+	}
+
+	// ------------------------------------------------------- status (HU20, RN15)
+	// Uma rota por ação do diagrama de estados. O responsável muda o status da própria atividade
+	// mesmo sem ATIVIDADE_EDITAR; os demais precisam da permissão.
+
+	private static final String RESPONSAVEL_OU_EDITAR =
+			"hasAuthority('ATIVIDADE_EDITAR') or @responsavelDaAtividade.eh(#id)";
+
+	@PostMapping("/{id}/iniciar")
+	@PreAuthorize(RESPONSAVEL_OU_EDITAR)
+	@Operation(summary = "A_FAZER → EM_ANDAMENTO")
+	AtividadeResponse iniciar(@PathVariable UUID id) {
+		return mudar(id, AcaoDeStatus.INICIAR);
+	}
+
+	@PostMapping("/{id}/concluir")
+	@PreAuthorize(RESPONSAVEL_OU_EDITAR)
+	@Operation(summary = "EM_ANDAMENTO → CONCLUIDA")
+	AtividadeResponse concluir(@PathVariable UUID id) {
+		return mudar(id, AcaoDeStatus.CONCLUIR);
+	}
+
+	@PostMapping("/{id}/reabrir")
+	@PreAuthorize(RESPONSAVEL_OU_EDITAR)
+	@Operation(summary = "CONCLUIDA → REFAZER")
+	AtividadeResponse reabrir(@PathVariable UUID id) {
+		return mudar(id, AcaoDeStatus.REABRIR);
+	}
+
+	@PostMapping("/{id}/retomar")
+	@PreAuthorize(RESPONSAVEL_OU_EDITAR)
+	@Operation(summary = "REFAZER → EM_ANDAMENTO")
+	AtividadeResponse retomar(@PathVariable UUID id) {
+		return mudar(id, AcaoDeStatus.RETOMAR);
+	}
+
+	@PostMapping("/{id}/bloquear")
+	@PreAuthorize(RESPONSAVEL_OU_EDITAR)
+	@Operation(summary = "A_FAZER, EM_ANDAMENTO ou REFAZER → BLOQUEADA", description = "Guarda o status atual.")
+	AtividadeResponse bloquear(@PathVariable UUID id) {
+		return mudar(id, AcaoDeStatus.BLOQUEAR);
+	}
+
+	@PostMapping("/{id}/desbloquear")
+	@PreAuthorize(RESPONSAVEL_OU_EDITAR)
+	@Operation(summary = "BLOQUEADA → status anterior ao bloqueio")
+	AtividadeResponse desbloquear(@PathVariable UUID id) {
+		return mudar(id, AcaoDeStatus.DESBLOQUEAR);
+	}
+
+	@PostMapping("/{id}/cancelar")
+	@PreAuthorize(RESPONSAVEL_OU_EDITAR)
+	@Operation(summary = "Qualquer status não final → CANCELADA", description = "Cancelada é final.")
+	AtividadeResponse cancelar(@PathVariable UUID id) {
+		return mudar(id, AcaoDeStatus.CANCELAR);
+	}
+
+	private AtividadeResponse mudar(UUID id, AcaoDeStatus acao) {
+		return AtividadeResponse.de(mudarStatus.aplicar(id, acao));
 	}
 
 	private static Pageable comOrdenacaoPermitida(Pageable pagina) {

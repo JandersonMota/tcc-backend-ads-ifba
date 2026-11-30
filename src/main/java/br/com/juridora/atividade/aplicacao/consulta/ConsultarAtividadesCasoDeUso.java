@@ -25,6 +25,16 @@ public class ConsultarAtividadesCasoDeUso {
 		return atividades.listar(filtro, pagina).map(DadosDaAtividade::de);
 	}
 
+	/**
+	 * O usuário é o responsável pela atividade? Atividade inexistente ou de outro escritório: não
+	 * (HU20, controle de acesso da mudança de status).
+	 */
+	@Transactional(readOnly = true)
+	public boolean ehResponsavel(UUID atividadeId, UUID usuarioId) {
+		return usuarioId != null && atividades.buscar(atividadeId)
+				.map(atividade -> usuarioId.equals(atividade.getResponsavelId())).orElse(false);
+	}
+
 	/** @throws AtividadeNaoEncontradaException se não existir ou for de outro escritório */
 	@Transactional(readOnly = true)
 	public DadosDaAtividade buscar(UUID id) {

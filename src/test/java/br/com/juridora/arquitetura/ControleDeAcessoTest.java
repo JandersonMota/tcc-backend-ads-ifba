@@ -35,6 +35,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
  *   <li>{@code hasRole('PROPRIETARIO')}, para as operações exclusivas do dono (RN04, RN05);</li>
  *   <li>{@code isAuthenticated()}, para rotas do próprio usuário (perfil, logout);</li>
  *   <li>{@code permitAll()}, para as rotas públicas da {@code SegurancaConfiguracao}.</li>
+ *   <li>as regras de recurso de {@link #REGRAS_DE_RECURSO}, combinadas com uma permissão (ex.: o
+ *       responsável muda o status da própria atividade, HU20).</li>
  * </ul>
  */
 class ControleDeAcessoTest {
@@ -50,6 +52,9 @@ class ControleDeAcessoTest {
 	private static final Pattern RESTO_PERMITIDO = Pattern.compile("[\\s()!]*((and|or)[\\s()!]*)*");
 
 	private static final Set<String> PAPEIS = Set.of("PROPRIETARIO");
+
+	/** Únicas chamadas a beans aceitas: regras por recurso conhecidas, com o argumento exato. */
+	static final Set<String> REGRAS_DE_RECURSO = Set.of("@responsavelDaAtividade.eh(#id)");
 
 	private static final Set<String> CATALOGO = Arrays.stream(Permissao.values()).map(Permissao::name)
 			.collect(Collectors.toUnmodifiableSet());
@@ -104,6 +109,9 @@ class ControleDeAcessoTest {
 
 	/** Descrição do que está errado na expressão, ou vazio se ela é válida. */
 	static Optional<String> problema(String expressao) {
+		for (String regra : REGRAS_DE_RECURSO) {
+			expressao = expressao.replace(regra, "isAuthenticated()");
+		}
 		Matcher chamada = CHAMADA.matcher(expressao);
 		boolean alguma = false;
 		while (chamada.find()) {
@@ -144,6 +152,8 @@ class ControleDeAcessoTest {
 		assertThat(problema("hasAuthority('ROLE_PROPRIETARIO')")).isPresent();
 		assertThat(problema("true")).isPresent();
 		assertThat(problema("@bean.pode(#id)")).isPresent();
+		assertThat(problema("hasAuthority('ATIVIDADE_EDITAR') or @responsavelDaAtividade.eh(#id)")).isEmpty();
+		assertThat(problema("hasAuthority('ATIVIDADE_EDITAR') or @responsavelDaAtividade.eh(#outro)")).isPresent();
 	}
 
 }

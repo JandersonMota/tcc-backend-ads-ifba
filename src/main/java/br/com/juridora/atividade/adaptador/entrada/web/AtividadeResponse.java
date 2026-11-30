@@ -8,16 +8,16 @@ import br.com.juridora.atividade.aplicacao.consulta.DadosDaAtividade;
 import br.com.juridora.atividade.dominio.modelo.Prioridade;
 import br.com.juridora.atividade.dominio.modelo.StatusAtividade;
 
-/** Atividade nas respostas (HU18). */
+/** Atividade nas respostas (HU18); {@code statusAnterior} só vem preenchido quando bloqueada (HU20). */
 record AtividadeResponse(UUID id, String titulo, String descricao, String tipo, StatusAtividade status,
-		Prioridade prioridade, LocalDate prazo, UUID clienteId, UUID processoId, UUID responsavelId,
-		UUID criadaPor, Instant criadaEm, Instant atualizadaEm) {
+		StatusAtividade statusAnterior, Prioridade prioridade, LocalDate prazo, UUID clienteId, UUID processoId,
+		UUID responsavelId, UUID criadaPor, Instant criadaEm, Instant atualizadaEm) {
 
 	static AtividadeResponse de(DadosDaAtividade atividade) {
 		return new AtividadeResponse(atividade.id(), atividade.titulo(), atividade.descricao(), atividade.tipo(),
-				atividade.status(), atividade.prioridade(), atividade.prazo(), atividade.clienteId(),
-				atividade.processoId(), atividade.responsavelId(), atividade.criadaPor(), atividade.criadaEm(),
-				atividade.atualizadaEm());
+				atividade.status(), atividade.statusAnterior(), atividade.prioridade(), atividade.prazo(),
+				atividade.clienteId(), atividade.processoId(), atividade.responsavelId(), atividade.criadaPor(),
+				atividade.criadaEm(), atividade.atualizadaEm());
 	}
 
 }
