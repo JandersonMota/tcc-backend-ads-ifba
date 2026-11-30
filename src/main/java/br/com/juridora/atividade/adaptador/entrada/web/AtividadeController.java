@@ -1,0 +1,121 @@
+package br.com.juridora.atividade.adaptador.entrada.web;
+
+import java.net.URI;
+import java.util.Map;
+import java.util.UUID;
+
+import br.com.juridora.atividade.aplicacao.casodeuso.AlterarAtividadeCasoDeUso;
+import br.com.juridora.atividade.aplicacao.casodeuso.CriarAtividadeCasoDeUso;
+import br.com.juridora.atividade.aplicacao.casodeuso.ExcluirAtividadeCasoDeUso;
+import br.com.juridora.atividade.aplicacao.consulta.ConsultarAtividadesCasoDeUso;
+import br.com.juridora.atividade.aplicacao.consulta.DadosDaAtividade;
+import br.com.juridora.atividade.dominio.modelo.FiltroAtividades;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Atividades do escritório (HU18, RF18). Ler exige {@code ATIVIDADE_VISUALIZAR}; criar,
+ * {@code ATIVIDADE_CRIAR}; editar, {@code ATIVIDADE_EDITAR}; excluir, {@code ATIVIDADE_EXCLUIR}
+ * (Matriz de Permissões). O escritório vem do token; atividade de outro escritório responde 404.
+ */
+@RestController
+@RequestMapping("/api/atividades")
+@Tag(name = "Atividades", description = "Atividades do escritório, ligadas ou não a cliente e processo")
+class AtividadeController {
+
+	/** Campos aceitos em {@code sort} → propriedade da entidade; os demais são ignorados. */
+	private static final Map<String, String> ORDENACOES = Map.of("titulo", "titulo", "prazo", "prazo",
+			"criadaEm", "createdAt");
+
+	private final ConsultarAtividadesCasoDeUso consultar;
+
+	private final CriarAtividadeCasoDeUso criar;
+
+	private final AlterarAtividadeCasoDeUso alterar;
+
+	private final ExcluirAtividadeCasoDeUso excluir;
+
+	AtividadeController(ConsultarAtividadesCasoDeUso consultar, CriarAtividadeCasoDeUso criar,
+			AlterarAtividadeCasoDeUso alterar, ExcluirAtividadeCasoDeUso excluir) {
+		this.consultar = consultar;
+		this.criar = criar;
+		this.alterar = alterar;
+		this.excluir = excluir;
+	}
+
+	@GetMapping
+	@PreAuthorize("hasAuthority('ATIVIDADE_VISUALIZAR')")
+	@Operation(summary = "Lista as atividades",
+			description = "Da criada mais recente para a mais antiga, salvo outra ordenação. clienteId e processoId "
+					+ "filtram pelo vínculo. sort aceita titulo, prazo e criadaEm.")
+	PagedModel<AtividadeResponse> listar(@RequestParam(required = false) UUID clienteId,
+			@RequestParam(required = false) UUID processoId,
+			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
+		return new PagedModel<>(consultar.listar(new FiltroAtividades(clienteId, processoId),
+				comOrdenacaoPermitida(pagina)).map(AtividadeResponse::de));
+	}
+
+	@GetMapping("/{id}")
+	@PreAuthorize("hasAuthority('ATIVIDADE_VISUALIZAR')")
+	AtividadeResponse buscar(@PathVariable UUID id) {
+		return AtividadeResponse.de(consultar.buscar(id));
+	}
+
+	@PostMapping
+	@PreAuthorize("hasAuthority('ATIVIDADE_CRIAR')")
+	@Operation(summary = "Cria uma atividade",
+			description = "Nasce A_FAZER, com quem criou como responsável. Cliente (ativo) e processo (não "
+					+ "desativado) são opcionais e independentes.")
+	ResponseEntity<AtividadeResponse> criar(@Valid @RequestBody AtividadeRequest request) {
+		DadosDaAtividade nova = criar.criar(request.paraComando());
+		return ResponseEntity.created(URI.create("/api/atividades/" + nova.id())).body(AtividadeResponse.de(nova));
+	}
+
+	@PutMapping("/{id}")
+	@PreAuthorize("hasAuthority('ATIVIDADE_EDITAR')")
+	@Operation(summary = "Substitui os dados da atividade",
+			description = "Cliente ou processo ausente desvincula. Status e responsável não mudam aqui.")
+	AtividadeResponse alterar(@PathVariable UUID id, @Valid @RequestBody AtividadeRequest request) {
+		return AtividadeResponse.de(alterar.alterar(id, request.paraComando()));
+	}
+
+	@DeleteMapping("/{id}")
+	@PreAuthorize("hasAuthority('ATIVIDADE_EXCLUIR')")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void excluir(@PathVariable UUID id) {
+		excluir.excluir(id);
+	}
+
+	private static Pageable comOrdenacaoPermitida(Pageable pagina) {
+		Sort ordenacao = Sort.by(pagina.getSort().stream()
+				.filter(ordem -> ORDENACOES.containsKey(ordem.getProperty()))
+				.map(ordem -> ordem.withProperty(ORDENACOES.get(ordem.getProperty())))
+				.toList());
+		if (ordenacao.isUnsorted()) {
+			ordenacao = Sort.by(Sort.Direction.DESC, "createdAt");
+		}
+		// Desempate estável, para a paginação não repetir nem pular atividades.
+		return PageRequest.of(pagina.getPageNumber(), pagina.getPageSize(), ordenacao.and(Sort.by("id")));
+	}
+
+}

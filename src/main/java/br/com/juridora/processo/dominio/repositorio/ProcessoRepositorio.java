@@ -36,6 +36,13 @@ public interface ProcessoRepositorio {
 	 */
 	Optional<Processo> buscarParaAlterar(UUID id);
 
+	/**
+	 * Como {@link #buscar}, travando o processo para leitura ({@code FOR SHARE}) até o fim da
+	 * transação: enquanto outro módulo grava um vínculo com ele (atividade, HU18), o processo não é
+	 * excluído.
+	 */
+	Optional<Processo> buscarParaVincular(UUID id);
+
 	Page<Processo> listar(FiltroProcessos filtro, Pageable pagina);
 
 	/** Apaga o processo imediatamente. */

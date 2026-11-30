@@ -1,0 +1,179 @@
+package br.com.juridora.atividade.dominio.modelo;
+
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.UUID;
+
+import br.com.juridora.compartilhado.dominio.EntidadeTenant;
+import br.com.juridora.compartilhado.excecao.ValidacaoException;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+
+/**
+ * Atividade do escritório (HU18, RF18): uma tarefa com título, prioridade e prazo, ligada ou não a
+ * um cliente e a um processo. Agregado do módulo atividade.
+ * <p>
+ * Cliente e processo são de outros módulos e ficam só pelo ID, sem chave estrangeira; os dois são
+ * opcionais e independentes (decisão do autor em 29/11/2026). Quem chama confere, pelas APIs
+ * deles, que os vínculos novos existem. Se o cliente ou o processo for excluído, a atividade fica
+ * e perde o vínculo.
+ * <p>
+ * Nasce {@link StatusAtividade#A_FAZER}, com quem a criou como responsável: delegar a outro
+ * usuário é a HU19 e mudar o status, a HU20. Quem criou e quando ficam nas colunas de controle
+ * ({@code created_by}, {@code created_at}).
+ */
+@Entity
+@Table(name = "atividade")
+public class Atividade extends EntidadeTenant {
+
+	public static final int TAMANHO_TITULO = 200;
+	public static final int TAMANHO_DESCRICAO = 5000;
+	public static final int TAMANHO_TIPO = 60;
+
+	@Column(nullable = false, length = TAMANHO_TITULO)
+	private String titulo;
+
+	@Column(length = TAMANHO_DESCRICAO)
+	private String descricao;
+
+	/** Texto livre (ex.: petição, reunião, diligência); um cadastro de tipos pode vir depois. */
+	@Column(length = TAMANHO_TIPO)
+	private String tipo;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private StatusAtividade status;
+
+	/** Status antes do bloqueio (RN15); só preenchido quando a atividade está bloqueada (HU20). */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "status_anterior", length = 20)
+	private StatusAtividade statusAnterior;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 10)
+	private Prioridade prioridade;
+
+	@Column(name = "responsavel_id", nullable = false)
+	private UUID responsavelId;
+
+	@Column(name = "cliente_id")
+	private UUID clienteId;
+
+	@Column(name = "processo_id")
+	private UUID processoId;
+
+	private LocalDate prazo;
+
+	protected Atividade() {
+	}
+
+	/**
+	 * Atividade nova, a fazer, sob a responsabilidade de quem a criou.
+	 *
+	 * @throws ValidacaoException se algum dado for inválido
+	 */
+	public Atividade(String titulo, String descricao, String tipo, Prioridade prioridade, LocalDate prazo,
+			UUID clienteId, UUID processoId, UUID criadorId) {
+		preencher(titulo, descricao, tipo, prioridade, prazo, clienteId, processoId);
+		this.responsavelId = Objects.requireNonNull(criadorId, "criador é obrigatório");
+		this.status = StatusAtividade.A_FAZER;
+	}
+
+	/**
+	 * Substitui os dados da atividade, inclusive os vínculos ({@code null} desvincula). Status e
+	 * responsável não mudam aqui.
+	 *
+	 * @return {@code true} se algum dado mudou
+	 * @throws ValidacaoException se algum dado for inválido
+	 */
+	public boolean alterar(String titulo, String descricao, String tipo, Prioridade prioridade, LocalDate prazo,
+			UUID clienteId, UUID processoId) {
+		Object[] antes = { this.titulo, this.descricao, this.tipo, this.prioridade, this.prazo, this.clienteId,
+				this.processoId };
+		preencher(titulo, descricao, tipo, prioridade, prazo, clienteId, processoId);
+		Object[] depois = { this.titulo, this.descricao, this.tipo, this.prioridade, this.prazo, this.clienteId,
+				this.processoId };
+		return !Arrays.equals(antes, depois);
+	}
+
+	private void preencher(String titulo, String descricao, String tipo, Prioridade prioridade, LocalDate prazo,
+			UUID clienteId, UUID processoId) {
+		if (titulo == null || titulo.isBlank()) {
+			throw new ValidacaoException("O título da atividade é obrigatório.");
+		}
+		if (prioridade == null) {
+			throw new ValidacaoException("A prioridade da atividade é obrigatória (ALTA, MEDIA ou BAIXA).");
+		}
+		String tituloLimpo = texto(titulo, TAMANHO_TITULO, "O título");
+		String descricaoLimpa = texto(descricao, TAMANHO_DESCRICAO, "A descrição");
+		String tipoLimpo = texto(tipo, TAMANHO_TIPO, "O tipo");
+		this.titulo = tituloLimpo;
+		this.descricao = descricaoLimpa;
+		this.tipo = tipoLimpo;
+		this.prioridade = prioridade;
+		this.prazo = prazo;
+		this.clienteId = clienteId;
+		this.processoId = processoId;
+	}
+
+	private static String texto(String valor, int tamanho, String campo) {
+		if (valor == null || valor.isBlank()) {
+			return null;
+		}
+		String limpo = valor.strip();
+		if (limpo.length() > tamanho) {
+			throw new ValidacaoException(campo + " da atividade deve ter até " + tamanho + " caracteres.");
+		}
+		return limpo;
+	}
+
+	public String getTitulo() {
+		return titulo;
+	}
+
+	public String getDescricao() {
+		return descricao;
+	}
+
+	public String getTipo() {
+		return tipo;
+	}
+
+	public StatusAtividade getStatus() {
+		return status;
+	}
+
+	public StatusAtividade getStatusAnterior() {
+		return statusAnterior;
+	}
+
+	public Prioridade getPrioridade() {
+		return prioridade;
+	}
+
+	public UUID getResponsavelId() {
+		return responsavelId;
+	}
+
+	public UUID getClienteId() {
+		return clienteId;
+	}
+
+	public UUID getProcessoId() {
+		return processoId;
+	}
+
+	public LocalDate getPrazo() {
+		return prazo;
+	}
+
+	@Override
+	public String toString() {
+		return "Atividade[id=" + getId() + ", status=" + status + "]";
+	}
+
+}

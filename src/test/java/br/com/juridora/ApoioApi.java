@@ -251,6 +251,26 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// -------------------------------------------------------------- atividades (HU18)
+
+	/** {@code POST /api/atividades} só com título e, se informados, cliente e processo. */
+	public MvcTestResult criarAtividade(String token, String titulo, UUID clienteId, UUID processoId) {
+		return postar(token, "/api/atividades", """
+				{"titulo": "%s", "clienteId": %s, "processoId": %s}""".formatted(titulo, json(clienteId),
+				json(processoId)));
+	}
+
+	/** Atividade sem vínculo que precisa dar certo; devolve o ID. */
+	public UUID atividade(String token) {
+		MvcTestResult resposta = criarAtividade(token, "Atividade", null, null);
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	private static String json(UUID id) {
+		return id == null ? "null" : "\"" + id + "\"";
+	}
+
 	private static String lista(UUID... ids) {
 		return java.util.Arrays.stream(ids).map(id -> "\"" + id + "\"")
 				.collect(java.util.stream.Collectors.joining(", "));

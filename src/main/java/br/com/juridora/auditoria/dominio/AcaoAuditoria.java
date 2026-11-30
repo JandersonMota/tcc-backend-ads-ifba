@@ -36,7 +36,11 @@ public enum AcaoAuditoria {
 	// Sem o prefixo PROCESSO_: a coluna acao tem 30 caracteres.
 	MOVIMENTACAO_REGISTRADA(EntidadeAuditada.PROCESSO),
 	MOVIMENTACAO_ALTERADA(EntidadeAuditada.PROCESSO),
-	MOVIMENTACAO_REMOVIDA(EntidadeAuditada.PROCESSO);
+	MOVIMENTACAO_REMOVIDA(EntidadeAuditada.PROCESSO),
+
+	ATIVIDADE_CRIADA(EntidadeAuditada.ATIVIDADE),
+	ATIVIDADE_ALTERADA(EntidadeAuditada.ATIVIDADE),
+	ATIVIDADE_EXCLUIDA(EntidadeAuditada.ATIVIDADE);
 
 	private final EntidadeAuditada entidade;
 

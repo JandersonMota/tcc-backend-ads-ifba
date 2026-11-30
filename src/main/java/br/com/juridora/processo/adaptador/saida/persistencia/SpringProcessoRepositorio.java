@@ -18,6 +18,11 @@ interface SpringProcessoRepositorio extends JpaRepository<Processo, UUID>, JpaSp
 	@Query("select p from Processo p where p.id = :id")
 	Optional<Processo> buscarComTravaDeEscrita(UUID id);
 
+	/** {@code SELECT ... FOR SHARE}: impede a exclusão, mas não bloqueia outras leituras. */
+	@Lock(LockModeType.PESSIMISTIC_READ)
+	@Query("select p from Processo p where p.id = :id")
+	Optional<Processo> buscarComTravaDeLeitura(UUID id);
+
 	/** Há processo do escritório com o cliente (RN13)? */
 	@Query("select count(p) > 0 from Processo p join p.clienteIds c where c = :clienteId")
 	boolean existeComCliente(UUID clienteId);
