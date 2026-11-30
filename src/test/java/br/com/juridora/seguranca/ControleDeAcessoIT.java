@@ -175,7 +175,8 @@ class ControleDeAcessoIT {
 						"{\"titulo\": \"Editada\"}")),
 				// Atividade nova a cada chamada, pelo mesmo motivo do cliente.
 				new Rota("excluir atividade", "ATIVIDADE_EXCLUIR",
-						t -> api.excluir(t, "/api/atividades/" + api.atividade(proprietario))));
+						t -> api.excluir(t, "/api/atividades/" + api.atividade(proprietario))),
+				new Rota("delegar atividade", "ATIVIDADE_DELEGAR", t -> api.delegar(t, atividadeAlvo, alvo)));
 	}
 
 	private String movimentacoes() {
@@ -284,6 +285,7 @@ class ControleDeAcessoIT {
 				api.excluir(proprietario, movimentacaoAlheia),
 				api.obter(proprietario, atividade),
 				api.alterar(proprietario, atividade, "{\"titulo\": \"Invadida\"}"),
+				api.postar(proprietario, atividade + "/delegar", "{\"responsavelId\": \"" + usuarioDoOutro + "\"}"),
 				api.excluir(proprietario, atividade),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),

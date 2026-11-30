@@ -267,6 +267,12 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	/** {@code POST /api/atividades/{id}/delegar} (HU19). */
+	public MvcTestResult delegar(String token, UUID atividadeId, UUID responsavelId) {
+		return postar(token, "/api/atividades/" + atividadeId + "/delegar", """
+				{"responsavelId": %s}""".formatted(json(responsavelId)));
+	}
+
 	private static String json(UUID id) {
 		return id == null ? "null" : "\"" + id + "\"";
 	}

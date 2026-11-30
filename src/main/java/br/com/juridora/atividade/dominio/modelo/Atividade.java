@@ -100,6 +100,25 @@ public class Atividade extends EntidadeTenant {
 		return !Arrays.equals(antes, depois);
 	}
 
+	/**
+	 * Passa a atividade para outro responsável (HU19, RF19). Quem chama confere antes que ele é
+	 * usuário ativo do escritório (RN16). O status não muda.
+	 *
+	 * @return {@code true} se o responsável mudou
+	 * @throws AtividadeFinalizadaException se a atividade estiver concluída ou cancelada
+	 */
+	public boolean delegar(UUID novoResponsavel) {
+		Objects.requireNonNull(novoResponsavel, "responsável é obrigatório");
+		if (novoResponsavel.equals(responsavelId)) {
+			return false;
+		}
+		if (status == StatusAtividade.CONCLUIDA || status == StatusAtividade.CANCELADA) {
+			throw new AtividadeFinalizadaException(status);
+		}
+		responsavelId = novoResponsavel;
+		return true;
+	}
+
 	private void preencher(String titulo, String descricao, String tipo, Prioridade prioridade, LocalDate prazo,
 			UUID clienteId, UUID processoId) {
 		if (titulo == null || titulo.isBlank()) {

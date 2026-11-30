@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import br.com.juridora.atividade.AtividadeAlteradaEvent;
 import br.com.juridora.atividade.AtividadeCriadaEvent;
+import br.com.juridora.atividade.AtividadeDelegadaEvent;
 import br.com.juridora.atividade.AtividadeExcluidaEvent;
 import br.com.juridora.auditoria.aplicacao.RegistrarAuditoriaServico;
 import br.com.juridora.auditoria.dominio.AcaoAuditoria;
@@ -311,6 +312,14 @@ class AuditoriaListener {
 	void aoExcluirAtividade(AtividadeExcluidaEvent evento) {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.ATIVIDADE_EXCLUIDA, evento.atividadeId(),
 				evento.ocorridoEm(), informados(evento.dados().campos()), null);
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoDelegarAtividade(AtividadeDelegadaEvent evento) {
+		registrar(evento.tenantId(), evento.delegadoPor(), AcaoAuditoria.ATIVIDADE_DELEGADA, evento.atividadeId(),
+				evento.ocorridoEm(), dados("responsavelId", evento.responsavelAnterior()),
+				dados("responsavelId", evento.responsavelId()));
 	}
 
 	// ----------------------------------------------------------------- apoio
