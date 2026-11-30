@@ -8,14 +8,20 @@ import java.util.UUID;
 
 import br.com.juridora.atividade.dominio.modelo.Atividade;
 import br.com.juridora.atividade.dominio.modelo.FiltroAtividades;
+import br.com.juridora.atividade.dominio.modelo.Prioridade;
 import br.com.juridora.atividade.dominio.repositorio.AtividadeRepositorio;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
-/** Implementação JPA da porta {@link AtividadeRepositorio}. */
+/**
+ * Implementação JPA da porta {@link AtividadeRepositorio}. Os filtros da lista (HU18, HU21) usam
+ * os índices {@code (tenant_id, cliente_id)}, {@code (tenant_id, processo_id)} e
+ * {@code (tenant_id, responsavel_id, status)}.
+ */
 @Repository
 class JpaAtividadeRepositorio implements AtividadeRepositorio {
 
@@ -41,7 +47,11 @@ class JpaAtividadeRepositorio implements AtividadeRepositorio {
 
 	@Override
 	public Page<Atividade> listar(FiltroAtividades filtro, Pageable pagina) {
-		return spring.findAll(especificacao(filtro), pagina);
+		Specification<Atividade> especificacao = especificacao(filtro);
+		if (pagina.getSort().isUnsorted()) {
+			especificacao = especificacao.and(ordemPadrao());
+		}
+		return spring.findAll(especificacao, pagina);
 	}
 
 	@Override
@@ -69,7 +79,32 @@ class JpaAtividadeRepositorio implements AtividadeRepositorio {
 			if (filtro.processoId() != null) {
 				condicoes.add(cb.equal(raiz.get("processoId"), filtro.processoId()));
 			}
+			if (filtro.responsavelId() != null) {
+				condicoes.add(cb.equal(raiz.get("responsavelId"), filtro.responsavelId()));
+			}
+			condicoes.add(raiz.get("status").in(filtro.status()));
+			if (!filtro.prioridades().isEmpty()) {
+				condicoes.add(raiz.get("prioridade").in(filtro.prioridades()));
+			}
 			return cb.and(condicoes.toArray(Predicate[]::new));
+		};
+	}
+
+	/**
+	 * Ordem padrão (HU21, decisão do autor em 30/11/2026): o que vence antes aparece antes. Prazo
+	 * mais próximo primeiro, sem prazo no fim; no mesmo prazo, ALTA, MEDIA e BAIXA; depois a mais
+	 * recente e o ID (desempate estável entre páginas). A contagem da página descarta essa ordem.
+	 */
+	private static Specification<Atividade> ordemPadrao() {
+		return (raiz, consulta, cb) -> {
+			Expression<Integer> semPrazo = cb.<Integer>selectCase().when(cb.isNull(raiz.get("prazo")), 1).otherwise(0);
+			Expression<Integer> prioridade = cb.<Integer>selectCase()
+					.when(cb.equal(raiz.get("prioridade"), Prioridade.ALTA), 0)
+					.when(cb.equal(raiz.get("prioridade"), Prioridade.MEDIA), 1)
+					.otherwise(2);
+			consulta.orderBy(cb.asc(semPrazo), cb.asc(raiz.get("prazo")), cb.asc(prioridade),
+					cb.desc(raiz.get("createdAt")), cb.asc(raiz.get("id")));
+			return null;
 		};
 	}
 
