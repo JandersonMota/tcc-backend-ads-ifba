@@ -1,11 +1,13 @@
 package br.com.juridora.financeiro.dominio.repositorio;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.ContaPagar;
 import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
+import br.com.juridora.financeiro.dominio.modelo.TotaisEmAberto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -31,5 +33,11 @@ public interface ContaPagarRepositorio {
 
 	/** Apaga a conta imediatamente. */
 	void excluir(ContaPagar conta);
+
+	/** Saldos das contas abertas, com o das atrasadas (dashboard, HU26). */
+	TotaisEmAberto totaisEmAberto(LocalDate hoje);
+
+	/** As primeiras contas abertas com vencimento até {@code ate} (inclusive as atrasadas), do vencimento mais antigo. */
+	List<ContaPagar> abertasVencendoAte(LocalDate ate, int limite);
 
 }

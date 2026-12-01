@@ -1,10 +1,12 @@
 package br.com.juridora.processo.dominio.repositorio;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.processo.dominio.modelo.FiltroProcessos;
 import br.com.juridora.processo.dominio.modelo.Processo;
+import br.com.juridora.processo.dominio.modelo.StatusProcesso;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -54,5 +56,8 @@ public interface ProcessoRepositorio {
 	 * cadastros simultâneos não passam juntos do limite do plano (RN09).
 	 */
 	long contarComTrava();
+
+	/** Quantidade de processos do escritório da execução por status, sem trava; status sem processo fica de fora. */
+	Map<StatusProcesso, Long> contarPorStatus();
 
 }

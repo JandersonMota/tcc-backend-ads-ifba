@@ -95,7 +95,8 @@ tcc-backend-ads-ifba
     │   │   ├── documento              ← simplificado (+ adaptador/saida/armazenamento)
     │   │   ├── notificacao            ← simplificado (+ entrada/evento, saida/email)
     │   │   ├── auditoria              ← simplificado (+ entrada/evento)
-    │   │   └── portabilidade          ← aplicacao + adaptador (sem domínio próprio)
+    │   │   ├── portabilidade          ← aplicacao + adaptador (sem domínio próprio)
+    │   │   └── painel                 ← dashboard (HU26): aplicacao + adaptador/entrada/web, só leitura pelas APIs dos demais
     │   └── resources
     │       ├── application.yaml       ← configuração (perfis em application-{perfil}.yaml)
     │       ├── application-local.yaml ← perfil local: banco do docker-compose

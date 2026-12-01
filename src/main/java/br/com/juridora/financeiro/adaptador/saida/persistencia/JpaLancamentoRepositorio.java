@@ -1,11 +1,13 @@
 package br.com.juridora.financeiro.adaptador.saida.persistencia;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.Despesa;
+import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroLancamentos;
 import br.com.juridora.financeiro.dominio.modelo.Lancamento;
 import br.com.juridora.financeiro.dominio.modelo.OrigemLancamento;
@@ -31,6 +33,16 @@ class JpaLancamentoRepositorio implements LancamentoRepositorio {
 	JpaLancamentoRepositorio(SpringReceitaRepositorio receitas, SpringDespesaRepositorio despesas) {
 		this.receitas = receitas;
 		this.despesas = despesas;
+	}
+
+	@Override
+	public Dinheiro somarReceitas(LocalDate de, LocalDate ate) {
+		return new Dinheiro(receitas.somarNoPeriodo(de, ate));
+	}
+
+	@Override
+	public Dinheiro somarDespesas(LocalDate de, LocalDate ate) {
+		return new Dinheiro(despesas.somarNoPeriodo(de, ate));
 	}
 
 	@Override

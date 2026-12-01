@@ -8,9 +8,11 @@ import java.util.UUID;
 import br.com.juridora.financeiro.dominio.modelo.ContaReceber;
 import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
+import br.com.juridora.financeiro.dominio.modelo.TotaisEmAberto;
 import br.com.juridora.financeiro.dominio.repositorio.ContaReceberRepositorio;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
@@ -67,6 +69,16 @@ class JpaContaReceberRepositorio implements ContaReceberRepositorio {
 	@Override
 	public boolean existeDoHonorario(UUID honorarioId) {
 		return spring.existsByHonorarioId(honorarioId);
+	}
+
+	@Override
+	public TotaisEmAberto totaisEmAberto(LocalDate hoje) {
+		return TotaisDeContas.de(spring.totaisDasAbertas(hoje), spring.pagoDasAbertas(hoje));
+	}
+
+	@Override
+	public List<ContaReceber> abertasVencendoAte(LocalDate ate, int limite) {
+		return spring.abertasVencendoAte(ate, PageRequest.of(0, limite));
 	}
 
 	private static Specification<ContaReceber> especificacao(FiltroContas filtro, LocalDate hoje) {

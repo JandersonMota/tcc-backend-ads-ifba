@@ -92,6 +92,11 @@ class JpaClienteRepositorio implements ClienteRepositorio {
 	}
 
 	@Override
+	public long contarAtivos() {
+		return spring.countByAtivoTrue();
+	}
+
+	@Override
 	public long contarComTrava() {
 		jdbc.sql(TRAVAR_LIMITE_CLIENTES).query().listOfRows();
 		// Comando separado: em READ COMMITTED ele enxerga o que foi confirmado enquanto esperava a trava.

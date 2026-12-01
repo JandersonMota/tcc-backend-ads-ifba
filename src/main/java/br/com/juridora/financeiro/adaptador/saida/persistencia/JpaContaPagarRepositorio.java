@@ -8,9 +8,11 @@ import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.ContaPagar;
 import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
+import br.com.juridora.financeiro.dominio.modelo.TotaisEmAberto;
 import br.com.juridora.financeiro.dominio.repositorio.ContaPagarRepositorio;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
@@ -56,6 +58,16 @@ class JpaContaPagarRepositorio implements ContaPagarRepositorio {
 	public void excluir(ContaPagar conta) {
 		spring.delete(conta);
 		spring.flush();
+	}
+
+	@Override
+	public TotaisEmAberto totaisEmAberto(LocalDate hoje) {
+		return TotaisDeContas.de(spring.totaisDasAbertas(hoje), spring.pagoDasAbertas(hoje));
+	}
+
+	@Override
+	public List<ContaPagar> abertasVencendoAte(LocalDate ate, int limite) {
+		return spring.abertasVencendoAte(ate, PageRequest.of(0, limite));
 	}
 
 	private static Specification<ContaPagar> especificacao(FiltroContas filtro, LocalDate hoje) {

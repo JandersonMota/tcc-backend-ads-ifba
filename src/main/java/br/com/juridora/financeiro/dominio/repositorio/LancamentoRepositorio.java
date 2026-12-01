@@ -1,9 +1,11 @@
 package br.com.juridora.financeiro.dominio.repositorio;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.Despesa;
+import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroLancamentos;
 import br.com.juridora.financeiro.dominio.modelo.Receita;
 import org.springframework.data.domain.Page;
@@ -37,5 +39,11 @@ public interface LancamentoRepositorio {
 	Optional<Receita> receitaDoPagamento(UUID pagamentoId);
 
 	Optional<Despesa> despesaDoPagamento(UUID pagamentoId);
+
+	/** Soma das receitas (avulsas e geradas por pagamento) com data no período, inclusive (HU26). */
+	Dinheiro somarReceitas(LocalDate de, LocalDate ate);
+
+	/** Soma das despesas (avulsas e geradas por pagamento) com data no período, inclusive (HU26). */
+	Dinheiro somarDespesas(LocalDate de, LocalDate ate);
 
 }

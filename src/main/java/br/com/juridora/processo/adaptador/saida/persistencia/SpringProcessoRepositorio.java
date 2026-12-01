@@ -1,5 +1,6 @@
 package br.com.juridora.processo.adaptador.saida.persistencia;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,5 +27,9 @@ interface SpringProcessoRepositorio extends JpaRepository<Processo, UUID>, JpaSp
 	/** Há processo do escritório com o cliente (RN13)? */
 	@Query("select count(p) > 0 from Processo p join p.clienteIds c where c = :clienteId")
 	boolean existeComCliente(UUID clienteId);
+
+	/** Linhas {@code [StatusProcesso, Long]}. */
+	@Query("select p.status, count(p) from Processo p group by p.status")
+	List<Object[]> contarPorStatus();
 
 }

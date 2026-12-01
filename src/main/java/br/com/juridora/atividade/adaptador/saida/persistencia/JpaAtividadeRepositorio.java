@@ -1,12 +1,14 @@
 package br.com.juridora.atividade.adaptador.saida.persistencia;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.atividade.dominio.modelo.Atividade;
+import br.com.juridora.atividade.dominio.modelo.ContagemDePendentes;
 import br.com.juridora.atividade.dominio.modelo.FiltroAtividades;
 import br.com.juridora.atividade.dominio.modelo.Prioridade;
 import br.com.juridora.atividade.dominio.repositorio.AtividadeRepositorio;
@@ -52,6 +54,16 @@ class JpaAtividadeRepositorio implements AtividadeRepositorio {
 			especificacao = especificacao.and(ordemPadrao());
 		}
 		return spring.findAll(especificacao, pagina);
+	}
+
+	@Override
+	public ContagemDePendentes contarPendentes(UUID responsavelId, LocalDate hoje, LocalDate prazoAte) {
+		Object[] linha = spring.contarPendentes(FiltroAtividades.PENDENTES, responsavelId, hoje, prazoAte).getFirst();
+		return new ContagemDePendentes(numero(linha[0]), numero(linha[1]), numero(linha[2]), numero(linha[3]));
+	}
+
+	private static long numero(Object valor) {
+		return valor == null ? 0 : ((Number) valor).longValue();
 	}
 
 	@Override

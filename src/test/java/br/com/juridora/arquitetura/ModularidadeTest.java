@@ -17,10 +17,13 @@ class ModularidadeTest {
 
 	private static final ApplicationModules MODULOS = ApplicationModules.of(JuridoraApiApplication.class);
 
-	/** Os 12 módulos previstos: o shared kernel e os módulos de negócio (HU01). */
+	/**
+	 * Os 13 módulos previstos: o shared kernel, os módulos de negócio (HU01) e o painel (HU26), só
+	 * de leitura sobre as APIs dos outros.
+	 */
 	private static final List<String> MODULOS_PREVISTOS = List.of(
 			"compartilhado", "identidade", "autorizacao", "escritorio", "cliente", "processo",
-			"atividade", "documento", "financeiro", "notificacao", "auditoria", "portabilidade");
+			"atividade", "documento", "financeiro", "notificacao", "auditoria", "portabilidade", "painel");
 
 	@Test
 	void deveRespeitarFronteirasEntreModulos() {
@@ -32,7 +35,7 @@ class ModularidadeTest {
 	 * engano direto em {@code br.com.juridora} viraria um módulo novo sem ninguém perceber.
 	 */
 	@Test
-	void deveDetectarOsDozeModulosPrevistos() {
+	void deveDetectarOsModulosPrevistos() {
 		assertThat(MODULOS.stream().map(modulo -> modulo.getIdentifier().toString()))
 				.containsExactlyInAnyOrderElementsOf(MODULOS_PREVISTOS);
 	}
