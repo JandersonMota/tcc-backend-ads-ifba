@@ -22,6 +22,7 @@ import br.com.juridora.cliente.ClienteCadastradoEvent;
 import br.com.juridora.cliente.ClienteExcluidoEvent;
 import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.cliente.VinculosDoCliente;
+import br.com.juridora.cliente.VinculosFinanceirosDoCliente;
 import br.com.juridora.cliente.dominio.Cliente;
 import br.com.juridora.cliente.dominio.ClienteNaoEncontradoException;
 import br.com.juridora.cliente.dominio.ClienteRepositorio;
@@ -47,6 +48,7 @@ class GestaoClientesServicoTest {
 
 	private final ClienteRepositorio clientes = mock(ClienteRepositorio.class);
 	private final VinculosDoCliente vinculos = mock(VinculosDoCliente.class);
+	private final VinculosFinanceirosDoCliente financeiro = mock(VinculosFinanceirosDoCliente.class);
 	private final EscritorioApi escritorio = mock(EscritorioApi.class);
 	private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
 	private final TenantContext tenantContext = new TenantContext();
@@ -57,7 +59,7 @@ class GestaoClientesServicoTest {
 
 	@BeforeEach
 	void preparar() {
-		gestao = new GestaoClientesServico(clientes, vinculos, escritorio, tenantContext, eventos,
+		gestao = new GestaoClientesServico(clientes, vinculos, financeiro, escritorio, tenantContext, eventos,
 				Clock.fixed(AGORA, ZoneOffset.UTC));
 		ana = comId(new Cliente(TipoCliente.PF, "Ana", CPF, null, "ana@exemplo.com", null, null));
 		when(clientes.buscar(ana.getId())).thenReturn(Optional.of(ana));
@@ -170,6 +172,20 @@ class GestaoClientesServicoTest {
 		})).isInstanceOf(ClienteVinculadoAProcessoException.class)
 				.hasMessage("O cliente está vinculado a processo e não pode ser excluído."
 						+ " Desvincule-o dos processos ou desative-o.");
+		verify(clientes, never()).excluir(any());
+		verifyNoInteractions(eventos);
+	}
+
+	@Test
+	void clienteComHonorarioNaoEExcluido() {
+		when(financeiro.possuiHonorarios(ana.getId())).thenReturn(true);
+
+		assertThatThrownBy(() -> executar(() -> {
+			gestao.excluir(ana.getId());
+			return null;
+		})).isInstanceOf(ClienteComHonorariosException.class)
+				.hasMessage("O cliente tem honorários registrados e não pode ser excluído."
+						+ " Exclua os honorários ou desative o cliente.");
 		verify(clientes, never()).excluir(any());
 		verifyNoInteractions(eventos);
 	}

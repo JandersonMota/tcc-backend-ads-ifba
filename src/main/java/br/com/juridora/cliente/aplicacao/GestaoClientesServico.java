@@ -10,6 +10,7 @@ import br.com.juridora.cliente.ClienteExcluidoEvent;
 import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.cliente.DadosCadastraisCliente;
 import br.com.juridora.cliente.VinculosDoCliente;
+import br.com.juridora.cliente.VinculosFinanceirosDoCliente;
 import br.com.juridora.cliente.dominio.Cliente;
 import br.com.juridora.cliente.dominio.ClienteNaoEncontradoException;
 import br.com.juridora.cliente.dominio.ClienteRepositorio;
@@ -37,7 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>cadastrar respeita o limite de clientes do plano (RN09), que conta ativos e
  *       desativados: só excluir libera vaga;</li>
  *   <li>cada mudança publica um evento, e só quando algo muda (a auditoria o registra).</li>
- *   <li>cliente vinculado a processo não é excluído (RN13, HU15); pode ser desativado.</li>
+ *   <li>cliente vinculado a processo não é excluído (RN13, HU15); pode ser desativado;</li>
+ *   <li>cliente com honorário também não é excluído (HU22).</li>
  * </ul>
  */
 @Service
@@ -45,15 +47,18 @@ public class GestaoClientesServico {
 
 	private final ClienteRepositorio clientes;
 	private final VinculosDoCliente vinculos;
+	private final VinculosFinanceirosDoCliente financeiro;
 	private final EscritorioApi escritorioApi;
 	private final TenantContext tenantContext;
 	private final ApplicationEventPublisher eventos;
 	private final Clock relogio;
 
-	GestaoClientesServico(ClienteRepositorio clientes, VinculosDoCliente vinculos, EscritorioApi escritorioApi,
-			TenantContext tenantContext, ApplicationEventPublisher eventos, Clock relogio) {
+	GestaoClientesServico(ClienteRepositorio clientes, VinculosDoCliente vinculos,
+			VinculosFinanceirosDoCliente financeiro, EscritorioApi escritorioApi, TenantContext tenantContext,
+			ApplicationEventPublisher eventos, Clock relogio) {
 		this.clientes = clientes;
 		this.vinculos = vinculos;
+		this.financeiro = financeiro;
 		this.escritorioApi = escritorioApi;
 		this.tenantContext = tenantContext;
 		this.eventos = eventos;
@@ -141,13 +146,19 @@ public class GestaoClientesServico {
 	 * vincula a um processo trava o cliente para leitura ({@code FOR SHARE}, {@code ClienteApi}):
 	 * se chegou antes, a exclusão espera e enxerga o vínculo; se chegou depois, não o encontra mais.
 	 *
+	 * O mesmo vale para os honorários (HU22): quem grava um honorário trava o cliente para leitura.
+	 *
 	 * @throws ClienteVinculadoAProcessoException se algum processo do escritório tiver o cliente
+	 * @throws ClienteComHonorariosException se o cliente tiver honorário (HU22)
 	 */
 	@Transactional
 	public void excluir(UUID id) {
 		Cliente cliente = clientes.buscarComTravaDeEscrita(id).orElseThrow(ClienteNaoEncontradoException::new);
 		if (vinculos.possuiProcessos(id)) {
 			throw new ClienteVinculadoAProcessoException();
+		}
+		if (financeiro.possuiHonorarios(id)) {
+			throw new ClienteComHonorariosException();
 		}
 		clientes.excluir(cliente);
 		eventos.publishEvent(new ClienteExcluidoEvent(tenantContext.tenantAtual(), id, cliente.getTipo().name(),

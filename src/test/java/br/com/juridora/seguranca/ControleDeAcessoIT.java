@@ -68,6 +68,10 @@ class ControleDeAcessoIT {
 
 	UUID atividadeAlvo;
 
+	UUID processoDoHonorario;
+
+	UUID honorarioAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -82,6 +86,9 @@ class ControleDeAcessoIT {
 		processoMovimentado = api.processo(proprietario);
 		movimentacaoAlvo = api.movimentacao(proprietario, processoMovimentado);
 		atividadeAlvo = api.atividade(proprietario);
+		processoDoHonorario = api.processoCom(proprietario, clienteAlvo);
+		honorarioAlvo = UUID.fromString(
+				campo(api.registrarHonorario(proprietario, clienteAlvo, processoDoHonorario, "1500"), "$.id"));
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -101,6 +108,7 @@ class ControleDeAcessoIT {
 		String grupo = "/api/grupos/" + personalizado;
 		String cliente = "/api/clientes/" + clienteAlvo;
 		String processo = "/api/processos/" + processoAlvo;
+		String honorario = "/api/financeiro/honorarios/" + honorarioAlvo;
 		return List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
@@ -185,7 +193,17 @@ class ControleDeAcessoIT {
 						t -> acaoDeStatus(t, "retomar", "iniciar", "concluir", "reabrir")),
 				new Rota("bloquear atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "bloquear")),
 				new Rota("desbloquear atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "desbloquear", "bloquear")),
-				new Rota("cancelar atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "cancelar")));
+				new Rota("cancelar atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "cancelar")),
+				new Rota("listar honorários", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, "/api/financeiro/honorarios")),
+				new Rota("buscar honorário", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, honorario)),
+				new Rota("registrar honorário", "FINANCEIRO_CRIAR",
+						t -> api.registrarHonorario(t, clienteAlvo, processoDoHonorario, "100")),
+				new Rota("editar honorário", "FINANCEIRO_EDITAR", t -> api.alterar(t, honorario, """
+						{"clienteId": "%s", "processoId": "%s", "tipo": "FIXO", "valor": 1750, "descricao": "Editado"}"""
+						.formatted(clienteAlvo, processoDoHonorario))),
+				// Honorário novo a cada chamada, pelo mesmo motivo do cliente.
+				new Rota("excluir honorário", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, "/api/financeiro/honorarios/" + api.honorario(proprietario))));
 	}
 
 	/** Atividade nova do proprietário levada pelas ações {@code antes}; depois, a ação com o token. */
@@ -271,6 +289,8 @@ class ControleDeAcessoIT {
 		UUID movimentacaoDoOutro = api.movimentacao(outro, processoDoOutro);
 		String movimentacaoAlheia = processo + "/movimentacoes/" + movimentacaoDoOutro;
 		String atividade = "/api/atividades/" + api.atividade(outro);
+		String honorario = "/api/financeiro/honorarios/" + api.honorario(outro);
+		UUID clienteProprio = api.cliente(proprietario);
 
 		List<MvcTestResult> respostas = List.of(
 				api.obter(proprietario, cliente),
@@ -307,6 +327,11 @@ class ControleDeAcessoIT {
 				api.acionar(proprietario, atividade + "/iniciar"),
 				api.acionar(proprietario, atividade + "/cancelar"),
 				api.excluir(proprietario, atividade),
+				api.obter(proprietario, honorario),
+				api.alterar(proprietario, honorario, """
+						{"clienteId": "%s", "processoId": "%s", "tipo": "FIXO", "valor": 1, "descricao": "Invadido"}"""
+						.formatted(clienteProprio, api.processoCom(proprietario, clienteProprio))),
+				api.excluir(proprietario, honorario),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

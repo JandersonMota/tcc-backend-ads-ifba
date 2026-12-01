@@ -27,6 +27,9 @@ import br.com.juridora.cliente.ClienteExcluidoEvent;
 import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.escritorio.EscritorioCadastradoEvent;
+import br.com.juridora.financeiro.HonorarioAlteradoEvent;
+import br.com.juridora.financeiro.HonorarioExcluidoEvent;
+import br.com.juridora.financeiro.HonorarioRegistradoEvent;
 import br.com.juridora.identidade.UsuarioAlteradoEvent;
 import br.com.juridora.identidade.UsuarioCadastradoEvent;
 import br.com.juridora.identidade.UsuarioDesativadoEvent;
@@ -329,6 +332,29 @@ class AuditoriaListener {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.ATIVIDADE_STATUS_ALTERADO,
 				evento.atividadeId(), evento.ocorridoEm(), dados("status", evento.anterior()),
 				dados("status", evento.atual(), "acao", evento.acao()));
+	}
+
+	// ------------------------------------------------------------ honorários (HU22)
+
+	@Async
+	@TransactionalEventListener
+	void aoRegistrarHonorario(HonorarioRegistradoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.HONORARIO_REGISTRADO, evento.honorarioId(),
+				evento.ocorridoEm(), null, informados(evento.dados().campos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarHonorario(HonorarioAlteradoEvent evento) {
+		registrarAlteracao(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.HONORARIO_ALTERADO,
+				evento.honorarioId(), evento.ocorridoEm(), evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirHonorario(HonorarioExcluidoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.HONORARIO_EXCLUIDO, evento.honorarioId(),
+				evento.ocorridoEm(), informados(evento.dados().campos()), null);
 	}
 
 	// ----------------------------------------------------------------- apoio

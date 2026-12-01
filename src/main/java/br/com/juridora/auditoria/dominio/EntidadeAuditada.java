@@ -8,6 +8,7 @@ public enum EntidadeAuditada {
 	GRUPO,
 	CLIENTE,
 	PROCESSO,
-	ATIVIDADE
+	ATIVIDADE,
+	HONORARIO
 
 }

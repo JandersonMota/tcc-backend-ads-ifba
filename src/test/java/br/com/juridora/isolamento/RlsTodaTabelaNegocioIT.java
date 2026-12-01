@@ -36,7 +36,7 @@ class RlsTodaTabelaNegocioIT {
 		assertThat(jdbc.queryForList(TABELAS_COM_TENANT, String.class))
 				.contains("usuario", "grupo", "grupo_permissao", "token_revogado", "registro_auditoria", "cliente", "processo",
 						"processo_cliente", "processo_advogado", "parte", "movimentacao", "atividade",
-						"registro_isolamento");
+						"honorario", "registro_isolamento");
 	}
 
 	@Test

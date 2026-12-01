@@ -26,6 +26,7 @@ import br.com.juridora.processo.ProcessoAlteradoEvent;
 import br.com.juridora.processo.ProcessoCadastradoEvent;
 import br.com.juridora.processo.ProcessoExcluidoEvent;
 import br.com.juridora.processo.ProcessoStatusAlteradoEvent;
+import br.com.juridora.processo.VinculosFinanceirosDoProcesso;
 import br.com.juridora.processo.aplicacao.comando.SalvarProcessoComando;
 import br.com.juridora.processo.aplicacao.consulta.DadosProcesso;
 import br.com.juridora.processo.dominio.modelo.NumeroCnj;
@@ -51,6 +52,7 @@ class ProcessoCasosDeUsoTest {
 
 	private final ProcessoRepositorio processos = mock(ProcessoRepositorio.class);
 	private final EscritorioApi escritorio = mock(EscritorioApi.class);
+	private final VinculosFinanceirosDoProcesso financeiro = mock(VinculosFinanceirosDoProcesso.class);
 	private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
 	private final TenantContext tenantContext = new TenantContext();
 	private final Clock relogio = Clock.fixed(AGORA, ZoneOffset.UTC);
@@ -62,6 +64,7 @@ class ProcessoCasosDeUsoTest {
 		existente = comId(new Processo(NumeroCnj.de(NUMERO), "Salvador", null, null, null, null, null,
 				LocalDate.of(2026, 11, 28)));
 		when(processos.buscar(existente.getId())).thenReturn(Optional.of(existente));
+		when(processos.buscarParaAlterar(existente.getId())).thenReturn(Optional.of(existente));
 		when(processos.adicionar(any())).thenAnswer(chamada -> comId(chamada.getArgument(0)));
 		when(processos.atualizar(any())).thenAnswer(chamada -> chamada.getArgument(0));
 		when(escritorio.limitesDoPlano()).thenReturn(new LimitesDoPlano(2, 50, LIMITE));
@@ -137,7 +140,7 @@ class ProcessoCasosDeUsoTest {
 
 	@Test
 	void excluirApagaEPublicaONumero() {
-		ExcluirProcessoCasoDeUso excluir = new ExcluirProcessoCasoDeUso(processos, tenantContext, eventos, relogio);
+		ExcluirProcessoCasoDeUso excluir = excluir();
 		executar(() -> {
 			excluir.excluir(existente.getId());
 			return null;
@@ -149,8 +152,22 @@ class ProcessoCasosDeUsoTest {
 	}
 
 	@Test
+	void processoComHonorarioNaoEExcluido() {
+		when(financeiro.possuiHonorarios(existente.getId())).thenReturn(true);
+
+		assertThatThrownBy(() -> executar(() -> {
+			excluir().excluir(existente.getId());
+			return null;
+		})).isInstanceOf(ProcessoComHonorariosException.class)
+				.hasMessage("O processo tem honorários registrados e não pode ser excluído."
+						+ " Exclua os honorários ou desative o processo.");
+		verify(processos, never()).excluir(any());
+		verifyNoInteractions(eventos);
+	}
+
+	@Test
 	void processoInexistenteResponde404() {
-		ExcluirProcessoCasoDeUso excluir = new ExcluirProcessoCasoDeUso(processos, tenantContext, eventos, relogio);
+		ExcluirProcessoCasoDeUso excluir = excluir();
 		assertThatThrownBy(() -> executar(() -> {
 			excluir.excluir(UUID.randomUUID());
 			return null;
@@ -159,6 +176,10 @@ class ProcessoCasosDeUsoTest {
 	}
 
 	// ------------------------------------------------------------------ apoio
+
+	private ExcluirProcessoCasoDeUso excluir() {
+		return new ExcluirProcessoCasoDeUso(processos, financeiro, tenantContext, eventos, relogio);
+	}
 
 	private CadastrarProcessoCasoDeUso cadastrar() {
 		return new CadastrarProcessoCasoDeUso(processos, escritorio, tenantContext, eventos, relogio);
