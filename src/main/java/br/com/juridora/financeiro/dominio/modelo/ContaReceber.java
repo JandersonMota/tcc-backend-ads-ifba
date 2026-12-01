@@ -1,13 +1,19 @@
 package br.com.juridora.financeiro.dominio.modelo;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 import br.com.juridora.compartilhado.excecao.ValidacaoException;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
 
 /**
  * Conta a receber (HU23, RF28): o que um cliente deve ao escritório, com vencimento. Agregado do
@@ -28,6 +34,12 @@ public class ContaReceber extends Conta {
 	@Column(name = "honorario_id")
 	private UUID honorarioId;
 
+	/** Pagamentos (recebimentos) da conta (HU24); em lote, para as listas não fazerem uma consulta por conta. */
+	@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+	@JoinColumn(name = "conta_receber_id", nullable = false, updatable = false)
+	@BatchSize(size = 50)
+	private List<Pagamento> pagamentos = new ArrayList<>();
+
 	protected ContaReceber() {
 	}
 
@@ -43,6 +55,7 @@ public class ContaReceber extends Conta {
 	 *
 	 * @return {@code true} se algum dado mudou
 	 * @throws ContaNaoEditavelException se a conta estiver paga ou cancelada (RN21)
+	 * @throws ContaComPagamentosException se o valor ficar abaixo do que já foi pago (HU24)
 	 * @throws ValidacaoException se algum dado for inválido
 	 */
 	public boolean alterar(UUID clienteId, UUID honorarioId, String descricao, Dinheiro valor,
@@ -51,10 +64,12 @@ public class ContaReceber extends Conta {
 		validarCliente(clienteId);
 		validarDescricao(descricao);
 		validarValorEVencimento(valor, vencimento);
+		validarContraPagamentos(valor);
 		Object[] antes = dados();
 		preencherConta(descricao, valor, vencimento);
 		this.clienteId = clienteId;
 		this.honorarioId = honorarioId;
+		atualizarQuitacao();
 		return !Arrays.equals(antes, dados());
 	}
 
@@ -71,6 +86,11 @@ public class ContaReceber extends Conta {
 		todos[comuns.length] = clienteId;
 		todos[comuns.length + 1] = honorarioId;
 		return todos;
+	}
+
+	@Override
+	protected List<Pagamento> pagamentos() {
+		return pagamentos;
 	}
 
 	public UUID getClienteId() {

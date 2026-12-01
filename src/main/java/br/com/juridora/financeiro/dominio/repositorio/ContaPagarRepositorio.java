@@ -15,7 +15,10 @@ import org.springframework.data.domain.Pageable;
  */
 public interface ContaPagarRepositorio {
 
-	/** Grava uma conta nova ou as alterações de uma existente. */
+	/**
+	 * Grava uma conta nova ou as alterações de uma existente (carregada nesta transação), com os
+	 * pagamentos novos, que ganham o ID.
+	 */
 	ContaPagar gravar(ContaPagar conta);
 
 	Optional<ContaPagar> buscar(UUID id);

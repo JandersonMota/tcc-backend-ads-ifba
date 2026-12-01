@@ -16,7 +16,10 @@ import org.springframework.data.domain.Pageable;
  */
 public interface ContaReceberRepositorio {
 
-	/** Grava uma conta nova ou as alterações de uma existente. */
+	/**
+	 * Grava uma conta nova ou as alterações de uma existente (carregada nesta transação), com os
+	 * pagamentos novos, que ganham o ID.
+	 */
 	ContaReceber gravar(ContaReceber conta);
 
 	Optional<ContaReceber> buscar(UUID id);

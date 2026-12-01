@@ -234,7 +234,26 @@ class ControleDeAcessoIT {
 				new Rota("cancelar conta a pagar", "FINANCEIRO_EDITAR",
 						t -> api.acionar(t, CONTAS_PAGAR + "/" + api.contaPagar(proprietario) + "/cancelar")),
 				new Rota("excluir conta a pagar", "FINANCEIRO_EXCLUIR",
-						t -> api.excluir(t, CONTAS_PAGAR + "/" + api.contaPagar(proprietario))));
+						t -> api.excluir(t, CONTAS_PAGAR + "/" + api.contaPagar(proprietario))),
+				// Pagamentos (HU24): conta nova a cada chamada, para o saldo não acabar.
+				new Rota("listar recebimentos", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, contaReceber + "/pagamentos")),
+				new Rota("registrar recebimento", "FINANCEIRO_PAGAMENTO_REGISTRAR",
+						t -> api.registrarPagamento(t, "contas-receber", api.contaReceber(proprietario), "100", HOJE)),
+				new Rota("estornar recebimento", "FINANCEIRO_PAGAMENTO_REGISTRAR", t -> estornar(t, "contas-receber",
+						api.contaReceber(proprietario))),
+				new Rota("listar pagamentos", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, contaPagar + "/pagamentos")),
+				new Rota("registrar pagamento", "FINANCEIRO_PAGAMENTO_REGISTRAR",
+						t -> api.registrarPagamento(t, "contas-pagar", api.contaPagar(proprietario), "100", HOJE)),
+				new Rota("estornar pagamento", "FINANCEIRO_PAGAMENTO_REGISTRAR", t -> estornar(t, "contas-pagar",
+						api.contaPagar(proprietario))));
+	}
+
+	private static final String HOJE = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).toString();
+
+	/** Pagamento novo do proprietário na conta; depois, o estorno com o token. */
+	private MvcTestResult estornar(String token, String contas, UUID contaId) {
+		UUID pagamento = api.pagamento(proprietario, contas, contaId);
+		return api.excluir(token, "/api/financeiro/" + contas + "/" + contaId + "/pagamentos/" + pagamento);
 	}
 
 	private static final String CONTAS_RECEBER = "/api/financeiro/contas-receber";
@@ -380,6 +399,10 @@ class ControleDeAcessoIT {
 						{"fornecedor": "Invasor", "descricao": "Invadida", "valor": 1, "vencimento": "2026-12-10"}"""),
 				api.acionar(proprietario, contaPagar + "/cancelar"),
 				api.excluir(proprietario, contaPagar),
+				api.obter(proprietario, contaReceber + "/pagamentos"),
+				api.registrarPagamento(proprietario, "contas-pagar", UUID.fromString(
+						contaPagar.substring(contaPagar.lastIndexOf('/') + 1)), "1", "2026-11-01"),
+				api.excluir(proprietario, contaPagar + "/pagamentos/" + UUID.randomUUID()),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

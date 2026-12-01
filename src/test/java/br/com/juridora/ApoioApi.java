@@ -328,6 +328,26 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// -------------------------------------------------------------- pagamentos (HU24)
+
+	/**
+	 * {@code POST /api/financeiro/{contas}/{id}/pagamentos} em PIX.
+	 *
+	 * @param contas {@code contas-receber} ou {@code contas-pagar}
+	 */
+	public MvcTestResult registrarPagamento(String token, String contas, UUID contaId, String valor, String data) {
+		return postar(token, "/api/financeiro/" + contas + "/" + contaId + "/pagamentos", """
+				{"data": "%s", "valor": %s, "forma": "PIX"}""".formatted(data, valor));
+	}
+
+	/** Pagamento de R$ 100 com a data de hoje que precisa dar certo; devolve o ID. */
+	public UUID pagamento(String token, String contas, UUID contaId) {
+		MvcTestResult resposta = registrarPagamento(token, contas, contaId, "100",
+				java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).toString());
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	private static String json(UUID id) {
 		return id == null ? "null" : "\"" + id + "\"";
 	}
