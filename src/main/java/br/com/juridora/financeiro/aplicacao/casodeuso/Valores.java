@@ -11,10 +11,13 @@ final class Valores {
 	private Valores() {
 	}
 
-	/** @throws ValidacaoException se o valor faltar ou não for um valor em reais válido (RN22) */
-	static Dinheiro dinheiro(BigDecimal valor) {
+	/**
+	 * @param de de quem é o valor, para a mensagem (ex.: "do honorário")
+	 * @throws ValidacaoException se o valor faltar ou não for um valor em reais válido (RN22)
+	 */
+	static Dinheiro dinheiro(BigDecimal valor, String de) {
 		if (valor == null) {
-			throw new ValidacaoException("O valor do honorário é obrigatório.");
+			throw new ValidacaoException("O valor " + de + " é obrigatório.");
 		}
 		return new Dinheiro(valor);
 	}

@@ -41,7 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/financeiro/honorarios")
-@Tag(name = "Financeiro", description = "Financeiro do escritório: honorários combinados com os clientes nos processos")
+@Tag(name = "Financeiro", description = "Financeiro do escritório: honorários e contas a receber e a pagar")
 class HonorarioController {
 
 	/** Campos aceitos em {@code sort} → propriedade da entidade; os demais são ignorados. */
@@ -98,7 +98,8 @@ class HonorarioController {
 
 	@PutMapping("/{id}")
 	@PreAuthorize("hasAuthority('FINANCEIRO_EDITAR')")
-	@Operation(summary = "Substitui os dados do honorário", description = "Processo ausente desvincula.")
+	@Operation(summary = "Substitui os dados do honorário",
+			description = "Com contas a receber, não muda de cliente nem fica abaixo da soma delas.")
 	HonorarioResponse alterar(@PathVariable UUID id, @Valid @RequestBody HonorarioRequest request) {
 		return HonorarioResponse.de(alterar.alterar(id, request.paraComando()));
 	}

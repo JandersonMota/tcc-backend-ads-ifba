@@ -5,8 +5,9 @@ import java.util.UUID;
 import br.com.juridora.compartilhado.excecao.RegraNegocioException;
 
 /**
- * O cliente informado não pode receber o honorário (HU22): não existe no escritório (também se for
- * de outro, RN02) ou está desativado. Mesmo tipo de problema dos envolvidos do processo (HU15).
+ * O cliente informado não pode entrar no honorário (HU22) ou na conta a receber (HU23): não existe no
+ * escritório (também se for de outro, RN02) ou está desativado. Mesmo tipo de problema dos envolvidos do
+ * processo (HU15).
  */
 public class ClienteNaoVinculavelException extends RegraNegocioException {
 
@@ -20,7 +21,7 @@ public class ClienteNaoVinculavelException extends RegraNegocioException {
 
 	static ClienteNaoVinculavelException desativado(UUID clienteId) {
 		return new ClienteNaoVinculavelException("O cliente " + clienteId
-				+ " está desativado. Reative-o para registrar o honorário.");
+				+ " está desativado. Reative-o para vinculá-lo.");
 	}
 
 }

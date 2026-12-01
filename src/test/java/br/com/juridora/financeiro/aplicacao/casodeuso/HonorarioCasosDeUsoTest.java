@@ -32,6 +32,7 @@ import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.Honorario;
 import br.com.juridora.financeiro.dominio.modelo.HonorarioNaoEncontradoException;
 import br.com.juridora.financeiro.dominio.modelo.TipoHonorario;
+import br.com.juridora.financeiro.dominio.repositorio.ContaReceberRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.HonorarioRepositorio;
 import br.com.juridora.processo.ProcessoApi;
 import br.com.juridora.processo.ProcessoResumo;
@@ -52,6 +53,7 @@ class HonorarioCasosDeUsoTest {
 	private static final Instant AGORA = Instant.parse("2026-11-30T13:00:00Z");
 
 	private final HonorarioRepositorio honorarios = mock(HonorarioRepositorio.class);
+	private final ContaReceberRepositorio contas = mock(ContaReceberRepositorio.class);
 	private final ClienteApi clienteApi = mock(ClienteApi.class);
 	private final ProcessoApi processoApi = mock(ProcessoApi.class);
 	private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
@@ -198,6 +200,33 @@ class HonorarioCasosDeUsoTest {
 	}
 
 	@Test
+	void comContasNaoSaiNemMudaDeClienteNemFicaAbaixoDaSoma() {
+		UUID cliente = UUID.randomUUID();
+		UUID processo = UUID.randomUUID();
+		Honorario honorario = existente(cliente, processo);
+		when(contas.existeDoHonorario(honorario.getId())).thenReturn(true);
+		when(contas.somarDoHonorario(honorario.getId(), null)).thenReturn(Dinheiro.de("1000"));
+
+		assertThatThrownBy(() -> executar(() -> {
+			excluir().excluir(honorario.getId());
+			return null;
+		})).isInstanceOf(HonorarioComContasException.class).hasMessageContaining("excluído");
+		assertThatThrownBy(() -> executar(() -> alterar().alterar(honorario.getId(),
+				new SalvarHonorarioComando(UUID.randomUUID(), processo, TipoHonorario.FIXO, new BigDecimal("1500"),
+						"Inicial"))))
+				.isInstanceOf(HonorarioComContasException.class).hasMessageContaining("cliente");
+		assertThatThrownBy(() -> executar(() -> alterar().alterar(honorario.getId(),
+				new SalvarHonorarioComando(cliente, processo, TipoHonorario.FIXO, new BigDecimal("999.99"),
+						"Inicial"))))
+				.isInstanceOf(HonorarioAbaixoDasContasException.class);
+		// Igual à soma pode.
+		executar(() -> alterar().alterar(honorario.getId(),
+				new SalvarHonorarioComando(cliente, processo, TipoHonorario.FIXO, new BigDecimal("1000"), "Inicial")));
+		verify(honorarios, never()).excluir(any());
+		assertThat(honorario.getValor()).isEqualTo(Dinheiro.de("1000"));
+	}
+
+	@Test
 	void honorarioInexistenteResponde404() {
 		UUID id = UUID.randomUUID();
 		when(honorarios.buscar(id)).thenReturn(Optional.empty());
@@ -222,6 +251,7 @@ class HonorarioCasosDeUsoTest {
 		Honorario honorario = new Honorario(cliente, processo, TipoHonorario.FIXO, Dinheiro.de("1500"), "Inicial");
 		ReflectionTestUtils.setField(honorario, "id", UUID.randomUUID());
 		when(honorarios.buscar(honorario.getId())).thenReturn(Optional.of(honorario));
+		when(honorarios.buscarParaAlterar(honorario.getId())).thenReturn(Optional.of(honorario));
 		return honorario;
 	}
 
@@ -244,11 +274,11 @@ class HonorarioCasosDeUsoTest {
 	}
 
 	private AlterarHonorarioCasoDeUso alterar() {
-		return new AlterarHonorarioCasoDeUso(honorarios, vinculos, tenantContext, eventos, relogio);
+		return new AlterarHonorarioCasoDeUso(honorarios, contas, vinculos, tenantContext, eventos, relogio);
 	}
 
 	private ExcluirHonorarioCasoDeUso excluir() {
-		return new ExcluirHonorarioCasoDeUso(honorarios, tenantContext, eventos, relogio);
+		return new ExcluirHonorarioCasoDeUso(honorarios, contas, tenantContext, eventos, relogio);
 	}
 
 	private <T> T executar(Supplier<T> acao) {

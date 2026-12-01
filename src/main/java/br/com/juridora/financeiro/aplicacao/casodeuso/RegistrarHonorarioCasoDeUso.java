@@ -47,7 +47,7 @@ public class RegistrarHonorarioCasoDeUso {
 	@Transactional
 	public DadosDoHonorario registrar(SalvarHonorarioComando comando) {
 		Honorario honorario = new Honorario(comando.clienteId(), comando.processoId(), comando.tipo(),
-				Valores.dinheiro(comando.valor()), comando.descricao());
+				Valores.dinheiro(comando.valor(), "do honorário"), comando.descricao());
 		vinculos.conferir(null, null, comando.clienteId(), comando.processoId());
 		honorario = honorarios.gravar(honorario);
 		eventos.publishEvent(new HonorarioRegistradoEvent(tenantContext.tenantAtual(), honorario.getId(),
