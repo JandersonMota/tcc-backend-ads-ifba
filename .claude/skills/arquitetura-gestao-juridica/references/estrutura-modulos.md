@@ -80,7 +80,7 @@ cliente
     └── saida/persistencia
 ```
 
-Mantém a separação entre `dominio`, `aplicacao` e `adaptador`, mas sem agregados elaborados nem CQRS. Variações previstas: `documento` tem também `adaptador/saida/armazenamento`; `notificacao` e `auditoria` têm `adaptador/entrada/evento` (listeners); `portabilidade` não tem domínio próprio.
+Mantém a separação entre `dominio`, `aplicacao` e `adaptador`, mas sem agregados elaborados nem CQRS. Variações previstas: `documento` tem também `adaptador/saida/armazenamento`; `notificacao` e `auditoria` têm `adaptador/entrada/evento` (listeners); `portabilidade` não tem domínio próprio; `painel` (dashboard, HU26) também não: só `aplicacao` e `adaptador/entrada/web`, lendo as APIs públicas dos outros módulos.
 
 ## API pública do módulo
 

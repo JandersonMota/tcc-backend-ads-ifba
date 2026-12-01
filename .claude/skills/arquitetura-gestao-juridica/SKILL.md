@@ -53,6 +53,7 @@ Itens marcados como "a definir" no README (ex.: framework do frontend) **não de
 | `notificacao` | Notificações aos usuários (consome eventos) | Simplificada |
 | `auditoria` | Registro de auditoria em `registro_auditoria` (consome eventos) | Simplificada |
 | `portabilidade` | Backup e exportação dos dados do escritório | Simplificada |
+| `painel` | Dashboard com indicadores (HU26), só leitura pelas APIs públicas de `cliente`, `processo`, `atividade` e `financeiro` | Simplificada, sem domínio nem tabelas |
 
 Pacote raiz: `br.com.juridora` (repositório `tcc-backend-ads-ifba`, classe principal `JuridoraApiApplication`). Cada subpacote direto do pacote raiz é um módulo do Spring Modulith. Módulos e pacotes ficam em português, minúsculas e sem acentos (`processo`, `adaptador.entrada.web`).
 

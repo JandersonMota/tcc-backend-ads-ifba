@@ -1,9 +1,11 @@
 package br.com.juridora.atividade.dominio.repositorio;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.atividade.dominio.modelo.Atividade;
+import br.com.juridora.atividade.dominio.modelo.ContagemDePendentes;
 import br.com.juridora.atividade.dominio.modelo.FiltroAtividades;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,5 +31,13 @@ public interface AtividadeRepositorio {
 
 	/** Tira o processo (excluído) de todas as atividades do escritório. @return quantas mudaram */
 	int desvincularProcesso(UUID processoId);
+
+	/**
+	 * Conta as atividades pendentes do escritório (dashboard, HU26).
+	 *
+	 * @param hoje     prazo antes dele está vencido
+	 * @param prazoAte último dia dos prazos próximos (de hoje até ele, inclusive)
+	 */
+	ContagemDePendentes contarPendentes(UUID responsavelId, LocalDate hoje, LocalDate prazoAte);
 
 }

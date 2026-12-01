@@ -26,4 +26,7 @@ public interface ClienteApi {
 	/** Resumo dos clientes informados que existem no escritório, ativos e desativados, em ordem de nome. */
 	List<ClienteResumo> resumos(Collection<UUID> clienteIds);
 
+	/** Quantidade de clientes ativos do escritório (dashboard, HU26). */
+	long contarAtivos();
+
 }

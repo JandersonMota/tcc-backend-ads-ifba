@@ -1,12 +1,14 @@
 package br.com.juridora.financeiro.dominio.repositorio;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.ContaReceber;
 import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
+import br.com.juridora.financeiro.dominio.modelo.TotaisEmAberto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -41,5 +43,11 @@ public interface ContaReceberRepositorio {
 
 	/** {@code true} se o honorário tem alguma conta, inclusive cancelada. */
 	boolean existeDoHonorario(UUID honorarioId);
+
+	/** Saldos das contas abertas, com o das atrasadas (dashboard, HU26). */
+	TotaisEmAberto totaisEmAberto(LocalDate hoje);
+
+	/** As primeiras contas abertas com vencimento até {@code ate} (inclusive as atrasadas), do vencimento mais antigo. */
+	List<ContaReceber> abertasVencendoAte(LocalDate ate, int limite);
 
 }

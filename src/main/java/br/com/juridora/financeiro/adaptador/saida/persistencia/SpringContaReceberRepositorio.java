@@ -1,11 +1,14 @@
 package br.com.juridora.financeiro.adaptador.saida.persistencia;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.ContaReceber;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -35,5 +38,28 @@ interface SpringContaReceberRepositorio
 			where c.honorarioId = :honorarioId and c.id <> :exceto
 			  and c.status <> br.com.juridora.financeiro.dominio.modelo.StatusConta.CANCELADA""")
 	BigDecimal somarDoHonorarioExceto(UUID honorarioId, UUID exceto);
+
+	/** Uma linha {@code [contas, valor, atrasadas, valor das atrasadas]} das contas abertas (HU26). */
+	@Query("""
+			select count(c), coalesce(sum(c.valor), 0),
+			  count(case when c.vencimento < :hoje then 1 end),
+			  coalesce(sum(case when c.vencimento < :hoje then c.valor end), 0)
+			from ContaReceber c
+			where c.status = br.com.juridora.financeiro.dominio.modelo.StatusConta.ABERTA""")
+	List<Object[]> totaisDasAbertas(LocalDate hoje);
+
+	/** Uma linha {@code [pago, pago das atrasadas]} das contas abertas (HU26). */
+	@Query("""
+			select coalesce(sum(p.valor), 0),
+			  coalesce(sum(case when c.vencimento < :hoje then p.valor end), 0)
+			from ContaReceber c join c.pagamentos p
+			where c.status = br.com.juridora.financeiro.dominio.modelo.StatusConta.ABERTA""")
+	List<Object[]> pagoDasAbertas(LocalDate hoje);
+
+	@Query("""
+			select c from ContaReceber c
+			where c.status = br.com.juridora.financeiro.dominio.modelo.StatusConta.ABERTA and c.vencimento <= :ate
+			order by c.vencimento, c.id""")
+	List<ContaReceber> abertasVencendoAte(LocalDate ate, Pageable pagina);
 
 }

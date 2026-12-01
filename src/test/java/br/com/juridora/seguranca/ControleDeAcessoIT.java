@@ -268,7 +268,9 @@ class ControleDeAcessoIT {
 						t -> api.registrarLancamento(t, "despesas", "50", HOJE)),
 				new Rota("editar despesa", "FINANCEIRO_EDITAR", t -> api.alterar(t, despesa, lancamento("70"))),
 				new Rota("excluir despesa", "FINANCEIRO_EXCLUIR",
-						t -> api.excluir(t, "/api/financeiro/despesas/" + api.lancamento(proprietario, "despesas"))));
+						t -> api.excluir(t, "/api/financeiro/despesas/" + api.lancamento(proprietario, "despesas"))),
+				// Dashboard (HU26).
+				new Rota("ver dashboard", "DASHBOARD_VISUALIZAR", t -> api.obter(t, "/api/painel")));
 	}
 
 	private static String lancamento(String valor) {

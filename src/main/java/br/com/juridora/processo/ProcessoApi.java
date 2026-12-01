@@ -18,4 +18,7 @@ public interface ProcessoApi {
 	 */
 	Optional<ProcessoResumo> travarParaVinculo(UUID processoId);
 
+	/** Quantidade de processos do escritório por status (dashboard, HU26). */
+	ContagemDeProcessos contarPorStatus();
+
 }

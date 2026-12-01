@@ -1,8 +1,10 @@
 package br.com.juridora.processo.adaptador.saida.persistencia;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,6 +12,7 @@ import br.com.juridora.processo.dominio.modelo.FiltroProcessos;
 import br.com.juridora.processo.dominio.modelo.NumeroCnj;
 import br.com.juridora.processo.dominio.modelo.NumeroCnjJaCadastradoException;
 import br.com.juridora.processo.dominio.modelo.Processo;
+import br.com.juridora.processo.dominio.modelo.StatusProcesso;
 import br.com.juridora.processo.dominio.repositorio.ProcessoRepositorio;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
@@ -94,6 +97,15 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 		jdbc.sql(TRAVAR_LIMITE_PROCESSOS).query().listOfRows();
 		// Comando separado: em READ COMMITTED ele enxerga o que foi confirmado enquanto esperava a trava.
 		return spring.count();
+	}
+
+	@Override
+	public Map<StatusProcesso, Long> contarPorStatus() {
+		Map<StatusProcesso, Long> contagem = new EnumMap<>(StatusProcesso.class);
+		for (Object[] linha : spring.contarPorStatus()) {
+			contagem.put((StatusProcesso) linha[0], ((Number) linha[1]).longValue());
+		}
+		return contagem;
 	}
 
 	/**

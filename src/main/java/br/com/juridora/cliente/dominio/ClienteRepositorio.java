@@ -56,4 +56,7 @@ public interface ClienteRepositorio {
 	 */
 	long contarComTrava();
 
+	/** Quantidade de clientes ativos do escritório da execução, sem trava (dashboard, HU26). */
+	long contarAtivos();
+
 }

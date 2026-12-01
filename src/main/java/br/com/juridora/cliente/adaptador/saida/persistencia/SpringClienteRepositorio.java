@@ -23,4 +23,6 @@ interface SpringClienteRepositorio extends JpaRepository<Cliente, UUID>, JpaSpec
 	@Query("select c from Cliente c where c.id = :id")
 	Optional<Cliente> buscarComTravaDeLeitura(UUID id);
 
+	long countByAtivoTrue();
+
 }

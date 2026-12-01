@@ -42,6 +42,12 @@ class ClienteFachada implements ClienteApi {
 				.toList();
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public long contarAtivos() {
+		return clientes.contarAtivos();
+	}
+
 	private static ClienteResumo resumo(Cliente cliente) {
 		return new ClienteResumo(cliente.getId(), cliente.getTipo().name(), cliente.getNome(),
 				cliente.getDocumento(), cliente.isAtivo());
