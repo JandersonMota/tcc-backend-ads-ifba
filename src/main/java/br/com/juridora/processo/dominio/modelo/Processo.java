@@ -1,6 +1,7 @@
 package br.com.juridora.processo.dominio.modelo;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,7 +26,7 @@ import jakarta.persistence.Table;
 
 /**
  * Processo judicial acompanhado pelo escritório (HU14, RF12). Agregado do módulo processo:
- * os envolvidos (HU15) são parte dele. As {@link Movimentacao movimentações} (HU16) são um agregado
+ * os envolvidos (HU15), os {@link Prazo prazos} e as {@link Audiencia audiências} (HU27) são parte dele. As {@link Movimentacao movimentações} (HU16) são um agregado
  * próprio, ligado pelo ID, mas nascem e mudam por aqui, que confere as regras do processo.
  * <p>
  * Envolvidos (RN12): vários clientes e advogados responsáveis, guardados só pelo ID (são de
@@ -48,6 +49,12 @@ public class Processo extends EntidadeTenant {
 
 	/** Máximo de clientes, de advogados e de partes de um processo (HU15). */
 	public static final int MAXIMO_ENVOLVIDOS = 50;
+
+	/** Máximo de prazos e de audiências de um processo (HU27), contando os encerrados. */
+	public static final int MAXIMO_COMPROMISSOS = 500;
+
+	private static final String SO_EM_PROCESSO_ATIVO =
+			"prazos e audiências só são agendados, editados ou reabertos em processo ativo";
 
 	/** Até R$ 9.999.999.999.999,99 ({@code NUMERIC(15, 2)}). */
 	public static final BigDecimal VALOR_MAXIMO_CAUSA = new BigDecimal("9999999999999.99");
@@ -95,6 +102,12 @@ public class Processo extends EntidadeTenant {
 
 	@OneToMany(mappedBy = "processo", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<Parte> partes = new ArrayList<>();
+
+	@OneToMany(mappedBy = "processo", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<Prazo> prazos = new ArrayList<>();
+
+	@OneToMany(mappedBy = "processo", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<Audiencia> audiencias = new ArrayList<>();
 
 	protected Processo() {
 	}
@@ -249,6 +262,153 @@ public class Processo extends EntidadeTenant {
 	public void removerMovimentacao(Movimentacao movimentacao) {
 		exigirPropria(movimentacao);
 		exigirAtivoParaMovimentar();
+	}
+
+	// ------------------------------------------------ prazos e audiências (HU27)
+
+	/**
+	 * Agenda um prazo (RF16), pendente. Só em processo ativo; a data inicial, se vier, não passa da
+	 * final. Quem chama confere antes que o responsável é usuário ativo do escritório.
+	 *
+	 * @param prioridade {@code null} vira {@link PrioridadePrazo#MEDIA}
+	 * @throws ProcessoNaoAtivoException se o processo estiver suspenso ou desativado
+	 * @throws ValidacaoException se algum dado for inválido ou o processo já tiver {@value #MAXIMO_COMPROMISSOS} prazos
+	 */
+	public Prazo registrarPrazo(String descricao, UUID responsavelId, LocalDate dataInicio, LocalDate dataFim,
+			PrioridadePrazo prioridade) {
+		exigirAtivoParaAgendar();
+		if (prazos.size() >= MAXIMO_COMPROMISSOS) {
+			throw new ValidacaoException("O processo pode ter até " + MAXIMO_COMPROMISSOS + " prazos.");
+		}
+		Prazo prazo = new Prazo(this, descricao, responsavelId, dataInicio, dataFim, prioridade);
+		prazos.add(prazo);
+		return prazo;
+	}
+
+	/**
+	 * Substitui os dados de um prazo pendente.
+	 *
+	 * @return {@code true} se algum dado mudou
+	 * @throws PrazoNaoEncontradoException se o prazo não for deste processo
+	 * @throws ProcessoNaoAtivoException se o processo estiver suspenso ou desativado
+	 * @throws CompromissoFinalizadoException se o prazo estiver cumprido ou cancelado
+	 */
+	public boolean alterarPrazo(UUID prazoId, String descricao, UUID responsavelId, LocalDate dataInicio,
+			LocalDate dataFim, PrioridadePrazo prioridade) {
+		Prazo prazo = prazo(prazoId);
+		exigirAtivoParaAgendar();
+		return prazo.alterar(descricao, responsavelId, dataInicio, dataFim, prioridade);
+	}
+
+	/**
+	 * Cumpre, cancela ou reabre um prazo. Cumprir e cancelar valem em qualquer status do processo
+	 * (encerrar o que ficou pendente); reabrir, só em processo ativo.
+	 *
+	 * @return {@code true} se o status mudou
+	 * @throws PrazoNaoEncontradoException se o prazo não for deste processo
+	 * @throws ProcessoNaoAtivoException se reabrir em processo suspenso ou desativado
+	 * @throws TransicaoDeCompromissoInvalidaException se a ação não partir do status atual
+	 */
+	public boolean mudarStatusDoPrazo(UUID prazoId, AcaoDoPrazo acao) {
+		Prazo prazo = prazo(prazoId);
+		if (acao == AcaoDoPrazo.REABRIR && prazo.getStatus() != StatusPrazo.PENDENTE) {
+			exigirAtivoParaAgendar();
+		}
+		return prazo.aplicar(acao);
+	}
+
+	/**
+	 * Retira o prazo do processo, em qualquer status.
+	 *
+	 * @return o prazo retirado, para o registro do que saiu
+	 * @throws PrazoNaoEncontradoException se o prazo não for deste processo
+	 */
+	public Prazo removerPrazo(UUID prazoId) {
+		Prazo prazo = prazo(prazoId);
+		prazos.remove(prazo);
+		return prazo;
+	}
+
+	/** @throws PrazoNaoEncontradoException se o prazo não for deste processo */
+	public Prazo prazo(UUID prazoId) {
+		return prazos.stream().filter(prazo -> prazo.getId() != null && prazo.getId().equals(prazoId)).findFirst()
+				.orElseThrow(PrazoNaoEncontradoException::new);
+	}
+
+	/**
+	 * Agenda uma audiência (RF17). Só em processo ativo; a data pode estar no passado (registro de
+	 * audiência já ocorrida). Quem chama confere antes que o responsável é usuário ativo do escritório.
+	 *
+	 * @throws ProcessoNaoAtivoException se o processo estiver suspenso ou desativado
+	 * @throws ValidacaoException se algum dado for inválido ou o processo já tiver {@value #MAXIMO_COMPROMISSOS} audiências
+	 */
+	public Audiencia agendarAudiencia(TipoAudiencia tipo, Instant dataHora, String local, UUID responsavelId,
+			String observacoes) {
+		exigirAtivoParaAgendar();
+		if (audiencias.size() >= MAXIMO_COMPROMISSOS) {
+			throw new ValidacaoException("O processo pode ter até " + MAXIMO_COMPROMISSOS + " audiências.");
+		}
+		Audiencia audiencia = new Audiencia(this, tipo, dataHora, local, responsavelId, observacoes);
+		audiencias.add(audiencia);
+		return audiencia;
+	}
+
+	/**
+	 * Substitui os dados de uma audiência agendada (redesignar é mudar a data).
+	 *
+	 * @return {@code true} se algum dado mudou
+	 * @throws AudienciaNaoEncontradaException se a audiência não for deste processo
+	 * @throws ProcessoNaoAtivoException se o processo estiver suspenso ou desativado
+	 * @throws CompromissoFinalizadoException se a audiência estiver realizada ou cancelada
+	 */
+	public boolean alterarAudiencia(UUID audienciaId, TipoAudiencia tipo, Instant dataHora, String local,
+			UUID responsavelId, String observacoes) {
+		Audiencia audiencia = audiencia(audienciaId);
+		exigirAtivoParaAgendar();
+		return audiencia.alterar(tipo, dataHora, local, responsavelId, observacoes);
+	}
+
+	/**
+	 * Realiza, cancela ou reabre uma audiência, nas mesmas regras de status do processo que os
+	 * prazos.
+	 *
+	 * @param agora instante atual: só se realiza audiência que já começou
+	 * @return {@code true} se o status mudou
+	 * @throws AudienciaNaoEncontradaException se a audiência não for deste processo
+	 * @throws ProcessoNaoAtivoException se reabrir em processo suspenso ou desativado
+	 * @throws TransicaoDeCompromissoInvalidaException se a ação não partir do status atual
+	 */
+	public boolean mudarStatusDaAudiencia(UUID audienciaId, AcaoDaAudiencia acao, Instant agora) {
+		Audiencia audiencia = audiencia(audienciaId);
+		if (acao == AcaoDaAudiencia.REABRIR && audiencia.getStatus() != StatusAudiencia.AGENDADA) {
+			exigirAtivoParaAgendar();
+		}
+		return audiencia.aplicar(acao, agora);
+	}
+
+	/**
+	 * Retira a audiência do processo, em qualquer status.
+	 *
+	 * @return a audiência retirada, para o registro do que saiu
+	 * @throws AudienciaNaoEncontradaException se a audiência não for deste processo
+	 */
+	public Audiencia removerAudiencia(UUID audienciaId) {
+		Audiencia audiencia = audiencia(audienciaId);
+		audiencias.remove(audiencia);
+		return audiencia;
+	}
+
+	/** @throws AudienciaNaoEncontradaException se a audiência não for deste processo */
+	public Audiencia audiencia(UUID audienciaId) {
+		return audiencias.stream()
+				.filter(audiencia -> audiencia.getId() != null && audiencia.getId().equals(audienciaId)).findFirst()
+				.orElseThrow(AudienciaNaoEncontradaException::new);
+	}
+
+	private void exigirAtivoParaAgendar() {
+		if (status != StatusProcesso.ATIVO) {
+			throw new ProcessoNaoAtivoException(status, SO_EM_PROCESSO_ATIVO);
+		}
 	}
 
 	private void exigirAtivoParaMovimentar() {
@@ -406,6 +566,22 @@ public class Processo extends EntidadeTenant {
 	public List<Parte> getPartes() {
 		return partes.stream()
 				.sorted(Comparator.comparing(Parte::getPolo).thenComparing(Parte::getNome, String.CASE_INSENSITIVE_ORDER))
+				.toList();
+	}
+
+	/** Prazos do processo, da data final mais próxima para a mais distante (empate pela ordem de registro). */
+	public List<Prazo> getPrazos() {
+		return prazos.stream()
+				.sorted(Comparator.comparing(Prazo::getDataFim).thenComparing(Prazo::getId,
+						Comparator.nullsLast(Comparator.naturalOrder())))
+				.toList();
+	}
+
+	/** Audiências do processo em ordem de data e hora (empate pela ordem de registro). */
+	public List<Audiencia> getAudiencias() {
+		return audiencias.stream()
+				.sorted(Comparator.comparing(Audiencia::getDataHora).thenComparing(Audiencia::getId,
+						Comparator.nullsLast(Comparator.naturalOrder())))
 				.toList();
 	}
 

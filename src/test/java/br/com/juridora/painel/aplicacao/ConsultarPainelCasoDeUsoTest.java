@@ -89,6 +89,7 @@ class ConsultarPainelCasoDeUsoTest {
 		verify(financeiro).resumo(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), HOJE);
 		verify(atividades).indicadores(USUARIO, HOJE, LocalDate.of(2026, 12, 7));
 		verify(financeiro).contasPendentes(LocalDate.of(2026, 12, 7), HOJE, 5);
+		verify(processos).agenda(HOJE, LocalDate.of(2026, 12, 7), 5);
 	}
 
 	@Test

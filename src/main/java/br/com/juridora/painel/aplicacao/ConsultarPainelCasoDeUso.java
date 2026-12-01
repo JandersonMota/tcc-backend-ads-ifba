@@ -24,11 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Monta o dashboard do escritório (HU26, RF24) pelas APIs públicas dos módulos, numa só transação
  * de leitura: clientes ativos, processos por status, atividades pendentes com os prazos (vencidos e
- * nos próximos dias) e as primeiras do usuário; com {@code FINANCEIRO_VISUALIZAR}, as receitas e
- * despesas do período, os saldos a receber e a pagar e as primeiras contas atrasadas ou vencendo.
+ * nos próximos dias) e as primeiras do usuário, a agenda jurídica (prazos processuais e audiências,
+ * HU27); com {@code FINANCEIRO_VISUALIZAR}, as receitas e despesas do período, os saldos a receber e
+ * a pagar e as primeiras contas atrasadas ou vencendo.
  * <p>
  * Decisões do autor em 01/12/2026: período padrão no mês atual (fuso {@code America/Sao_Paulo}),
- * prazos das atividades enquanto não houver prazos processuais e as cinco primeiras de cada lista.
+ * as cinco primeiras de cada lista; os prazos das atividades continuam, e os processuais vêm no
+ * bloco da agenda (HU27).
  */
 @Service
 public class ConsultarPainelCasoDeUso {
@@ -83,6 +85,7 @@ public class ConsultarPainelCasoDeUso {
 		return new DadosDoPainel(hoje, prazosAte, clientes.contarAtivos(), processos.contarPorStatus(),
 				atividades.indicadores(usuario, hoje, prazosAte),
 				atividades.pendentesDoResponsavel(usuario, LIMITE_LISTAS),
+				processos.agenda(hoje, prazosAte, LIMITE_LISTAS),
 				comFinanceiro ? financeiro(de, ate, hoje, prazosAte) : null);
 	}
 

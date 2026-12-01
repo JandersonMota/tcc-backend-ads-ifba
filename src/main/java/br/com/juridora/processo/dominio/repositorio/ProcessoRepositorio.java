@@ -1,9 +1,14 @@
 package br.com.juridora.processo.dominio.repositorio;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import br.com.juridora.processo.dominio.modelo.Audiencia;
+import br.com.juridora.processo.dominio.modelo.ContagemDePrazos;
 import br.com.juridora.processo.dominio.modelo.FiltroProcessos;
 import br.com.juridora.processo.dominio.modelo.Processo;
 import br.com.juridora.processo.dominio.modelo.StatusProcesso;
@@ -59,5 +64,20 @@ public interface ProcessoRepositorio {
 
 	/** Quantidade de processos do escritório da execução por status, sem trava; status sem processo fica de fora. */
 	Map<StatusProcesso, Long> contarPorStatus();
+
+	/**
+	 * Prazos pendentes dos processos ativos (HU27): com a data final antes de {@code hoje} e de
+	 * {@code hoje} até {@code ate}.
+	 */
+	ContagemDePrazos contarPrazosPendentes(LocalDate hoje, LocalDate ate);
+
+	/** Quantidade de audiências agendadas dos processos ativos com data e hora em {@code [de, ate)} (HU27). */
+	long contarAudienciasAgendadas(Instant de, Instant ate);
+
+	/**
+	 * As primeiras audiências agendadas dos processos ativos com data e hora em {@code [de, ate)},
+	 * da mais próxima para a mais distante, com o processo carregado (HU27).
+	 */
+	List<Audiencia> audienciasAgendadas(Instant de, Instant ate, int limite);
 
 }

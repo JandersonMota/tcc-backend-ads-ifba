@@ -2,6 +2,8 @@ package br.com.juridora.painel.adaptador.entrada.web;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,11 +13,15 @@ import br.com.juridora.financeiro.PendenciasDeContas;
 import br.com.juridora.financeiro.ResumoFinanceiro;
 import br.com.juridora.financeiro.TipoConta;
 import br.com.juridora.painel.aplicacao.DadosDoPainel;
+import br.com.juridora.processo.AgendaJuridica;
+import br.com.juridora.processo.AudienciaResumo;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /** O dashboard nas respostas (HU26); valores com duas casas (RN22). */
-record PainelResponse(LocalDate hoje, Clientes clientes, Processos processos, Atividades atividades,
+record PainelResponse(LocalDate hoje, Clientes clientes, Processos processos, Atividades atividades, Agenda agenda,
 		@Schema(description = "Ausente (null) sem FINANCEIRO_VISUALIZAR") Financeiro financeiro) {
+
+	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
 	static PainelResponse de(DadosDoPainel painel) {
 		var processos = painel.processos();
@@ -26,6 +32,7 @@ record PainelResponse(LocalDate hoje, Clientes clientes, Processos processos, At
 						new Prazos(atividades.prazosVencidos(), atividades.prazosProximos(), painel.prazosAte()),
 						painel.minhasAtividades().stream().map(atividade -> Atividade.de(atividade, painel.hoje()))
 								.toList()),
+				Agenda.de(painel.agenda(), painel.prazosAte()),
 				painel.financeiro() == null ? null : Financeiro.de(painel.financeiro(), painel.prazosAte()));
 	}
 
@@ -52,6 +59,42 @@ record PainelResponse(LocalDate hoje, Clientes clientes, Processos processos, At
 		static Atividade de(AtividadeResumo atividade, LocalDate hoje) {
 			return new Atividade(atividade.id(), atividade.titulo(), atividade.status(), atividade.prioridade(),
 					atividade.prazo(), atividade.prazo() != null && atividade.prazo().isBefore(hoje));
+		}
+
+	}
+
+	/**
+	 * Prazos processuais e audiências dos processos ativos (HU27).
+	 *
+	 * @param ate        último dia da janela dos próximos
+	 * @param prazos     prazos pendentes vencidos e de hoje até {@code ate}
+	 * @param audiencias audiências agendadas de hoje até {@code ate}, com as primeiras
+	 */
+	record Agenda(LocalDate ate, PrazosProcessuais prazos, Audiencias audiencias) {
+
+		static Agenda de(AgendaJuridica agenda, LocalDate ate) {
+			return new Agenda(ate, new PrazosProcessuais(agenda.prazosVencidos(), agenda.prazosProximos()),
+					new Audiencias(agenda.audienciasProximas(),
+							agenda.proximasAudiencias().stream().map(Audiencia::de).toList()));
+		}
+
+	}
+
+	record PrazosProcessuais(long vencidos, long proximos) {
+	}
+
+	/**
+	 * @param proximas quantidade de audiências agendadas na janela
+	 * @param lista    as primeiras, da mais próxima para a mais distante
+	 */
+	record Audiencias(long proximas, List<Audiencia> lista) {
+	}
+
+	record Audiencia(UUID id, UUID processoId, String numeroCnj, String tipo, OffsetDateTime dataHora, String local) {
+
+		static Audiencia de(AudienciaResumo audiencia) {
+			return new Audiencia(audiencia.id(), audiencia.processoId(), audiencia.numeroCnj(), audiencia.tipo(),
+					audiencia.dataHora().atZone(FUSO).toOffsetDateTime(), audiencia.local());
 		}
 
 	}

@@ -251,6 +251,34 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// ------------------------------------------- prazos e audiências do processo (HU27)
+
+	/** {@code POST /api/processos/{id}/prazos} com descrição e data final ISO; quem agenda é o responsável. */
+	public MvcTestResult registrarPrazo(String token, UUID processoId, String descricao, String dataFim) {
+		return postar(token, "/api/processos/" + processoId + "/prazos", """
+				{"descricao": "%s", "dataFim": "%s"}""".formatted(descricao, dataFim));
+	}
+
+	/** Prazo que precisa dar certo; devolve o ID. */
+	public UUID prazo(String token, UUID processoId, String dataFim) {
+		MvcTestResult resposta = registrarPrazo(token, processoId, "Prazo", dataFim);
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	/** {@code POST /api/processos/{id}/audiencias} de conciliação; data e hora ISO com fuso. */
+	public MvcTestResult agendarAudiencia(String token, UUID processoId, String dataHora) {
+		return postar(token, "/api/processos/" + processoId + "/audiencias", """
+				{"tipo": "CONCILIACAO", "dataHora": "%s", "local": "Sala 3"}""".formatted(dataHora));
+	}
+
+	/** Audiência que precisa dar certo; devolve o ID. */
+	public UUID audiencia(String token, UUID processoId, String dataHora) {
+		MvcTestResult resposta = agendarAudiencia(token, processoId, dataHora);
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	// -------------------------------------------------------------- atividades (HU18)
 
 	/** {@code POST /api/atividades} só com título e, se informados, cliente e processo. */

@@ -1,5 +1,6 @@
 package br.com.juridora.processo;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,5 +21,14 @@ public interface ProcessoApi {
 
 	/** Quantidade de processos do escritório por status (dashboard, HU26). */
 	ContagemDeProcessos contarPorStatus();
+
+	/**
+	 * Prazos e audiências dos processos ativos para o dashboard (HU27): prazos pendentes vencidos
+	 * (data final antes de {@code hoje}) e próximos (de {@code hoje} até {@code ate}), e as audiências
+	 * agendadas de {@code hoje} até o fim de {@code ate}, no fuso dos escritórios.
+	 *
+	 * @param limite quantas audiências trazer na lista
+	 */
+	AgendaJuridica agenda(LocalDate hoje, LocalDate ate, int limite);
 
 }

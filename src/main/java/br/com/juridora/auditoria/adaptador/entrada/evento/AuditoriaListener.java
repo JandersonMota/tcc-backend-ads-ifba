@@ -51,7 +51,15 @@ import br.com.juridora.processo.ProcessoAlteradoEvent;
 import br.com.juridora.processo.ProcessoCadastradoEvent;
 import br.com.juridora.processo.ProcessoClientesAlteradosEvent;
 import br.com.juridora.processo.ProcessoExcluidoEvent;
+import br.com.juridora.processo.ProcessoAudienciaAgendadaEvent;
+import br.com.juridora.processo.ProcessoAudienciaAlteradaEvent;
+import br.com.juridora.processo.ProcessoAudienciaRemovidaEvent;
+import br.com.juridora.processo.ProcessoAudienciaStatusAlteradoEvent;
 import br.com.juridora.processo.ProcessoMovimentacaoAlteradaEvent;
+import br.com.juridora.processo.ProcessoPrazoAlteradoEvent;
+import br.com.juridora.processo.ProcessoPrazoRegistradoEvent;
+import br.com.juridora.processo.ProcessoPrazoRemovidoEvent;
+import br.com.juridora.processo.ProcessoPrazoStatusAlteradoEvent;
 import br.com.juridora.processo.ProcessoMovimentacaoRegistradaEvent;
 import br.com.juridora.processo.ProcessoMovimentacaoRemovidaEvent;
 import br.com.juridora.processo.ProcessoParteAdicionadaEvent;
@@ -304,6 +312,71 @@ class AuditoriaListener {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.MOVIMENTACAO_REMOVIDA,
 				evento.processoId(), evento.ocorridoEm(),
 				comItem("movimentacaoId", evento.movimentacaoId(), evento.dados().campos()), null);
+	}
+
+	// ------------------------------------------------ prazos e audiências (HU27)
+
+	@Async
+	@TransactionalEventListener
+	void aoRegistrarPrazo(ProcessoPrazoRegistradoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PRAZO_REGISTRADO, evento.processoId(),
+				evento.ocorridoEm(), null, comItem("prazoId", evento.prazoId(), informados(evento.dados().campos())));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarPrazo(ProcessoPrazoAlteradoEvent evento) {
+		registrarAlteracaoDoItem(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PRAZO_ALTERADO,
+				evento.processoId(), evento.ocorridoEm(), "prazoId", evento.prazoId(), evento.anteriores().campos(),
+				evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoMudarStatusDoPrazo(ProcessoPrazoStatusAlteradoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PRAZO_STATUS_ALTERADO, evento.processoId(),
+				evento.ocorridoEm(), comItem("prazoId", evento.prazoId(), Map.of("status", evento.statusAnterior())),
+				comItem("prazoId", evento.prazoId(), Map.of("status", evento.statusAtual())));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoRemoverPrazo(ProcessoPrazoRemovidoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PRAZO_REMOVIDO, evento.processoId(),
+				evento.ocorridoEm(), comItem("prazoId", evento.prazoId(), informados(evento.dados().campos())), null);
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAgendarAudiencia(ProcessoAudienciaAgendadaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.AUDIENCIA_AGENDADA, evento.processoId(),
+				evento.ocorridoEm(), null,
+				comItem("audienciaId", evento.audienciaId(), informados(evento.dados().campos())));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarAudiencia(ProcessoAudienciaAlteradaEvent evento) {
+		registrarAlteracaoDoItem(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.AUDIENCIA_ALTERADA,
+				evento.processoId(), evento.ocorridoEm(), "audienciaId", evento.audienciaId(),
+				evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoMudarStatusDaAudiencia(ProcessoAudienciaStatusAlteradoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.AUDIENCIA_STATUS_ALTERADO,
+				evento.processoId(), evento.ocorridoEm(),
+				comItem("audienciaId", evento.audienciaId(), Map.of("status", evento.statusAnterior())),
+				comItem("audienciaId", evento.audienciaId(), Map.of("status", evento.statusAtual())));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoRemoverAudiencia(ProcessoAudienciaRemovidaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.AUDIENCIA_REMOVIDA, evento.processoId(),
+				evento.ocorridoEm(), comItem("audienciaId", evento.audienciaId(), informados(evento.dados().campos())),
+				null);
 	}
 
 	// ------------------------------------------------------------ atividades (HU18)
