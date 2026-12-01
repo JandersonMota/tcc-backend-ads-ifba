@@ -1,11 +1,15 @@
 package br.com.juridora.processo.adaptador.saida.persistencia;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import br.com.juridora.processo.dominio.modelo.Audiencia;
 import br.com.juridora.processo.dominio.modelo.Processo;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -31,5 +35,32 @@ interface SpringProcessoRepositorio extends JpaRepository<Processo, UUID>, JpaSp
 	/** Linhas {@code [StatusProcesso, Long]}. */
 	@Query("select p.status, count(p) from Processo p group by p.status")
 	List<Object[]> contarPorStatus();
+
+	/** Uma linha {@code [vencidos, proximos]} (somas nulas sem prazos). */
+	@Query("""
+			select sum(case when pr.dataFim < :hoje then 1 else 0 end),
+			       sum(case when pr.dataFim >= :hoje and pr.dataFim <= :ate then 1 else 0 end)
+			from Prazo pr join pr.processo p
+			where pr.status = br.com.juridora.processo.dominio.modelo.StatusPrazo.PENDENTE
+			  and p.status = br.com.juridora.processo.dominio.modelo.StatusProcesso.ATIVO
+			""")
+	List<Object[]> contarPrazosPendentes(LocalDate hoje, LocalDate ate);
+
+	@Query("""
+			select count(a) from Audiencia a join a.processo p
+			where a.status = br.com.juridora.processo.dominio.modelo.StatusAudiencia.AGENDADA
+			  and p.status = br.com.juridora.processo.dominio.modelo.StatusProcesso.ATIVO
+			  and a.dataHora >= :de and a.dataHora < :ate
+			""")
+	long contarAudienciasAgendadas(Instant de, Instant ate);
+
+	@Query("""
+			select a from Audiencia a join fetch a.processo p
+			where a.status = br.com.juridora.processo.dominio.modelo.StatusAudiencia.AGENDADA
+			  and p.status = br.com.juridora.processo.dominio.modelo.StatusProcesso.ATIVO
+			  and a.dataHora >= :de and a.dataHora < :ate
+			order by a.dataHora, a.id
+			""")
+	List<Audiencia> audienciasAgendadas(Instant de, Instant ate, Limit limite);
 
 }

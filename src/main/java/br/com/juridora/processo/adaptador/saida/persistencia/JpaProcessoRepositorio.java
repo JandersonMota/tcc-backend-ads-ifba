@@ -1,5 +1,7 @@
 package br.com.juridora.processo.adaptador.saida.persistencia;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -8,6 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import br.com.juridora.processo.dominio.modelo.Audiencia;
+import br.com.juridora.processo.dominio.modelo.ContagemDePrazos;
 import br.com.juridora.processo.dominio.modelo.FiltroProcessos;
 import br.com.juridora.processo.dominio.modelo.NumeroCnj;
 import br.com.juridora.processo.dominio.modelo.NumeroCnjJaCadastradoException;
@@ -18,6 +22,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -106,6 +111,26 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 			contagem.put((StatusProcesso) linha[0], ((Number) linha[1]).longValue());
 		}
 		return contagem;
+	}
+
+	@Override
+	public ContagemDePrazos contarPrazosPendentes(LocalDate hoje, LocalDate ate) {
+		Object[] linha = spring.contarPrazosPendentes(hoje, ate).getFirst();
+		return new ContagemDePrazos(numero(linha[0]), numero(linha[1]));
+	}
+
+	@Override
+	public long contarAudienciasAgendadas(Instant de, Instant ate) {
+		return spring.contarAudienciasAgendadas(de, ate);
+	}
+
+	@Override
+	public List<Audiencia> audienciasAgendadas(Instant de, Instant ate, int limite) {
+		return spring.audienciasAgendadas(de, ate, Limit.of(limite));
+	}
+
+	private static long numero(Object valor) {
+		return valor == null ? 0 : ((Number) valor).longValue();
 	}
 
 	/**

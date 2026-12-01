@@ -4,7 +4,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
+import br.com.juridora.processo.DadosAudiencia;
 import br.com.juridora.processo.DadosCadastraisProcesso;
+import br.com.juridora.processo.DadosPrazo;
+import br.com.juridora.processo.dominio.modelo.Audiencia;
+import br.com.juridora.processo.dominio.modelo.Prazo;
 import br.com.juridora.processo.DadosMovimentacao;
 import br.com.juridora.processo.DadosParte;
 import br.com.juridora.processo.dominio.modelo.Movimentacao;
@@ -38,6 +42,18 @@ final class Retratos {
 	static DadosMovimentacao dadosMovimentacao(Movimentacao movimentacao) {
 		return new DadosMovimentacao(movimentacao.getData().toString(), movimentacao.getDescricao(),
 				movimentacao.getOrigem().name());
+	}
+
+	static DadosPrazo dadosPrazo(Prazo prazo) {
+		return new DadosPrazo(prazo.getDescricao(), prazo.getResponsavelId().toString(),
+				prazo.getDataInicio() == null ? null : prazo.getDataInicio().toString(), prazo.getDataFim().toString(),
+				prazo.getPrioridade().name(), prazo.getStatus().name());
+	}
+
+	static DadosAudiencia dadosAudiencia(Audiencia audiencia) {
+		return new DadosAudiencia(audiencia.getTipo().name(), audiencia.getDataHora().toString(),
+				audiencia.getLocal(), audiencia.getResponsavelId().toString(), audiencia.getObservacoes(),
+				audiencia.getStatus().name());
 	}
 
 	static LocalDate hoje(Clock relogio) {

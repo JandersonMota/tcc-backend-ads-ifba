@@ -193,6 +193,36 @@ class ControleDeAcessoIT {
 				// Movimentação nova a cada chamada, pelo mesmo motivo do cliente.
 				new Rota("remover movimentação", "PROCESSO_EDITAR",
 						t -> api.excluir(t, movimentacoes() + "/" + api.movimentacao(proprietario, processoMovimentado))),
+				// Prazos e audiências (HU27): item novo a cada chamada, para a ação sempre valer.
+				new Rota("listar prazos", "PROCESSO_VISUALIZAR", t -> api.obter(t, prazos())),
+				new Rota("buscar prazo", "PROCESSO_VISUALIZAR", t -> api.obter(t, prazos() + "/" + prazoNovo())),
+				new Rota("agendar prazo", "PROCESSO_EDITAR",
+						t -> api.registrarPrazo(t, processoMovimentado, "Novo", "2026-12-31")),
+				new Rota("editar prazo", "PROCESSO_EDITAR", t -> api.alterar(t, prazos() + "/" + prazoNovo(), """
+						{"descricao": "Editado", "dataFim": "2026-12-30"}""")),
+				new Rota("cumprir prazo", "PROCESSO_EDITAR",
+						t -> api.acionar(t, prazos() + "/" + prazoNovo() + "/cumprir")),
+				new Rota("cancelar prazo", "PROCESSO_EDITAR",
+						t -> api.acionar(t, prazos() + "/" + prazoNovo() + "/cancelar")),
+				new Rota("reabrir prazo", "PROCESSO_EDITAR",
+						t -> api.acionar(t, prazos() + "/" + prazoNovo() + "/reabrir")),
+				new Rota("remover prazo", "PROCESSO_EDITAR", t -> api.excluir(t, prazos() + "/" + prazoNovo())),
+				new Rota("listar audiências", "PROCESSO_VISUALIZAR", t -> api.obter(t, audiencias())),
+				new Rota("buscar audiência", "PROCESSO_VISUALIZAR",
+						t -> api.obter(t, audiencias() + "/" + audienciaNova())),
+				new Rota("agendar audiência", "PROCESSO_EDITAR",
+						t -> api.agendarAudiencia(t, processoMovimentado, "2025-06-10T14:00:00-03:00")),
+				new Rota("editar audiência", "PROCESSO_EDITAR",
+						t -> api.alterar(t, audiencias() + "/" + audienciaNova(), """
+								{"tipo": "UNA", "dataHora": "2025-06-11T14:00:00-03:00"}""")),
+				new Rota("realizar audiência", "PROCESSO_EDITAR",
+						t -> api.acionar(t, audiencias() + "/" + audienciaNova() + "/realizar")),
+				new Rota("cancelar audiência", "PROCESSO_EDITAR",
+						t -> api.acionar(t, audiencias() + "/" + audienciaNova() + "/cancelar")),
+				new Rota("reabrir audiência", "PROCESSO_EDITAR",
+						t -> api.acionar(t, audiencias() + "/" + audienciaNova() + "/reabrir")),
+				new Rota("remover audiência", "PROCESSO_EDITAR",
+						t -> api.excluir(t, audiencias() + "/" + audienciaNova())),
 				new Rota("listar atividades", "ATIVIDADE_VISUALIZAR", t -> api.obter(t, "/api/atividades")),
 				new Rota("buscar atividade", "ATIVIDADE_VISUALIZAR", t -> api.obter(t, "/api/atividades/" + atividadeAlvo)),
 				new Rota("criar atividade", "ATIVIDADE_CRIAR", t -> api.criarAtividade(t, "Nova", null, null)),
@@ -301,6 +331,23 @@ class ControleDeAcessoIT {
 
 	private String movimentacoes() {
 		return "/api/processos/" + processoMovimentado + "/movimentacoes";
+	}
+
+	private String prazos() {
+		return "/api/processos/" + processoMovimentado + "/prazos";
+	}
+
+	private String audiencias() {
+		return "/api/processos/" + processoMovimentado + "/audiencias";
+	}
+
+	private UUID prazoNovo() {
+		return api.prazo(proprietario, processoMovimentado, "2026-12-31");
+	}
+
+	/** Audiência já passada: pode ser realizada. */
+	private UUID audienciaNova() {
+		return api.audiencia(proprietario, processoMovimentado, "2025-06-10T14:00:00-03:00");
 	}
 
 	// -------------------------------------------------------------- critério 1

@@ -149,6 +149,44 @@ class PainelIT {
 	}
 
 	@Test
+	void mostraPrazosProcessuaisEAudienciasDosProcessosAtivos() {
+		UUID ativo = api.processo(proprietario);
+		api.prazo(proprietario, ativo, HOJE.minusDays(3).toString());
+		api.prazo(proprietario, ativo, HOJE.toString());
+		api.prazo(proprietario, ativo, HOJE.plusDays(7).toString());
+		api.prazo(proprietario, ativo, HOJE.plusDays(8).toString());
+		UUID cumprido = api.prazo(proprietario, ativo, HOJE.minusDays(1).toString());
+		api.acionar(proprietario, "/api/processos/" + ativo + "/prazos/" + cumprido + "/cumprir");
+		String depois = dataHora(HOJE.plusDays(2), 16);
+		String antes = dataHora(HOJE.plusDays(2), 9);
+		api.audiencia(proprietario, ativo, depois);
+		UUID primeira = api.audiencia(proprietario, ativo, antes);
+		api.audiencia(proprietario, ativo, dataHora(HOJE.plusDays(8), 10));
+		UUID cancelada = api.audiencia(proprietario, ativo, dataHora(HOJE.plusDays(1), 10));
+		api.acionar(proprietario, "/api/processos/" + ativo + "/audiencias/" + cancelada + "/cancelar");
+		// Processo suspenso: prazos e audiências parados não contam.
+		UUID suspenso = api.processo(proprietario);
+		api.prazo(proprietario, suspenso, HOJE.minusDays(1).toString());
+		api.audiencia(proprietario, suspenso, dataHora(HOJE.plusDays(1), 10));
+		api.acionar(proprietario, "/api/processos/" + suspenso + "/suspender");
+
+		MvcTestResult painel = api.obter(proprietario, PAINEL);
+
+		assertThat(campo(painel, "$.agenda.ate")).isEqualTo(HOJE.plusDays(7).toString());
+		assertThat(numero(painel, "$.agenda.prazos.vencidos")).isEqualTo(1);
+		assertThat(numero(painel, "$.agenda.prazos.proximos")).isEqualTo(2);
+		assertThat(numero(painel, "$.agenda.audiencias.proximas")).isEqualTo(2);
+		assertThat(JsonPath.<List<String>>read(corpo(painel), "$.agenda.audiencias.lista[*].id"))
+				.hasSize(2).first().isEqualTo(primeira.toString());
+		assertThat(JsonPath.<List<String>>read(corpo(painel), "$.agenda.audiencias.lista[*].tipo"))
+				.containsOnly("CONCILIACAO");
+		assertThat(JsonPath.<List<String>>read(corpo(painel), "$.agenda.audiencias.lista[*].numeroCnj"))
+				.allSatisfy(numero -> assertThat(numero).contains("."));
+		// Os prazos das atividades continuam no bloco delas.
+		assertThat(numero(painel, "$.atividades.prazos.vencidos")).isZero();
+	}
+
+	@Test
 	void periodoInvalidoResponde400() {
 		assertThat(api.obter(proprietario, PAINEL + "?dataDe=2026-02-01&dataAte=2026-01-31"))
 				.hasStatus(HttpStatus.BAD_REQUEST);
@@ -177,8 +215,14 @@ class PainelIT {
 		api.atividade(tokenOutro);
 		api.lancamento(tokenOutro, "receitas");
 		api.contaPagar(tokenOutro);
+		UUID processoDoOutro = api.processo(tokenOutro);
+		api.prazo(tokenOutro, processoDoOutro, HOJE.toString());
+		api.audiencia(tokenOutro, processoDoOutro, dataHora(HOJE.plusDays(1), 10));
 
 		MvcTestResult painel = api.obter(proprietario, PAINEL);
+
+		assertThat(numero(painel, "$.agenda.prazos.proximos")).isZero();
+		assertThat(numero(painel, "$.agenda.audiencias.proximas")).isZero();
 
 		assertThat(numero(painel, "$.clientes.ativos")).isZero();
 		assertThat(numero(painel, "$.processos.ativos")).isZero();
@@ -188,6 +232,10 @@ class PainelIT {
 	}
 
 	// ------------------------------------------------------------------ apoio
+
+	private static String dataHora(LocalDate dia, int hora) {
+		return dia.atTime(hora, 0).atZone(ZoneId.of("America/Sao_Paulo")).toOffsetDateTime().toString();
+	}
 
 	private UUID atividade(String token, String titulo, LocalDate prazo) {
 		MvcTestResult resposta = api.postar(token, "/api/atividades", """
