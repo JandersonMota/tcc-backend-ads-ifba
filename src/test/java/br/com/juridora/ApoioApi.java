@@ -273,6 +273,30 @@ public final class ApoioApi {
 				{"responsavelId": %s}""".formatted(json(responsavelId)));
 	}
 
+	// -------------------------------------------------------------- honorários (HU22)
+
+	/** {@code POST /api/financeiro/honorarios} de um honorário fixo com o valor informado. */
+	public MvcTestResult registrarHonorario(String token, UUID clienteId, UUID processoId, String valor) {
+		return postar(token, "/api/financeiro/honorarios", """
+				{"clienteId": %s, "processoId": %s, "tipo": "FIXO", "valor": %s, "descricao": "Honorário"}"""
+				.formatted(json(clienteId), json(processoId), valor));
+	}
+
+	/** Processo novo com o cliente vinculado (HU15), pronto para receber honorários. */
+	public UUID processoCom(String token, UUID clienteId) {
+		UUID processo = processo(token);
+		assertThat(definirClientes(token, processo, clienteId)).hasStatus(HttpStatus.OK);
+		return processo;
+	}
+
+	/** Honorário de um cliente novo em um processo novo, que precisa dar certo; devolve o ID. */
+	public UUID honorario(String token) {
+		UUID cliente = cliente(token);
+		MvcTestResult resposta = registrarHonorario(token, cliente, processoCom(token, cliente), "1500.00");
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	private static String json(UUID id) {
 		return id == null ? "null" : "\"" + id + "\"";
 	}

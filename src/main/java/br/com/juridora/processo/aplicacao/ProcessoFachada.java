@@ -27,7 +27,8 @@ class ProcessoFachada implements ProcessoApi {
 	}
 
 	private static ProcessoResumo resumo(Processo processo) {
-		return new ProcessoResumo(processo.getId(), processo.getNumeroCnj().formatado(), processo.getStatus().name());
+		return new ProcessoResumo(processo.getId(), processo.getNumeroCnj().formatado(), processo.getStatus().name(),
+				processo.getClienteIds());
 	}
 
 }

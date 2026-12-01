@@ -42,7 +42,11 @@ public enum AcaoAuditoria {
 	ATIVIDADE_ALTERADA(EntidadeAuditada.ATIVIDADE),
 	ATIVIDADE_EXCLUIDA(EntidadeAuditada.ATIVIDADE),
 	ATIVIDADE_DELEGADA(EntidadeAuditada.ATIVIDADE),
-	ATIVIDADE_STATUS_ALTERADO(EntidadeAuditada.ATIVIDADE);
+	ATIVIDADE_STATUS_ALTERADO(EntidadeAuditada.ATIVIDADE),
+
+	HONORARIO_REGISTRADO(EntidadeAuditada.HONORARIO),
+	HONORARIO_ALTERADO(EntidadeAuditada.HONORARIO),
+	HONORARIO_EXCLUIDO(EntidadeAuditada.HONORARIO);
 
 	private final EntidadeAuditada entidade;
 
