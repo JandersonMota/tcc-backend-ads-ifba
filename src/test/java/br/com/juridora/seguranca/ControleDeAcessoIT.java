@@ -76,6 +76,10 @@ class ControleDeAcessoIT {
 
 	UUID contaPagarAlvo;
 
+	UUID receitaAlvo;
+
+	UUID despesaAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -96,6 +100,8 @@ class ControleDeAcessoIT {
 		contaReceberAlvo = UUID.fromString(
 				campo(api.registrarContaReceber(proprietario, clienteAlvo, null, "500", "2026-12-10"), "$.id"));
 		contaPagarAlvo = api.contaPagar(proprietario);
+		receitaAlvo = api.lancamento(proprietario, "receitas");
+		despesaAlvo = api.lancamento(proprietario, "despesas");
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -118,6 +124,8 @@ class ControleDeAcessoIT {
 		String honorario = "/api/financeiro/honorarios/" + honorarioAlvo;
 		String contaReceber = CONTAS_RECEBER + "/" + contaReceberAlvo;
 		String contaPagar = CONTAS_PAGAR + "/" + contaPagarAlvo;
+		String receita = "/api/financeiro/receitas/" + receitaAlvo;
+		String despesa = "/api/financeiro/despesas/" + despesaAlvo;
 		return List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
@@ -245,7 +253,27 @@ class ControleDeAcessoIT {
 				new Rota("registrar pagamento", "FINANCEIRO_PAGAMENTO_REGISTRAR",
 						t -> api.registrarPagamento(t, "contas-pagar", api.contaPagar(proprietario), "100", HOJE)),
 				new Rota("estornar pagamento", "FINANCEIRO_PAGAMENTO_REGISTRAR", t -> estornar(t, "contas-pagar",
-						api.contaPagar(proprietario))));
+						api.contaPagar(proprietario))),
+				// Receitas e despesas avulsas (HU25): lançamento novo a cada exclusão.
+				new Rota("listar receitas", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, "/api/financeiro/receitas")),
+				new Rota("buscar receita", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, receita)),
+				new Rota("registrar receita", "FINANCEIRO_CRIAR",
+						t -> api.registrarLancamento(t, "receitas", "50", HOJE)),
+				new Rota("editar receita", "FINANCEIRO_EDITAR", t -> api.alterar(t, receita, lancamento("60"))),
+				new Rota("excluir receita", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, "/api/financeiro/receitas/" + api.lancamento(proprietario, "receitas"))),
+				new Rota("listar despesas", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, "/api/financeiro/despesas")),
+				new Rota("buscar despesa", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, despesa)),
+				new Rota("registrar despesa", "FINANCEIRO_CRIAR",
+						t -> api.registrarLancamento(t, "despesas", "50", HOJE)),
+				new Rota("editar despesa", "FINANCEIRO_EDITAR", t -> api.alterar(t, despesa, lancamento("70"))),
+				new Rota("excluir despesa", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, "/api/financeiro/despesas/" + api.lancamento(proprietario, "despesas"))));
+	}
+
+	private static String lancamento(String valor) {
+		return """
+				{"descricao": "Editado", "valor": %s, "data": "%s"}""".formatted(valor, HOJE);
 	}
 
 	private static final String HOJE = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).toString();
@@ -346,6 +374,8 @@ class ControleDeAcessoIT {
 		String honorario = "/api/financeiro/honorarios/" + api.honorario(outro);
 		String contaReceber = CONTAS_RECEBER + "/" + api.contaReceber(outro);
 		String contaPagar = CONTAS_PAGAR + "/" + api.contaPagar(outro);
+		String receita = "/api/financeiro/receitas/" + api.lancamento(outro, "receitas");
+		String despesa = "/api/financeiro/despesas/" + api.lancamento(outro, "despesas");
 		UUID clienteProprio = api.cliente(proprietario);
 
 		List<MvcTestResult> respostas = List.of(
@@ -403,6 +433,12 @@ class ControleDeAcessoIT {
 				api.registrarPagamento(proprietario, "contas-pagar", UUID.fromString(
 						contaPagar.substring(contaPagar.lastIndexOf('/') + 1)), "1", "2026-11-01"),
 				api.excluir(proprietario, contaPagar + "/pagamentos/" + UUID.randomUUID()),
+				api.obter(proprietario, receita),
+				api.alterar(proprietario, receita, lancamento("1")),
+				api.excluir(proprietario, receita),
+				api.obter(proprietario, despesa),
+				api.alterar(proprietario, despesa, lancamento("1")),
+				api.excluir(proprietario, despesa),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

@@ -1,14 +1,26 @@
 package br.com.juridora.financeiro.adaptador.saida.persistencia;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.Despesa;
+import br.com.juridora.financeiro.dominio.modelo.FiltroLancamentos;
+import br.com.juridora.financeiro.dominio.modelo.Lancamento;
+import br.com.juridora.financeiro.dominio.modelo.OrigemLancamento;
 import br.com.juridora.financeiro.dominio.modelo.Receita;
 import br.com.juridora.financeiro.dominio.repositorio.LancamentoRepositorio;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
-/** Implementação JPA da porta {@link LancamentoRepositorio} (RN19, HU24). */
+/**
+ * Implementação JPA da porta {@link LancamentoRepositorio} (RN19, HU24, HU25). O filtro de período
+ * usa o índice {@code (tenant_id, data)}.
+ */
 @Repository
 class JpaLancamentoRepositorio implements LancamentoRepositorio {
 
@@ -23,12 +35,45 @@ class JpaLancamentoRepositorio implements LancamentoRepositorio {
 
 	@Override
 	public Receita gravar(Receita receita) {
+		// saveAndFlush: as colunas de controle (quem registrou e quando) já voltam preenchidas.
 		return receitas.saveAndFlush(receita);
 	}
 
 	@Override
 	public Despesa gravar(Despesa despesa) {
 		return despesas.saveAndFlush(despesa);
+	}
+
+	@Override
+	public Optional<Receita> buscarReceita(UUID id) {
+		return receitas.findById(id);
+	}
+
+	@Override
+	public Optional<Despesa> buscarDespesa(UUID id) {
+		return despesas.findById(id);
+	}
+
+	@Override
+	public Page<Receita> listarReceitas(FiltroLancamentos filtro, Pageable pagina) {
+		return receitas.findAll(especificacao(filtro), pagina);
+	}
+
+	@Override
+	public Page<Despesa> listarDespesas(FiltroLancamentos filtro, Pageable pagina) {
+		return despesas.findAll(especificacao(filtro), pagina);
+	}
+
+	@Override
+	public void excluir(Receita receita) {
+		receitas.delete(receita);
+		receitas.flush();
+	}
+
+	@Override
+	public void excluir(Despesa despesa) {
+		despesas.delete(despesa);
+		despesas.flush();
 	}
 
 	@Override
@@ -39,6 +84,25 @@ class JpaLancamentoRepositorio implements LancamentoRepositorio {
 	@Override
 	public Optional<Despesa> despesaDoPagamento(UUID pagamentoId) {
 		return despesas.findByPagamentoId(pagamentoId);
+	}
+
+	private static <L extends Lancamento> Specification<L> especificacao(FiltroLancamentos filtro) {
+		return (raiz, consulta, cb) -> {
+			List<Predicate> condicoes = new ArrayList<>();
+			if (filtro.dataDe() != null) {
+				condicoes.add(cb.greaterThanOrEqualTo(raiz.get("data"), filtro.dataDe()));
+			}
+			if (filtro.dataAte() != null) {
+				condicoes.add(cb.lessThanOrEqualTo(raiz.get("data"), filtro.dataAte()));
+			}
+			if (filtro.origem() == OrigemLancamento.AVULSA) {
+				condicoes.add(cb.isNull(raiz.get("pagamentoId")));
+			}
+			else if (filtro.origem() == OrigemLancamento.PAGAMENTO) {
+				condicoes.add(cb.isNotNull(raiz.get("pagamentoId")));
+			}
+			return cb.and(condicoes.toArray(Predicate[]::new));
+		};
 	}
 
 }

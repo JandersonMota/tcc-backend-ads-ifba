@@ -11,6 +11,8 @@ public enum EntidadeAuditada {
 	ATIVIDADE,
 	HONORARIO,
 	CONTA_RECEBER,
-	CONTA_PAGAR
+	CONTA_PAGAR,
+	RECEITA,
+	DESPESA
 
 }

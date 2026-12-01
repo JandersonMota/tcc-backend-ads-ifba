@@ -34,9 +34,13 @@ import br.com.juridora.financeiro.ContaRegistradaEvent;
 import br.com.juridora.financeiro.HonorarioAlteradoEvent;
 import br.com.juridora.financeiro.HonorarioExcluidoEvent;
 import br.com.juridora.financeiro.HonorarioRegistradoEvent;
+import br.com.juridora.financeiro.LancamentoAlteradoEvent;
+import br.com.juridora.financeiro.LancamentoExcluidoEvent;
+import br.com.juridora.financeiro.LancamentoRegistradoEvent;
 import br.com.juridora.financeiro.PagamentoEstornadoEvent;
 import br.com.juridora.financeiro.PagamentoRegistradoEvent;
 import br.com.juridora.financeiro.TipoConta;
+import br.com.juridora.financeiro.TipoLancamento;
 import br.com.juridora.identidade.UsuarioAlteradoEvent;
 import br.com.juridora.identidade.UsuarioCadastradoEvent;
 import br.com.juridora.identidade.UsuarioDesativadoEvent;
@@ -420,6 +424,35 @@ class AuditoriaListener {
 		AcaoAuditoria acao = evento.tipo() == TipoConta.RECEBER ? AcaoAuditoria.RECEBIMENTO_ESTORNADO
 				: AcaoAuditoria.PAGAMENTO_ESTORNADO;
 		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.contaId(), evento.ocorridoEm(),
+				informados(evento.dados().campos()), null);
+	}
+
+	// ------------------------------------------- receitas e despesas avulsas (HU25)
+
+	@Async
+	@TransactionalEventListener
+	void aoRegistrarLancamento(LancamentoRegistradoEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoLancamento.RECEITA ? AcaoAuditoria.RECEITA_REGISTRADA
+				: AcaoAuditoria.DESPESA_REGISTRADA;
+		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.lancamentoId(), evento.ocorridoEm(), null,
+				informados(evento.dados().campos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarLancamento(LancamentoAlteradoEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoLancamento.RECEITA ? AcaoAuditoria.RECEITA_ALTERADA
+				: AcaoAuditoria.DESPESA_ALTERADA;
+		registrarAlteracao(evento.tenantId(), evento.executadoPor(), acao, evento.lancamentoId(), evento.ocorridoEm(),
+				evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirLancamento(LancamentoExcluidoEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoLancamento.RECEITA ? AcaoAuditoria.RECEITA_EXCLUIDA
+				: AcaoAuditoria.DESPESA_EXCLUIDA;
+		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.lancamentoId(), evento.ocorridoEm(),
 				informados(evento.dados().campos()), null);
 	}
 

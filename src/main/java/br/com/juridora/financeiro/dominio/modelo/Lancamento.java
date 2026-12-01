@@ -2,15 +2,19 @@ package br.com.juridora.financeiro.dominio.modelo;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.UUID;
 
 import br.com.juridora.compartilhado.dominio.EntidadeTenant;
+import br.com.juridora.compartilhado.excecao.ValidacaoException;
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 
 /**
- * Entrada ou saída do caixa: base de {@link Receita} e {@link Despesa}. Na HU24, só as geradas por
- * um pagamento de conta (RN19, com o {@code pagamentoId}); as avulsas vêm na HU25.
+ * Entrada ou saída do caixa: base de {@link Receita} e {@link Despesa}. Pode ser gerada por um
+ * pagamento de conta (RN19, HU24, com o {@code pagamentoId}) ou avulsa (HU25). A gerada só sai pelo
+ * estorno do pagamento; a avulsa é editada e excluída à vontade. A data é a do caixa: nunca futura
+ * (o previsto é conta a receber ou a pagar).
  */
 @MappedSuperclass
 public abstract class Lancamento extends EntidadeTenant {
@@ -38,6 +42,64 @@ public abstract class Lancamento extends EntidadeTenant {
 		this.pagamentoId = pagamento.getId();
 	}
 
+	/**
+	 * Lançamento avulso (HU25).
+	 *
+	 * @param hoje para recusar data futura
+	 * @throws ValidacaoException se algum dado for inválido
+	 */
+	protected Lancamento(String descricao, Dinheiro valor, LocalDate data, LocalDate hoje) {
+		preencher(descricao, valor, data, hoje);
+	}
+
+	/**
+	 * Substitui os dados do lançamento avulso.
+	 *
+	 * @return {@code true} se algum dado mudou
+	 * @throws LancamentoDePagamentoException se ele foi gerado por um pagamento
+	 * @throws ValidacaoException se algum dado for inválido
+	 */
+	public boolean alterar(String descricao, Dinheiro valor, LocalDate data, LocalDate hoje) {
+		exigirAvulso();
+		Object[] antes = { this.descricao, this.valor, this.data };
+		preencher(descricao, valor, data, hoje);
+		return !Arrays.equals(antes, new Object[] { this.descricao, this.valor, this.data });
+	}
+
+	/** @throws LancamentoDePagamentoException se ele foi gerado por um pagamento (só sai pelo estorno) */
+	public void exigirAvulso() {
+		if (pagamentoId != null) {
+			throw new LancamentoDePagamentoException();
+		}
+	}
+
+	public boolean avulso() {
+		return pagamentoId == null;
+	}
+
+	private void preencher(String descricao, Dinheiro valor, LocalDate data, LocalDate hoje) {
+		if (descricao == null || descricao.isBlank()) {
+			throw new ValidacaoException("A descrição do lançamento é obrigatória.");
+		}
+		String descricaoLimpa = descricao.strip();
+		if (descricaoLimpa.length() > Conta.TAMANHO_DESCRICAO) {
+			throw new ValidacaoException(
+					"A descrição do lançamento deve ter até " + Conta.TAMANHO_DESCRICAO + " caracteres.");
+		}
+		if (valor == null || !valor.positivo()) {
+			throw new ValidacaoException("O valor do lançamento deve ser maior que zero.");
+		}
+		if (data == null) {
+			throw new ValidacaoException("A data do lançamento é obrigatória.");
+		}
+		if (data.isAfter(hoje)) {
+			throw new ValidacaoException("A data do lançamento não pode ser futura.");
+		}
+		this.descricao = descricaoLimpa;
+		this.valor = valor.valor();
+		this.data = data;
+	}
+
 	public String getDescricao() {
 		return descricao;
 	}
@@ -50,6 +112,7 @@ public abstract class Lancamento extends EntidadeTenant {
 		return data;
 	}
 
+	/** O pagamento que gerou o lançamento, ou {@code null} se ele é avulso. */
 	public UUID getPagamentoId() {
 		return pagamentoId;
 	}

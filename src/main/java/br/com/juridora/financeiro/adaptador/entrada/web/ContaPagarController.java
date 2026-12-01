@@ -43,7 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/financeiro/contas-pagar")
-@Tag(name = "Financeiro", description = "Financeiro do escritório: honorários e contas a receber e a pagar")
+@Tag(name = "Financeiro", description = "Financeiro do escritório: honorários, contas, pagamentos, receitas e despesas")
 class ContaPagarController {
 
 	private final ConsultarContasCasoDeUso consultar;
