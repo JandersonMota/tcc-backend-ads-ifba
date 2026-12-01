@@ -61,7 +61,15 @@ public enum AcaoAuditoria {
 	RECEBIMENTO_REGISTRADO(EntidadeAuditada.CONTA_RECEBER),
 	RECEBIMENTO_ESTORNADO(EntidadeAuditada.CONTA_RECEBER),
 	PAGAMENTO_REGISTRADO(EntidadeAuditada.CONTA_PAGAR),
-	PAGAMENTO_ESTORNADO(EntidadeAuditada.CONTA_PAGAR);
+	PAGAMENTO_ESTORNADO(EntidadeAuditada.CONTA_PAGAR),
+
+	RECEITA_REGISTRADA(EntidadeAuditada.RECEITA),
+	RECEITA_ALTERADA(EntidadeAuditada.RECEITA),
+	RECEITA_EXCLUIDA(EntidadeAuditada.RECEITA),
+
+	DESPESA_REGISTRADA(EntidadeAuditada.DESPESA),
+	DESPESA_ALTERADA(EntidadeAuditada.DESPESA),
+	DESPESA_EXCLUIDA(EntidadeAuditada.DESPESA);
 
 	private final EntidadeAuditada entidade;
 

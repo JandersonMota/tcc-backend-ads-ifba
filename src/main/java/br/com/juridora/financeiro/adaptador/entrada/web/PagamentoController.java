@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/financeiro")
-@Tag(name = "Financeiro", description = "Financeiro do escritório: honorários e contas a receber e a pagar")
+@Tag(name = "Financeiro", description = "Financeiro do escritório: honorários, contas, pagamentos, receitas e despesas")
 class PagamentoController {
 
 	private static final String RECEBER = "/contas-receber/{contaId}/pagamentos";

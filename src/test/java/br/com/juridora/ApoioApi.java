@@ -348,6 +348,26 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// ------------------------------------------------- receitas e despesas (HU25)
+
+	/**
+	 * {@code POST /api/financeiro/{lancamentos}} de um lançamento avulso.
+	 *
+	 * @param lancamentos {@code receitas} ou {@code despesas}
+	 */
+	public MvcTestResult registrarLancamento(String token, String lancamentos, String valor, String data) {
+		return postar(token, "/api/financeiro/" + lancamentos, """
+				{"descricao": "Avulso", "valor": %s, "data": "%s"}""".formatted(valor, data));
+	}
+
+	/** Lançamento avulso de R$ 50 com a data de hoje que precisa dar certo; devolve o ID. */
+	public UUID lancamento(String token, String lancamentos) {
+		MvcTestResult resposta = registrarLancamento(token, lancamentos, "50",
+				java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).toString());
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	private static String json(UUID id) {
 		return id == null ? "null" : "\"" + id + "\"";
 	}

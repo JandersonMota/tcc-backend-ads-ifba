@@ -4,18 +4,35 @@ import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.Despesa;
+import br.com.juridora.financeiro.dominio.modelo.FiltroLancamentos;
 import br.com.juridora.financeiro.dominio.modelo.Receita;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
- * Porta de persistência das receitas e despesas (RN19). Tudo roda no escritório da execução. A
- * receita ou a despesa de um pagamento sai junto com ele no banco ({@code ON DELETE CASCADE}), no
- * estorno.
+ * Porta de persistência das receitas e despesas (RN19, HU25). Tudo roda no escritório da execução:
+ * lançamento de outro escritório não é encontrado. O lançamento de um pagamento sai junto com ele
+ * no banco ({@code ON DELETE CASCADE}), no estorno.
  */
 public interface LancamentoRepositorio {
 
 	Receita gravar(Receita receita);
 
 	Despesa gravar(Despesa despesa);
+
+	Optional<Receita> buscarReceita(UUID id);
+
+	Optional<Despesa> buscarDespesa(UUID id);
+
+	Page<Receita> listarReceitas(FiltroLancamentos filtro, Pageable pagina);
+
+	Page<Despesa> listarDespesas(FiltroLancamentos filtro, Pageable pagina);
+
+	/** Apaga a receita imediatamente. */
+	void excluir(Receita receita);
+
+	/** Apaga a despesa imediatamente. */
+	void excluir(Despesa despesa);
 
 	Optional<Receita> receitaDoPagamento(UUID pagamentoId);
 
