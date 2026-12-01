@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
 
 import br.com.juridora.compartilhado.dominio.EntidadeTenant;
 import br.com.juridora.compartilhado.excecao.ValidacaoException;
@@ -16,9 +19,10 @@ import jakarta.persistence.MappedSuperclass;
  * Conta com vencimento (HU23, RF28, RF29): o que o escritório tem a receber ou a pagar. Base de
  * {@link ContaReceber} e {@link ContaPagar}, que são tabelas distintas.
  * <p>
- * Nasce {@code ABERTA}; fica {@code ATRASADA} quando o vencimento passa sem pagamento (calculado,
- * RN18); pode ser cancelada. Conta paga ou cancelada não é editada (RN21). A baixa por pagamento,
- * que leva a {@code PAGA} (RN20), é da HU24.
+ * Nasce {@code ABERTA}; fica {@code ATRASADA} quando o vencimento passa sem quitação (calculado,
+ * RN18); recebe pagamentos (HU24) até o valor e, quando eles somam o valor, passa a {@code PAGA}
+ * (RN20); pode ser cancelada se não tiver pagamento. Conta paga ou cancelada não é editada nem
+ * recebe pagamento (RN21). O estorno de um pagamento devolve a conta paga a {@code ABERTA}.
  */
 @MappedSuperclass
 public abstract class Conta extends EntidadeTenant {
@@ -55,17 +59,97 @@ public abstract class Conta extends EntidadeTenant {
 		return LocalDate.now(relogio.withZone(FUSO));
 	}
 
+	/** Os pagamentos da conta, mapeados por cada subclasse na coluna dela. */
+	protected abstract List<Pagamento> pagamentos();
+
+	// ------------------------------------------------------------ pagamentos (HU24)
+
+	/**
+	 * Registra um pagamento (baixa) da conta; se os pagamentos somarem o valor, a conta passa a
+	 * {@code PAGA} (RN20).
+	 *
+	 * @param hoje para recusar data futura
+	 * @return o pagamento novo (o ID vem ao gravar a conta)
+	 * @throws ContaNaoPermitePagamentoException se a conta estiver paga ou cancelada (RN21)
+	 * @throws ValidacaoException se a data, o valor ou a forma forem inválidos
+	 * @throws PagamentoAcimaDoSaldoException se o valor passar do saldo (RN20)
+	 */
+	public Pagamento registrarPagamento(LocalDate data, Dinheiro valor, FormaPagamento forma, LocalDate hoje) {
+		if (status != StatusConta.ABERTA) {
+			throw new ContaNaoPermitePagamentoException(status);
+		}
+		if (data == null) {
+			throw new ValidacaoException("A data do pagamento é obrigatória.");
+		}
+		if (data.isAfter(hoje)) {
+			throw new ValidacaoException("A data do pagamento não pode ser futura.");
+		}
+		if (valor == null || !valor.positivo()) {
+			throw new ValidacaoException("O valor do pagamento deve ser maior que zero.");
+		}
+		if (forma == null) {
+			throw new ValidacaoException("A forma do pagamento é obrigatória.");
+		}
+		Dinheiro saldo = saldo();
+		if (valor.maiorQue(saldo)) {
+			throw new PagamentoAcimaDoSaldoException(saldo);
+		}
+		Pagamento pagamento = new Pagamento(data, valor, forma);
+		pagamentos().add(pagamento);
+		atualizarQuitacao();
+		return pagamento;
+	}
+
+	/**
+	 * Desfaz um pagamento registrado por engano; a conta paga volta a {@code ABERTA}.
+	 *
+	 * @return o pagamento estornado, com o que ele tinha
+	 * @throws PagamentoNaoEncontradoException se o pagamento não for desta conta
+	 */
+	public Pagamento estornarPagamento(UUID pagamentoId) {
+		Pagamento pagamento = pagamentos().stream()
+				.filter(existente -> existente.getId() != null && existente.getId().equals(pagamentoId))
+				.findFirst()
+				.orElseThrow(PagamentoNaoEncontradoException::new);
+		pagamentos().remove(pagamento);
+		if (status == StatusConta.PAGA) {
+			status = StatusConta.ABERTA;
+		}
+		return pagamento;
+	}
+
+	/** Os pagamentos do mais antigo para o mais recente. */
+	public List<Pagamento> getPagamentos() {
+		return pagamentos().stream()
+				.sorted(Comparator.comparing(Pagamento::getData)
+						.thenComparing(Pagamento::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
+				.toList();
+	}
+
+	public Dinheiro valorPago() {
+		return pagamentos().stream().map(Pagamento::getValor).reduce(Dinheiro.ZERO, Dinheiro::somar);
+	}
+
+	/** Quanto falta pagar; zero na conta paga. */
+	public Dinheiro saldo() {
+		return getValor().subtrair(valorPago());
+	}
+
+	// --------------------------------------------------------------- status
+
 	/**
 	 * Cancela a conta (diagrama de estados da conta).
 	 *
 	 * @return {@code false} se já estava cancelada
 	 * @throws ContaNaoEditavelException se estiver paga
+	 * @throws ContaComPagamentosException se tiver pagamento (HU24)
 	 */
 	public boolean cancelar() {
 		if (status == StatusConta.CANCELADA) {
 			return false;
 		}
 		exigirEditavel();
+		exigirSemPagamentos();
 		status = StatusConta.CANCELADA;
 		return true;
 	}
@@ -82,6 +166,15 @@ public abstract class Conta extends EntidadeTenant {
 		}
 	}
 
+	/** @throws ContaComPagamentosException se a conta tiver pagamento (HU24) */
+	public void exigirSemPagamentos() {
+		if (!pagamentos().isEmpty()) {
+			throw ContaComPagamentosException.naSaida();
+		}
+	}
+
+	// ------------------------------------------------------------ dados comuns
+
 	/** Valida e preenche os dados comuns; quem chama confere antes o resto, para não mudar pela metade. */
 	protected final void preencherConta(String descricao, Dinheiro valor, LocalDate vencimento) {
 		String descricaoLimpa = validarDescricao(descricao);
@@ -89,6 +182,26 @@ public abstract class Conta extends EntidadeTenant {
 		this.descricao = descricaoLimpa;
 		this.valor = valor.valor();
 		this.vencimento = vencimento;
+	}
+
+	/**
+	 * Confere o valor novo contra o que já foi pago, antes de alterar (HU24).
+	 *
+	 * @throws ContaComPagamentosException se o valor ficar abaixo do que já foi pago
+	 */
+	protected final void validarContraPagamentos(Dinheiro novoValor) {
+		Dinheiro pago = valorPago();
+		if (pago.maiorQue(novoValor)) {
+			throw ContaComPagamentosException.noValor(pago);
+		}
+	}
+
+	/** Depois de um pagamento ou de mudar o valor: se o pago chegou ao valor, a conta está paga (RN20). */
+	protected final void atualizarQuitacao() {
+		if (status == StatusConta.ABERTA && !pagamentos().isEmpty() && !valorPago().maiorQue(getValor())
+				&& !getValor().maiorQue(valorPago())) {
+			status = StatusConta.PAGA;
+		}
 	}
 
 	/** @return a descrição sem espaços nas pontas */

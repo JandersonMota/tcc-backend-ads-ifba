@@ -27,6 +27,12 @@ class JpaContaReceberRepositorio implements ContaReceberRepositorio {
 
 	@Override
 	public ContaReceber gravar(ContaReceber conta) {
+		if (conta.getId() != null) {
+			// Já carregada nesta transação: o flush grava as mudanças e persiste os pagamentos novos na
+			// própria instância (cascade). Um merge os copiaria, e quem chamou ficaria com o pagamento sem ID.
+			spring.flush();
+			return conta;
+		}
 		// saveAndFlush: as colunas de controle (quem registrou e quando) já voltam preenchidas.
 		return spring.saveAndFlush(conta);
 	}

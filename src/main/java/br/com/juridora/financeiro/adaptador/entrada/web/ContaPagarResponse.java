@@ -8,13 +8,18 @@ import java.util.UUID;
 import br.com.juridora.financeiro.aplicacao.consulta.DadosDaContaPagar;
 import br.com.juridora.financeiro.dominio.modelo.StatusConta;
 
-/** Conta a pagar nas respostas (HU23); o valor vem com duas casas (RN22) e o status, como o usuário vê. */
-record ContaPagarResponse(UUID id, String fornecedor, String descricao, BigDecimal valor, LocalDate vencimento,
-		StatusConta status, UUID criadoPor, Instant criadoEm, Instant atualizadoEm) {
+/**
+ * Conta a pagar nas respostas (HU23, HU24); valores com duas casas (RN22), o status como o usuário
+ * vê, quanto já foi pago e quanto falta.
+ */
+record ContaPagarResponse(UUID id, String fornecedor, String descricao, BigDecimal valor, BigDecimal valorPago,
+		BigDecimal saldo, LocalDate vencimento, StatusConta status, UUID criadoPor, Instant criadoEm,
+		Instant atualizadoEm) {
 
 	static ContaPagarResponse de(DadosDaContaPagar conta) {
 		return new ContaPagarResponse(conta.id(), conta.fornecedor(), conta.descricao(), conta.valor(),
-				conta.vencimento(), conta.status(), conta.criadoPor(), conta.criadoEm(), conta.atualizadoEm());
+				conta.valorPago(), conta.saldo(), conta.vencimento(), conta.status(), conta.criadoPor(),
+				conta.criadoEm(), conta.atualizadoEm());
 	}
 
 }

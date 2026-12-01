@@ -2,6 +2,7 @@ package br.com.juridora.financeiro.aplicacao.consulta;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.Conta;
@@ -46,6 +47,32 @@ public class ConsultarContasCasoDeUso {
 	public DadosDaContaReceber buscarReceber(UUID id) {
 		LocalDate hoje = Conta.hoje(relogio);
 		return contasReceber.buscar(id).map(conta -> DadosDaContaReceber.de(conta, hoje))
+				.orElseThrow(ContaNaoEncontradaException::new);
+	}
+
+	/**
+	 * Recebimentos da conta a receber, do mais antigo para o mais recente (HU24).
+	 *
+	 * @throws ContaNaoEncontradaException se a conta não existir ou for de outro escritório
+	 */
+	@Transactional(readOnly = true)
+	public List<DadosDoPagamento> pagamentosReceber(UUID id) {
+		return contasReceber.buscar(id)
+				.map(conta -> conta.getPagamentos().stream().map(pagamento -> DadosDoPagamento.de(id, pagamento))
+						.toList())
+				.orElseThrow(ContaNaoEncontradaException::new);
+	}
+
+	/**
+	 * Pagamentos da conta a pagar, do mais antigo para o mais recente (HU24).
+	 *
+	 * @throws ContaNaoEncontradaException se a conta não existir ou for de outro escritório
+	 */
+	@Transactional(readOnly = true)
+	public List<DadosDoPagamento> pagamentosPagar(UUID id) {
+		return contasPagar.buscar(id)
+				.map(conta -> conta.getPagamentos().stream().map(pagamento -> DadosDoPagamento.de(id, pagamento))
+						.toList())
 				.orElseThrow(ContaNaoEncontradaException::new);
 	}
 

@@ -34,6 +34,8 @@ import br.com.juridora.financeiro.ContaRegistradaEvent;
 import br.com.juridora.financeiro.HonorarioAlteradoEvent;
 import br.com.juridora.financeiro.HonorarioExcluidoEvent;
 import br.com.juridora.financeiro.HonorarioRegistradoEvent;
+import br.com.juridora.financeiro.PagamentoEstornadoEvent;
+import br.com.juridora.financeiro.PagamentoRegistradoEvent;
 import br.com.juridora.financeiro.TipoConta;
 import br.com.juridora.identidade.UsuarioAlteradoEvent;
 import br.com.juridora.identidade.UsuarioCadastradoEvent;
@@ -396,6 +398,27 @@ class AuditoriaListener {
 	void aoExcluirConta(ContaExcluidaEvent evento) {
 		AcaoAuditoria acao = evento.tipo() == TipoConta.RECEBER ? AcaoAuditoria.CONTA_RECEBER_EXCLUIDA
 				: AcaoAuditoria.CONTA_PAGAR_EXCLUIDA;
+		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.contaId(), evento.ocorridoEm(),
+				informados(evento.dados().campos()), null);
+	}
+
+	// ---------------------------------------------------------- pagamentos (HU24)
+
+	/** Na entidade da conta, como as movimentações ficam no processo. */
+	@Async
+	@TransactionalEventListener
+	void aoRegistrarPagamento(PagamentoRegistradoEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoConta.RECEBER ? AcaoAuditoria.RECEBIMENTO_REGISTRADO
+				: AcaoAuditoria.PAGAMENTO_REGISTRADO;
+		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.contaId(), evento.ocorridoEm(), null,
+				informados(evento.dados().campos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoEstornarPagamento(PagamentoEstornadoEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoConta.RECEBER ? AcaoAuditoria.RECEBIMENTO_ESTORNADO
+				: AcaoAuditoria.PAGAMENTO_ESTORNADO;
 		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.contaId(), evento.ocorridoEm(),
 				informados(evento.dados().campos()), null);
 	}
