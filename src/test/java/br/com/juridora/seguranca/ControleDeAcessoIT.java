@@ -72,6 +72,10 @@ class ControleDeAcessoIT {
 
 	UUID honorarioAlvo;
 
+	UUID contaReceberAlvo;
+
+	UUID contaPagarAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -89,6 +93,9 @@ class ControleDeAcessoIT {
 		processoDoHonorario = api.processoCom(proprietario, clienteAlvo);
 		honorarioAlvo = UUID.fromString(
 				campo(api.registrarHonorario(proprietario, clienteAlvo, processoDoHonorario, "1500"), "$.id"));
+		contaReceberAlvo = UUID.fromString(
+				campo(api.registrarContaReceber(proprietario, clienteAlvo, null, "500", "2026-12-10"), "$.id"));
+		contaPagarAlvo = api.contaPagar(proprietario);
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -109,6 +116,8 @@ class ControleDeAcessoIT {
 		String cliente = "/api/clientes/" + clienteAlvo;
 		String processo = "/api/processos/" + processoAlvo;
 		String honorario = "/api/financeiro/honorarios/" + honorarioAlvo;
+		String contaReceber = CONTAS_RECEBER + "/" + contaReceberAlvo;
+		String contaPagar = CONTAS_PAGAR + "/" + contaPagarAlvo;
 		return List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
@@ -203,8 +212,34 @@ class ControleDeAcessoIT {
 						.formatted(clienteAlvo, processoDoHonorario))),
 				// Honorário novo a cada chamada, pelo mesmo motivo do cliente.
 				new Rota("excluir honorário", "FINANCEIRO_EXCLUIR",
-						t -> api.excluir(t, "/api/financeiro/honorarios/" + api.honorario(proprietario))));
+						t -> api.excluir(t, "/api/financeiro/honorarios/" + api.honorario(proprietario))),
+				new Rota("listar contas a receber", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, CONTAS_RECEBER)),
+				new Rota("buscar conta a receber", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, contaReceber)),
+				new Rota("registrar conta a receber", "FINANCEIRO_CRIAR",
+						t -> api.registrarContaReceber(t, clienteAlvo, null, "100", "2026-12-10")),
+				new Rota("editar conta a receber", "FINANCEIRO_EDITAR", t -> api.alterar(t, contaReceber, """
+						{"clienteId": "%s", "descricao": "Editada", "valor": 600, "vencimento": "2026-12-15"}"""
+						.formatted(clienteAlvo))),
+				// Conta nova a cada chamada: depois de cancelada, ela não volta.
+				new Rota("cancelar conta a receber", "FINANCEIRO_EDITAR",
+						t -> api.acionar(t, CONTAS_RECEBER + "/" + api.contaReceber(proprietario) + "/cancelar")),
+				new Rota("excluir conta a receber", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, CONTAS_RECEBER + "/" + api.contaReceber(proprietario))),
+				new Rota("listar contas a pagar", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, CONTAS_PAGAR)),
+				new Rota("buscar conta a pagar", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, contaPagar)),
+				new Rota("registrar conta a pagar", "FINANCEIRO_CRIAR",
+						t -> api.registrarContaPagar(t, "Fornecedor", "100", "2026-12-10")),
+				new Rota("editar conta a pagar", "FINANCEIRO_EDITAR", t -> api.alterar(t, contaPagar, """
+						{"fornecedor": "Outro", "descricao": "Editada", "valor": 350, "vencimento": "2026-12-15"}""")),
+				new Rota("cancelar conta a pagar", "FINANCEIRO_EDITAR",
+						t -> api.acionar(t, CONTAS_PAGAR + "/" + api.contaPagar(proprietario) + "/cancelar")),
+				new Rota("excluir conta a pagar", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, CONTAS_PAGAR + "/" + api.contaPagar(proprietario))));
 	}
+
+	private static final String CONTAS_RECEBER = "/api/financeiro/contas-receber";
+
+	private static final String CONTAS_PAGAR = "/api/financeiro/contas-pagar";
 
 	/** Atividade nova do proprietário levada pelas ações {@code antes}; depois, a ação com o token. */
 	private MvcTestResult acaoDeStatus(String token, String acao, String... antes) {
@@ -290,6 +325,8 @@ class ControleDeAcessoIT {
 		String movimentacaoAlheia = processo + "/movimentacoes/" + movimentacaoDoOutro;
 		String atividade = "/api/atividades/" + api.atividade(outro);
 		String honorario = "/api/financeiro/honorarios/" + api.honorario(outro);
+		String contaReceber = CONTAS_RECEBER + "/" + api.contaReceber(outro);
+		String contaPagar = CONTAS_PAGAR + "/" + api.contaPagar(outro);
 		UUID clienteProprio = api.cliente(proprietario);
 
 		List<MvcTestResult> respostas = List.of(
@@ -332,6 +369,17 @@ class ControleDeAcessoIT {
 						{"clienteId": "%s", "processoId": "%s", "tipo": "FIXO", "valor": 1, "descricao": "Invadido"}"""
 						.formatted(clienteProprio, api.processoCom(proprietario, clienteProprio))),
 				api.excluir(proprietario, honorario),
+				api.obter(proprietario, contaReceber),
+				api.alterar(proprietario, contaReceber, """
+						{"clienteId": "%s", "descricao": "Invadida", "valor": 1, "vencimento": "2026-12-10"}"""
+						.formatted(clienteProprio)),
+				api.acionar(proprietario, contaReceber + "/cancelar"),
+				api.excluir(proprietario, contaReceber),
+				api.obter(proprietario, contaPagar),
+				api.alterar(proprietario, contaPagar, """
+						{"fornecedor": "Invasor", "descricao": "Invadida", "valor": 1, "vencimento": "2026-12-10"}"""),
+				api.acionar(proprietario, contaPagar + "/cancelar"),
+				api.excluir(proprietario, contaPagar),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

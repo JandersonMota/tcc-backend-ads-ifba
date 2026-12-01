@@ -177,6 +177,18 @@ class GestaoClientesServicoTest {
 	}
 
 	@Test
+	void clienteComContaAReceberNaoEExcluido() {
+		when(financeiro.possuiContasAReceber(ana.getId())).thenReturn(true);
+
+		assertThatThrownBy(() -> executar(() -> {
+			gestao.excluir(ana.getId());
+			return null;
+		})).isInstanceOf(ClienteComContasException.class);
+		verify(clientes, never()).excluir(any());
+		verifyNoInteractions(eventos);
+	}
+
+	@Test
 	void clienteComHonorarioNaoEExcluido() {
 		when(financeiro.possuiHonorarios(ana.getId())).thenReturn(true);
 

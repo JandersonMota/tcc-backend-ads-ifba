@@ -39,6 +39,11 @@ class JpaHonorarioRepositorio implements HonorarioRepositorio {
 	}
 
 	@Override
+	public Optional<Honorario> buscarParaAlterar(UUID id) {
+		return spring.buscarComTravaDeEscrita(id);
+	}
+
+	@Override
 	public Page<Honorario> listar(FiltroHonorarios filtro, Pageable pagina) {
 		return spring.findAll(especificacao(filtro), pagina);
 	}

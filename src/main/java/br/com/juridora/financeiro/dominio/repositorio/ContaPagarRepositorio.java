@@ -1,0 +1,32 @@
+package br.com.juridora.financeiro.dominio.repositorio;
+
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
+
+import br.com.juridora.financeiro.dominio.modelo.ContaPagar;
+import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+/**
+ * Porta de persistência das contas a pagar (HU23). Tudo roda no escritório da execução (tenant do
+ * token, {@code @TenantId} e RLS): conta de outro escritório não é encontrada.
+ */
+public interface ContaPagarRepositorio {
+
+	/** Grava uma conta nova ou as alterações de uma existente. */
+	ContaPagar gravar(ContaPagar conta);
+
+	Optional<ContaPagar> buscar(UUID id);
+
+	/** Busca travando a conta ({@code FOR UPDATE}) até o fim da transação, para alterá-la. */
+	Optional<ContaPagar> buscarParaAlterar(UUID id);
+
+	/** @param hoje para separar as abertas das atrasadas */
+	Page<ContaPagar> listar(FiltroContas filtro, LocalDate hoje, Pageable pagina);
+
+	/** Apaga a conta imediatamente. */
+	void excluir(ContaPagar conta);
+
+}

@@ -297,6 +297,37 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// ------------------------------------------------------------------ contas (HU23)
+
+	/** {@code POST /api/financeiro/contas-receber} com o valor e o vencimento informados. */
+	public MvcTestResult registrarContaReceber(String token, UUID clienteId, UUID honorarioId, String valor,
+			String vencimento) {
+		return postar(token, "/api/financeiro/contas-receber", """
+				{"clienteId": %s, "honorarioId": %s, "descricao": "Parcela", "valor": %s, "vencimento": "%s"}"""
+				.formatted(json(clienteId), json(honorarioId), valor, vencimento));
+	}
+
+	/** Conta a receber avulsa de um cliente novo, que precisa dar certo; devolve o ID. */
+	public UUID contaReceber(String token) {
+		MvcTestResult resposta = registrarContaReceber(token, cliente(token), null, "500.00", "2026-12-10");
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	/** {@code POST /api/financeiro/contas-pagar} com o valor e o vencimento informados. */
+	public MvcTestResult registrarContaPagar(String token, String fornecedor, String valor, String vencimento) {
+		return postar(token, "/api/financeiro/contas-pagar", """
+				{"fornecedor": "%s", "descricao": "Despesa", "valor": %s, "vencimento": "%s"}"""
+				.formatted(fornecedor, valor, vencimento));
+	}
+
+	/** Conta a pagar que precisa dar certo; devolve o ID. */
+	public UUID contaPagar(String token) {
+		MvcTestResult resposta = registrarContaPagar(token, "Fornecedor", "300.00", "2026-12-10");
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	private static String json(UUID id) {
 		return id == null ? "null" : "\"" + id + "\"";
 	}

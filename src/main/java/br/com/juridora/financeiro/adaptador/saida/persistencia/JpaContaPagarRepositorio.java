@@ -1,0 +1,68 @@
+package br.com.juridora.financeiro.adaptador.saida.persistencia;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+import br.com.juridora.financeiro.dominio.modelo.ContaPagar;
+import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
+import br.com.juridora.financeiro.dominio.repositorio.ContaPagarRepositorio;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Repository;
+
+/** Implementação JPA da porta {@link ContaPagarRepositorio} (HU23). */
+@Repository
+class JpaContaPagarRepositorio implements ContaPagarRepositorio {
+
+	private final SpringContaPagarRepositorio spring;
+
+	JpaContaPagarRepositorio(SpringContaPagarRepositorio spring) {
+		this.spring = spring;
+	}
+
+	@Override
+	public ContaPagar gravar(ContaPagar conta) {
+		// saveAndFlush: as colunas de controle (quem registrou e quando) já voltam preenchidas.
+		return spring.saveAndFlush(conta);
+	}
+
+	@Override
+	public Optional<ContaPagar> buscar(UUID id) {
+		return spring.findById(id);
+	}
+
+	@Override
+	public Optional<ContaPagar> buscarParaAlterar(UUID id) {
+		return spring.buscarComTravaDeEscrita(id);
+	}
+
+	@Override
+	public Page<ContaPagar> listar(FiltroContas filtro, LocalDate hoje, Pageable pagina) {
+		return spring.findAll(especificacao(filtro, hoje), pagina);
+	}
+
+	@Override
+	public void excluir(ContaPagar conta) {
+		spring.delete(conta);
+		spring.flush();
+	}
+
+	private static Specification<ContaPagar> especificacao(FiltroContas filtro, LocalDate hoje) {
+		return (raiz, consulta, cb) -> {
+			List<Predicate> condicoes = CondicoesDeConta.comuns(raiz, cb, filtro, hoje);
+			if (filtro.busca() != null) {
+				String padrao = "%" + filtro.busca().toLowerCase(Locale.ROOT)
+						.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+				condicoes.add(cb.or(cb.like(cb.lower(raiz.get("fornecedor")), padrao, '\\'),
+						cb.like(cb.lower(raiz.get("descricao")), padrao, '\\')));
+			}
+			return cb.and(condicoes.toArray(Predicate[]::new));
+		};
+	}
+
+}

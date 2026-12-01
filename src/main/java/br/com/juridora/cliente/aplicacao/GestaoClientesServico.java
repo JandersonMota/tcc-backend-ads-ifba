@@ -146,10 +146,12 @@ public class GestaoClientesServico {
 	 * vincula a um processo trava o cliente para leitura ({@code FOR SHARE}, {@code ClienteApi}):
 	 * se chegou antes, a exclusão espera e enxerga o vínculo; se chegou depois, não o encontra mais.
 	 *
-	 * O mesmo vale para os honorários (HU22): quem grava um honorário trava o cliente para leitura.
+	 * O mesmo vale para os honorários (HU22) e as contas a receber (HU23): quem os grava com um
+	 * cliente novo trava o cliente para leitura.
 	 *
 	 * @throws ClienteVinculadoAProcessoException se algum processo do escritório tiver o cliente
 	 * @throws ClienteComHonorariosException se o cliente tiver honorário (HU22)
+	 * @throws ClienteComContasException se o cliente tiver conta a receber (HU23)
 	 */
 	@Transactional
 	public void excluir(UUID id) {
@@ -159,6 +161,9 @@ public class GestaoClientesServico {
 		}
 		if (financeiro.possuiHonorarios(id)) {
 			throw new ClienteComHonorariosException();
+		}
+		if (financeiro.possuiContasAReceber(id)) {
+			throw new ClienteComContasException();
 		}
 		clientes.excluir(cliente);
 		eventos.publishEvent(new ClienteExcluidoEvent(tenantContext.tenantAtual(), id, cliente.getTipo().name(),

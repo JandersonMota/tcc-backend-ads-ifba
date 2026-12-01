@@ -49,6 +49,15 @@ public record Dinheiro(BigDecimal valor) {
 		return new Dinheiro(valor.add(outro.valor));
 	}
 
+	/** Pode dar negativo. */
+	public Dinheiro subtrair(Dinheiro outro) {
+		return new Dinheiro(valor.subtract(outro.valor));
+	}
+
+	public boolean maiorQue(Dinheiro outro) {
+		return valor.compareTo(outro.valor) > 0;
+	}
+
 	/** O valor sem notação científica e com as duas casas (ex.: {@code 1500.00}). */
 	@Override
 	public String toString() {

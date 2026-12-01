@@ -27,9 +27,14 @@ import br.com.juridora.cliente.ClienteExcluidoEvent;
 import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.escritorio.EscritorioCadastradoEvent;
+import br.com.juridora.financeiro.ContaAlteradaEvent;
+import br.com.juridora.financeiro.ContaCanceladaEvent;
+import br.com.juridora.financeiro.ContaExcluidaEvent;
+import br.com.juridora.financeiro.ContaRegistradaEvent;
 import br.com.juridora.financeiro.HonorarioAlteradoEvent;
 import br.com.juridora.financeiro.HonorarioExcluidoEvent;
 import br.com.juridora.financeiro.HonorarioRegistradoEvent;
+import br.com.juridora.financeiro.TipoConta;
 import br.com.juridora.identidade.UsuarioAlteradoEvent;
 import br.com.juridora.identidade.UsuarioCadastradoEvent;
 import br.com.juridora.identidade.UsuarioDesativadoEvent;
@@ -355,6 +360,44 @@ class AuditoriaListener {
 	void aoExcluirHonorario(HonorarioExcluidoEvent evento) {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.HONORARIO_EXCLUIDO, evento.honorarioId(),
 				evento.ocorridoEm(), informados(evento.dados().campos()), null);
+	}
+
+	// -------------------------------------------------------------- contas (HU23)
+
+	@Async
+	@TransactionalEventListener
+	void aoRegistrarConta(ContaRegistradaEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoConta.RECEBER ? AcaoAuditoria.CONTA_RECEBER_REGISTRADA
+				: AcaoAuditoria.CONTA_PAGAR_REGISTRADA;
+		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.contaId(), evento.ocorridoEm(), null,
+				informados(evento.dados().campos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarConta(ContaAlteradaEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoConta.RECEBER ? AcaoAuditoria.CONTA_RECEBER_ALTERADA
+				: AcaoAuditoria.CONTA_PAGAR_ALTERADA;
+		registrarAlteracao(evento.tenantId(), evento.executadoPor(), acao, evento.contaId(), evento.ocorridoEm(),
+				evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoCancelarConta(ContaCanceladaEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoConta.RECEBER ? AcaoAuditoria.CONTA_RECEBER_CANCELADA
+				: AcaoAuditoria.CONTA_PAGAR_CANCELADA;
+		registrarAlteracao(evento.tenantId(), evento.executadoPor(), acao, evento.contaId(), evento.ocorridoEm(),
+				evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirConta(ContaExcluidaEvent evento) {
+		AcaoAuditoria acao = evento.tipo() == TipoConta.RECEBER ? AcaoAuditoria.CONTA_RECEBER_EXCLUIDA
+				: AcaoAuditoria.CONTA_PAGAR_EXCLUIDA;
+		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.contaId(), evento.ocorridoEm(),
+				informados(evento.dados().campos()), null);
 	}
 
 	// ----------------------------------------------------------------- apoio

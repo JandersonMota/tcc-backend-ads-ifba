@@ -11,6 +11,7 @@ import br.com.juridora.financeiro.aplicacao.consulta.DadosDoHonorario;
 import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.Honorario;
 import br.com.juridora.financeiro.dominio.modelo.HonorarioNaoEncontradoException;
+import br.com.juridora.financeiro.dominio.repositorio.ContaReceberRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.HonorarioRepositorio;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -19,11 +20,17 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Substitui os dados de um honorário (HU22), inclusive os vínculos. Só os vínculos novos são
  * conferidos: quem já estava continua, mesmo desativado. Sem mudança, não grava nem gera evento.
+ * <p>
+ * Com contas a receber (HU23), o honorário não muda de cliente e o valor total não fica abaixo da
+ * soma das contas não canceladas. O honorário é travado ({@code FOR UPDATE}), como no registro das
+ * contas, para a soma não mudar no meio.
  */
 @Service
 public class AlterarHonorarioCasoDeUso {
 
 	private final HonorarioRepositorio honorarios;
+
+	private final ContaReceberRepositorio contas;
 
 	private final ConferenciaDeVinculosDoHonorario vinculos;
 
@@ -33,9 +40,11 @@ public class AlterarHonorarioCasoDeUso {
 
 	private final Clock relogio;
 
-	AlterarHonorarioCasoDeUso(HonorarioRepositorio honorarios, ConferenciaDeVinculosDoHonorario vinculos,
-			TenantContext tenantContext, ApplicationEventPublisher eventos, Clock relogio) {
+	AlterarHonorarioCasoDeUso(HonorarioRepositorio honorarios, ContaReceberRepositorio contas,
+			ConferenciaDeVinculosDoHonorario vinculos, TenantContext tenantContext, ApplicationEventPublisher eventos,
+			Clock relogio) {
 		this.honorarios = honorarios;
+		this.contas = contas;
 		this.vinculos = vinculos;
 		this.tenantContext = tenantContext;
 		this.eventos = eventos;
@@ -48,11 +57,14 @@ public class AlterarHonorarioCasoDeUso {
 	 * @throws ClienteNaoVinculavelException se o cliente novo não existir no escritório ou estiver desativado
 	 * @throws ProcessoNaoVinculavelException se o processo novo não existir no escritório ou estiver desativado
 	 * @throws ClienteForaDoProcessoException se o cliente não estiver vinculado ao processo
+	 * @throws HonorarioComContasException se mudar o cliente de um honorário com contas (HU23)
+	 * @throws HonorarioAbaixoDasContasException se o valor ficar abaixo da soma das contas (HU23)
 	 */
 	@Transactional
 	public DadosDoHonorario alterar(UUID id, SalvarHonorarioComando comando) {
-		Honorario honorario = honorarios.buscar(id).orElseThrow(HonorarioNaoEncontradoException::new);
-		Dinheiro valor = Valores.dinheiro(comando.valor());
+		Honorario honorario = honorarios.buscarParaAlterar(id).orElseThrow(HonorarioNaoEncontradoException::new);
+		Dinheiro valor = Valores.dinheiro(comando.valor(), "do honorário");
+		conferirContas(honorario, comando.clienteId(), valor);
 		vinculos.conferir(honorario.getClienteId(), honorario.getProcessoId(), comando.clienteId(),
 				comando.processoId());
 		DadosHonorario anteriores = Retratos.dados(honorario);
@@ -63,6 +75,19 @@ public class AlterarHonorarioCasoDeUso {
 					Retratos.dados(honorario), tenantContext.usuarioAtual(), relogio.instant()));
 		}
 		return DadosDoHonorario.de(honorario);
+	}
+
+	private void conferirContas(Honorario honorario, UUID cliente, Dinheiro valor) {
+		if (!contas.existeDoHonorario(honorario.getId())) {
+			return;
+		}
+		if (cliente != null && !cliente.equals(honorario.getClienteId())) {
+			throw HonorarioComContasException.naTrocaDeCliente();
+		}
+		Dinheiro soma = contas.somarDoHonorario(honorario.getId(), null);
+		if (soma.maiorQue(valor)) {
+			throw new HonorarioAbaixoDasContasException(soma);
+		}
 	}
 
 }

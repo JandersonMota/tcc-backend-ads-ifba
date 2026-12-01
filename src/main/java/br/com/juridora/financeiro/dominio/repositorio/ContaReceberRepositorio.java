@@ -1,0 +1,42 @@
+package br.com.juridora.financeiro.dominio.repositorio;
+
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
+
+import br.com.juridora.financeiro.dominio.modelo.ContaReceber;
+import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
+import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+/**
+ * Porta de persistência das contas a receber (HU23). Tudo roda no escritório da execução (tenant
+ * do token, {@code @TenantId} e RLS): conta de outro escritório não é encontrada.
+ */
+public interface ContaReceberRepositorio {
+
+	/** Grava uma conta nova ou as alterações de uma existente. */
+	ContaReceber gravar(ContaReceber conta);
+
+	Optional<ContaReceber> buscar(UUID id);
+
+	/** Busca travando a conta ({@code FOR UPDATE}) até o fim da transação, para alterá-la. */
+	Optional<ContaReceber> buscarParaAlterar(UUID id);
+
+	/** @param hoje para separar as abertas das atrasadas */
+	Page<ContaReceber> listar(FiltroContas filtro, LocalDate hoje, Pageable pagina);
+
+	/** Apaga a conta imediatamente. */
+	void excluir(ContaReceber conta);
+
+	/**
+	 * Soma das contas não canceladas do honorário, sem a conta {@code exceto} (a que está sendo
+	 * editada; {@code null} para todas).
+	 */
+	Dinheiro somarDoHonorario(UUID honorarioId, UUID exceto);
+
+	/** {@code true} se o honorário tem alguma conta, inclusive cancelada. */
+	boolean existeDoHonorario(UUID honorarioId);
+
+}

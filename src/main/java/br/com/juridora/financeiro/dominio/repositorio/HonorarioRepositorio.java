@@ -19,6 +19,13 @@ public interface HonorarioRepositorio {
 
 	Optional<Honorario> buscar(UUID id);
 
+	/**
+	 * Busca travando o honorário ({@code FOR UPDATE}) até o fim da transação: a edição, a exclusão
+	 * e as contas a receber dele (HU23) passam uma de cada vez, e a soma das contas não estoura o
+	 * valor total.
+	 */
+	Optional<Honorario> buscarParaAlterar(UUID id);
+
 	Page<Honorario> listar(FiltroHonorarios filtro, Pageable pagina);
 
 	/** Apaga o honorário imediatamente. */
