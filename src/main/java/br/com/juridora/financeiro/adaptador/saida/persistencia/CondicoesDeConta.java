@@ -11,7 +11,10 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
-/** Condições comuns das listas de contas (HU23): status como o usuário vê e período de vencimento. */
+/**
+ * Condições comuns das listas de contas: status como o usuário vê e período de vencimento (HU23),
+ * categoria e centro de custo (HU31).
+ */
 final class CondicoesDeConta {
 
 	private CondicoesDeConta() {
@@ -30,6 +33,12 @@ final class CondicoesDeConta {
 		}
 		if (filtro.vencimentoAte() != null) {
 			condicoes.add(cb.lessThanOrEqualTo(raiz.get("vencimento"), filtro.vencimentoAte()));
+		}
+		if (filtro.categoriaId() != null) {
+			condicoes.add(cb.equal(raiz.get("categoriaId"), filtro.categoriaId()));
+		}
+		if (filtro.centroCustoId() != null) {
+			condicoes.add(cb.equal(raiz.get("centroCustoId"), filtro.centroCustoId()));
 		}
 		return condicoes;
 	}

@@ -12,6 +12,7 @@ import br.com.juridora.financeiro.LancamentoRegistradoEvent;
 import br.com.juridora.financeiro.TipoLancamento;
 import br.com.juridora.financeiro.aplicacao.comando.SalvarLancamentoComando;
 import br.com.juridora.financeiro.aplicacao.consulta.DadosDoLancamento;
+import br.com.juridora.financeiro.dominio.modelo.Classificacao;
 import br.com.juridora.financeiro.dominio.modelo.Conta;
 import br.com.juridora.financeiro.dominio.modelo.Despesa;
 import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
@@ -19,6 +20,7 @@ import br.com.juridora.financeiro.dominio.modelo.Lancamento;
 import br.com.juridora.financeiro.dominio.modelo.LancamentoDePagamentoException;
 import br.com.juridora.financeiro.dominio.modelo.LancamentoNaoEncontradoException;
 import br.com.juridora.financeiro.dominio.modelo.Receita;
+import br.com.juridora.financeiro.dominio.modelo.TipoCategoria;
 import br.com.juridora.financeiro.dominio.repositorio.LancamentoRepositorio;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -26,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Registra, edita e exclui receitas e despesas avulsas (HU25, RF26, RF27): descrição, valor e data
- * do caixa (nunca futura). As geradas por pagamento de conta (RN19) não são editadas nem excluídas
+ * do caixa (nunca futura), com categoria do tipo do lançamento e centro de custo opcionais (HU31). As geradas por pagamento de conta (RN19) não são editadas nem excluídas
  * aqui (422; saem pelo estorno). Edição sem mudança não grava nem gera evento.
  */
 @Service
@@ -34,15 +36,18 @@ public class LancamentosAvulsosCasoDeUso {
 
 	private final LancamentoRepositorio lancamentos;
 
+	private final ConferenciaDaClassificacao classificacao;
+
 	private final TenantContext tenantContext;
 
 	private final ApplicationEventPublisher eventos;
 
 	private final Clock relogio;
 
-	LancamentosAvulsosCasoDeUso(LancamentoRepositorio lancamentos, TenantContext tenantContext,
-			ApplicationEventPublisher eventos, Clock relogio) {
+	LancamentosAvulsosCasoDeUso(LancamentoRepositorio lancamentos, ConferenciaDaClassificacao classificacao,
+			TenantContext tenantContext, ApplicationEventPublisher eventos, Clock relogio) {
 		this.lancamentos = lancamentos;
+		this.classificacao = classificacao;
 		this.tenantContext = tenantContext;
 		this.eventos = eventos;
 		this.relogio = relogio;
@@ -53,8 +58,10 @@ public class LancamentosAvulsosCasoDeUso {
 	/** @throws br.com.juridora.compartilhado.excecao.ValidacaoException se algum dado for inválido */
 	@Transactional
 	public DadosDoLancamento registrarReceita(SalvarLancamentoComando comando) {
-		Receita receita = lancamentos.gravar(Receita.avulsa(comando.descricao(), valor(comando), comando.data(),
-				hoje()));
+		Receita receita = Receita.avulsa(comando.descricao(), valor(comando), comando.data(), hoje());
+		classificacao.conferir(Classificacao.NENHUMA, comando.classificacao(), TipoCategoria.RECEITA);
+		receita.classificar(comando.classificacao());
+		receita = lancamentos.gravar(receita);
 		publicarRegistro(receita, TipoLancamento.RECEITA);
 		return DadosDoLancamento.de(receita);
 	}
@@ -67,8 +74,11 @@ public class LancamentosAvulsosCasoDeUso {
 	@Transactional
 	public DadosDoLancamento alterarReceita(UUID id, SalvarLancamentoComando comando) {
 		Receita receita = lancamentos.buscarReceita(id).orElseThrow(LancamentoNaoEncontradoException::receita);
+		receita.exigirAvulso();
+		classificacao.conferir(receita.getClassificacao(), comando.classificacao(), TipoCategoria.RECEITA);
 		DadosLancamento anteriores = dados(receita);
-		if (receita.alterar(comando.descricao(), valor(comando), comando.data(), hoje())) {
+		boolean alterou = receita.alterar(comando.descricao(), valor(comando), comando.data(), hoje());
+		if (receita.classificar(comando.classificacao()) || alterou) {
 			receita = lancamentos.gravar(receita);
 			publicarAlteracao(receita, TipoLancamento.RECEITA, anteriores);
 		}
@@ -92,8 +102,10 @@ public class LancamentosAvulsosCasoDeUso {
 	/** @throws br.com.juridora.compartilhado.excecao.ValidacaoException se algum dado for inválido */
 	@Transactional
 	public DadosDoLancamento registrarDespesa(SalvarLancamentoComando comando) {
-		Despesa despesa = lancamentos.gravar(Despesa.avulsa(comando.descricao(), valor(comando), comando.data(),
-				hoje()));
+		Despesa despesa = Despesa.avulsa(comando.descricao(), valor(comando), comando.data(), hoje());
+		classificacao.conferir(Classificacao.NENHUMA, comando.classificacao(), TipoCategoria.DESPESA);
+		despesa.classificar(comando.classificacao());
+		despesa = lancamentos.gravar(despesa);
 		publicarRegistro(despesa, TipoLancamento.DESPESA);
 		return DadosDoLancamento.de(despesa);
 	}
@@ -106,8 +118,11 @@ public class LancamentosAvulsosCasoDeUso {
 	@Transactional
 	public DadosDoLancamento alterarDespesa(UUID id, SalvarLancamentoComando comando) {
 		Despesa despesa = lancamentos.buscarDespesa(id).orElseThrow(LancamentoNaoEncontradoException::despesa);
+		despesa.exigirAvulso();
+		classificacao.conferir(despesa.getClassificacao(), comando.classificacao(), TipoCategoria.DESPESA);
 		DadosLancamento anteriores = dados(despesa);
-		if (despesa.alterar(comando.descricao(), valor(comando), comando.data(), hoje())) {
+		boolean alterou = despesa.alterar(comando.descricao(), valor(comando), comando.data(), hoje());
+		if (despesa.classificar(comando.classificacao()) || alterou) {
 			despesa = lancamentos.gravar(despesa);
 			publicarAlteracao(despesa, TipoLancamento.DESPESA, anteriores);
 		}
@@ -138,7 +153,8 @@ public class LancamentosAvulsosCasoDeUso {
 
 	private static DadosLancamento dados(Lancamento lancamento) {
 		return new DadosLancamento(lancamento.getDescricao(), lancamento.getValor().toString(),
-				lancamento.getData().toString());
+				lancamento.getData().toString(), Retratos.texto(lancamento.getClassificacao().categoriaId()),
+				Retratos.texto(lancamento.getClassificacao().centroCustoId()));
 	}
 
 	private void publicarRegistro(Lancamento lancamento, TipoLancamento tipo) {

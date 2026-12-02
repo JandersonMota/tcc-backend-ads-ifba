@@ -16,7 +16,8 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Corpo de {@code POST /api/financeiro/contas-receber} e {@code PUT /api/financeiro/contas-receber/{id}}
- * (HU23). A edição substitui os dados inteiros: honorário ausente desvincula.
+ * (HU23). A edição substitui os dados inteiros: honorário, categoria ou centro de custo ausente
+ * desvincula.
  */
 record ContaReceberRequest(
 		@Schema(description = "Cliente ativo do escritório")
@@ -40,10 +41,17 @@ record ContaReceberRequest(
 
 		@Schema(example = "2026-12-10")
 		@NotNull(message = "O vencimento da conta é obrigatório.")
-		LocalDate vencimento) {
+		LocalDate vencimento,
+
+		@Schema(description = "Categoria de receita (HU31); opcional")
+		UUID categoriaId,
+
+		@Schema(description = "Centro de custo (HU31); opcional")
+		UUID centroCustoId) {
 
 	SalvarContaReceberComando paraComando() {
-		return new SalvarContaReceberComando(clienteId, honorarioId, descricao, valor, vencimento);
+		return new SalvarContaReceberComando(clienteId, honorarioId, descricao, valor, vencimento, categoriaId,
+				centroCustoId);
 	}
 
 }

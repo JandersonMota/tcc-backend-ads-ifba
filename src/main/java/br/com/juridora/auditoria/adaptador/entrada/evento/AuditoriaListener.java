@@ -34,6 +34,12 @@ import br.com.juridora.cliente.ClienteExcluidoEvent;
 import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.escritorio.EscritorioCadastradoEvent;
+import br.com.juridora.financeiro.CategoriaCriadaEvent;
+import br.com.juridora.financeiro.CategoriaExcluidaEvent;
+import br.com.juridora.financeiro.CategoriaRenomeadaEvent;
+import br.com.juridora.financeiro.CentroCustoCriadoEvent;
+import br.com.juridora.financeiro.CentroCustoExcluidoEvent;
+import br.com.juridora.financeiro.CentroCustoRenomeadoEvent;
 import br.com.juridora.financeiro.ContaAlteradaEvent;
 import br.com.juridora.financeiro.ContaCanceladaEvent;
 import br.com.juridora.financeiro.ContaExcluidaEvent;
@@ -601,6 +607,51 @@ class AuditoriaListener {
 				: AcaoAuditoria.DESPESA_EXCLUIDA;
 		registrar(evento.tenantId(), evento.executadoPor(), acao, evento.lancamentoId(), evento.ocorridoEm(),
 				informados(evento.dados().campos()), null);
+	}
+
+	// ---------------------------------------- categorias e centros de custo (HU31)
+
+	@Async
+	@TransactionalEventListener
+	void aoCriarCategoria(CategoriaCriadaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CATEGORIA_CRIADA, evento.categoriaId(),
+				evento.ocorridoEm(), null, dados("nome", evento.nome(), "tipo", evento.tipo()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoRenomearCategoria(CategoriaRenomeadaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CATEGORIA_RENOMEADA, evento.categoriaId(),
+				evento.ocorridoEm(), dados("nome", evento.nomeAnterior()), dados("nome", evento.nome()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirCategoria(CategoriaExcluidaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CATEGORIA_EXCLUIDA, evento.categoriaId(),
+				evento.ocorridoEm(), dados("nome", evento.nome(), "tipo", evento.tipo()), null);
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoCriarCentroCusto(CentroCustoCriadoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CENTRO_CUSTO_CRIADO, evento.centroCustoId(),
+				evento.ocorridoEm(), null, dados("nome", evento.nome()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoRenomearCentroCusto(CentroCustoRenomeadoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CENTRO_CUSTO_RENOMEADO,
+				evento.centroCustoId(), evento.ocorridoEm(), dados("nome", evento.nomeAnterior()),
+				dados("nome", evento.nome()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirCentroCusto(CentroCustoExcluidoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CENTRO_CUSTO_EXCLUIDO,
+				evento.centroCustoId(), evento.ocorridoEm(), dados("nome", evento.nome()), null);
 	}
 
 	// ----------------------------------------------------------------- apoio

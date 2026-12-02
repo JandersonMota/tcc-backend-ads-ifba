@@ -13,11 +13,13 @@ import java.util.UUID;
  * @param clienteId     só contas a receber do cliente
  * @param honorarioId   só contas a receber do honorário
  * @param busca         só contas a pagar com o texto no fornecedor ou na descrição, sem diferenciar maiúsculas
+ * @param categoriaId   só contas da categoria (HU31)
+ * @param centroCustoId só contas do centro de custo (HU31)
  */
 public record FiltroContas(Set<StatusConta> status, LocalDate vencimentoDe, LocalDate vencimentoAte,
-		UUID clienteId, UUID honorarioId, String busca) {
+		UUID clienteId, UUID honorarioId, String busca, UUID categoriaId, UUID centroCustoId) {
 
-	public static final FiltroContas TODAS = new FiltroContas(null, null, null, null, null, null);
+	public static final FiltroContas TODAS = new FiltroContas(null, null, null, null, null, null, null, null);
 
 	public FiltroContas {
 		status = status == null ? Set.of() : Set.copyOf(status);

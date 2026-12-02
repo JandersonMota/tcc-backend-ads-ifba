@@ -2,6 +2,7 @@ package br.com.juridora.financeiro.adaptador.entrada.web;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.comando.SalvarLancamentoComando;
 import br.com.juridora.financeiro.dominio.modelo.Conta;
@@ -32,10 +33,16 @@ record LancamentoRequest(
 
 		@Schema(description = "Dia em que entrou ou saiu do caixa; não pode ser futuro", example = "2026-12-01")
 		@NotNull(message = "A data do lançamento é obrigatória.")
-		LocalDate data) {
+		LocalDate data,
+
+		@Schema(description = "Categoria de receita nas receitas e de despesa nas despesas (HU31); opcional")
+		UUID categoriaId,
+
+		@Schema(description = "Centro de custo (HU31); opcional")
+		UUID centroCustoId) {
 
 	SalvarLancamentoComando paraComando() {
-		return new SalvarLancamentoComando(descricao, valor, data);
+		return new SalvarLancamentoComando(descricao, valor, data, categoriaId, centroCustoId);
 	}
 
 }

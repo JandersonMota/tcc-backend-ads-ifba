@@ -14,7 +14,10 @@ import br.com.juridora.financeiro.dominio.modelo.ContaNaoEditavelException;
 import br.com.juridora.financeiro.dominio.modelo.ContaNaoEncontradaException;
 import br.com.juridora.financeiro.dominio.modelo.ContaReceber;
 import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
+import br.com.juridora.financeiro.dominio.modelo.Pagamento;
+import br.com.juridora.financeiro.dominio.modelo.TipoCategoria;
 import br.com.juridora.financeiro.dominio.repositorio.ContaReceberRepositorio;
+import br.com.juridora.financeiro.dominio.repositorio.LancamentoRepositorio;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Substitui os dados de uma conta a receber aberta ou atrasada (HU23, RN21), inclusive os
  * vínculos. O cliente só é conferido se mudou; o honorário, sempre que informado (soma das contas).
+ * A categoria e o centro de custo (HU31) passam também às receitas já geradas pelos recebimentos.
  * Sem mudança, não grava nem gera evento.
  */
 @Service
@@ -31,6 +35,10 @@ public class AlterarContaReceberCasoDeUso {
 
 	private final ConferenciaDaContaReceber conferencia;
 
+	private final ConferenciaDaClassificacao classificacao;
+
+	private final LancamentoRepositorio lancamentos;
+
 	private final TenantContext tenantContext;
 
 	private final ApplicationEventPublisher eventos;
@@ -38,9 +46,12 @@ public class AlterarContaReceberCasoDeUso {
 	private final Clock relogio;
 
 	AlterarContaReceberCasoDeUso(ContaReceberRepositorio contas, ConferenciaDaContaReceber conferencia,
-			TenantContext tenantContext, ApplicationEventPublisher eventos, Clock relogio) {
+			ConferenciaDaClassificacao classificacao, LancamentoRepositorio lancamentos, TenantContext tenantContext,
+			ApplicationEventPublisher eventos, Clock relogio) {
 		this.contas = contas;
 		this.conferencia = conferencia;
+		this.classificacao = classificacao;
+		this.lancamentos = lancamentos;
 		this.tenantContext = tenantContext;
 		this.eventos = eventos;
 		this.relogio = relogio;
@@ -54,6 +65,8 @@ public class AlterarContaReceberCasoDeUso {
 	 * @throws HonorarioNaoVinculavelException se o honorário não existir no escritório
 	 * @throws HonorarioDeOutroClienteException se o honorário não for do cliente
 	 * @throws ContasExcedemHonorarioException se a soma das contas passar do valor do honorário
+	 * @throws CategoriaNaoVinculavelException se a categoria nova não existir ou não for de receita (HU31)
+	 * @throws CentroCustoNaoVinculavelException se o centro de custo novo não existir (HU31)
 	 */
 	@Transactional
 	public DadosDaContaReceber alterar(UUID id, SalvarContaReceberComando comando) {
@@ -61,10 +74,17 @@ public class AlterarContaReceberCasoDeUso {
 		conta.exigirEditavel();
 		Dinheiro valor = Valores.dinheiro(comando.valor(), "da conta");
 		conferencia.conferir(conta.getClienteId(), id, comando.clienteId(), comando.honorarioId(), valor);
+		classificacao.conferir(conta.getClassificacao(), comando.classificacao(), TipoCategoria.RECEITA);
 		DadosConta anteriores = Retratos.dados(conta);
-		if (conta.alterar(comando.clienteId(), comando.honorarioId(), comando.descricao(), valor,
-				comando.vencimento())) {
+		boolean alterou = conta.alterar(comando.clienteId(), comando.honorarioId(), comando.descricao(), valor,
+				comando.vencimento());
+		boolean classificou = conta.classificar(comando.classificacao());
+		if (alterou || classificou) {
 			conta = contas.gravar(conta);
+			if (classificou) {
+				lancamentos.classificarReceitasDosPagamentos(
+						conta.getPagamentos().stream().map(Pagamento::getId).toList(), conta.getClassificacao());
+			}
 			eventos.publishEvent(new ContaAlteradaEvent(tenantContext.tenantAtual(), id, TipoConta.RECEBER,
 					anteriores, Retratos.dados(conta), tenantContext.usuarioAtual(), relogio.instant()));
 		}

@@ -2,6 +2,7 @@ package br.com.juridora.financeiro.adaptador.entrada.web;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.comando.SalvarContaPagarComando;
 import br.com.juridora.financeiro.dominio.modelo.Conta;
@@ -38,10 +39,16 @@ record ContaPagarRequest(
 
 		@Schema(example = "2026-12-05")
 		@NotNull(message = "O vencimento da conta é obrigatório.")
-		LocalDate vencimento) {
+		LocalDate vencimento,
+
+		@Schema(description = "Categoria de despesa (HU31); opcional")
+		UUID categoriaId,
+
+		@Schema(description = "Centro de custo (HU31); opcional")
+		UUID centroCustoId) {
 
 	SalvarContaPagarComando paraComando() {
-		return new SalvarContaPagarComando(fornecedor, descricao, valor, vencimento);
+		return new SalvarContaPagarComando(fornecedor, descricao, valor, vencimento, categoriaId, centroCustoId);
 	}
 
 }

@@ -39,9 +39,11 @@ import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.Honorario;
 import br.com.juridora.financeiro.dominio.modelo.StatusConta;
 import br.com.juridora.financeiro.dominio.modelo.TipoHonorario;
+import br.com.juridora.financeiro.dominio.repositorio.ClassificacaoRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.ContaPagarRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.ContaReceberRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.HonorarioRepositorio;
+import br.com.juridora.financeiro.dominio.repositorio.LancamentoRepositorio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -68,6 +70,9 @@ class ContaCasosDeUsoTest {
 	private final Clock relogio = Clock.fixed(AGORA, ZoneOffset.UTC);
 	private final ConferenciaDaContaReceber conferencia = new ConferenciaDaContaReceber(clienteApi, honorarios,
 			contasReceber);
+	private final LancamentoRepositorio lancamentos = mock(LancamentoRepositorio.class);
+	private final ConferenciaDaClassificacao classificacao = new ConferenciaDaClassificacao(
+			mock(ClassificacaoRepositorio.class));
 
 	@BeforeEach
 	void preparar() {
@@ -256,19 +261,21 @@ class ContaCasosDeUsoTest {
 	}
 
 	private RegistrarContaReceberCasoDeUso registrarReceber() {
-		return new RegistrarContaReceberCasoDeUso(contasReceber, conferencia, tenantContext, eventos, relogio);
+		return new RegistrarContaReceberCasoDeUso(contasReceber, conferencia, classificacao, tenantContext, eventos,
+				relogio);
 	}
 
 	private AlterarContaReceberCasoDeUso alterarReceber() {
-		return new AlterarContaReceberCasoDeUso(contasReceber, conferencia, tenantContext, eventos, relogio);
+		return new AlterarContaReceberCasoDeUso(contasReceber, conferencia, classificacao, lancamentos, tenantContext,
+				eventos, relogio);
 	}
 
 	private RegistrarContaPagarCasoDeUso registrarPagar() {
-		return new RegistrarContaPagarCasoDeUso(contasPagar, tenantContext, eventos, relogio);
+		return new RegistrarContaPagarCasoDeUso(contasPagar, classificacao, tenantContext, eventos, relogio);
 	}
 
 	private AlterarContaPagarCasoDeUso alterarPagar() {
-		return new AlterarContaPagarCasoDeUso(contasPagar, tenantContext, eventos, relogio);
+		return new AlterarContaPagarCasoDeUso(contasPagar, classificacao, lancamentos, tenantContext, eventos, relogio);
 	}
 
 	private CancelarContaCasoDeUso cancelar() {

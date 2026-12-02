@@ -31,15 +31,28 @@ public abstract class Lancamento extends EntidadeTenant {
 	@Column(name = "pagamento_id", updatable = false)
 	private UUID pagamentoId;
 
+	/** Categoria do tipo do lançamento, opcional (HU31). */
+	@Column(name = "categoria_id")
+	private UUID categoriaId;
+
+	/** Centro de custo, opcional (HU31). */
+	@Column(name = "centro_custo_id")
+	private UUID centroCustoId;
+
 	protected Lancamento() {
 	}
 
-	/** O lançamento de um pagamento: a descrição da conta, o valor e a data do pagamento. */
+	/**
+	 * O lançamento de um pagamento: a descrição e a classificação da conta (HU31), o valor e a data do
+	 * pagamento.
+	 */
 	protected Lancamento(Conta conta, Pagamento pagamento) {
 		this.descricao = conta.getDescricao();
 		this.valor = pagamento.getValor().valor();
 		this.data = pagamento.getData();
 		this.pagamentoId = pagamento.getId();
+		this.categoriaId = conta.getClassificacao().categoriaId();
+		this.centroCustoId = conta.getClassificacao().centroCustoId();
 	}
 
 	/**
@@ -75,6 +88,26 @@ public abstract class Lancamento extends EntidadeTenant {
 
 	public boolean avulso() {
 		return pagamentoId == null;
+	}
+
+	/**
+	 * Troca a categoria e o centro de custo (HU31). Na avulsa, quem chama confere se existem e se a
+	 * categoria é do tipo do lançamento; a gerada por pagamento segue a da conta.
+	 *
+	 * @return {@code true} se algo mudou
+	 */
+	public boolean classificar(Classificacao classificacao) {
+		Classificacao nova = classificacao == null ? Classificacao.NENHUMA : classificacao;
+		if (nova.equals(getClassificacao())) {
+			return false;
+		}
+		this.categoriaId = nova.categoriaId();
+		this.centroCustoId = nova.centroCustoId();
+		return true;
+	}
+
+	public Classificacao getClassificacao() {
+		return new Classificacao(categoriaId, centroCustoId);
 	}
 
 	private void preencher(String descricao, Dinheiro valor, LocalDate data, LocalDate hoje) {

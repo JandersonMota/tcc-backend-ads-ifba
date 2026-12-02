@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.casodeuso.AlterarContaPagarCasoDeUso;
 import br.com.juridora.financeiro.aplicacao.casodeuso.CancelarContaCasoDeUso;
+import br.com.juridora.financeiro.aplicacao.casodeuso.ClassificarContaCasoDeUso;
 import br.com.juridora.financeiro.aplicacao.casodeuso.ExcluirContaCasoDeUso;
 import br.com.juridora.financeiro.aplicacao.casodeuso.RegistrarContaPagarCasoDeUso;
 import br.com.juridora.financeiro.aplicacao.consulta.ConsultarContasCasoDeUso;
@@ -54,14 +55,18 @@ class ContaPagarController {
 
 	private final CancelarContaCasoDeUso cancelar;
 
+	private final ClassificarContaCasoDeUso classificar;
+
 	private final ExcluirContaCasoDeUso excluir;
 
 	ContaPagarController(ConsultarContasCasoDeUso consultar, RegistrarContaPagarCasoDeUso registrar,
-			AlterarContaPagarCasoDeUso alterar, CancelarContaCasoDeUso cancelar, ExcluirContaCasoDeUso excluir) {
+			AlterarContaPagarCasoDeUso alterar, CancelarContaCasoDeUso cancelar,
+			ClassificarContaCasoDeUso classificar, ExcluirContaCasoDeUso excluir) {
 		this.consultar = consultar;
 		this.registrar = registrar;
 		this.alterar = alterar;
 		this.cancelar = cancelar;
+		this.classificar = classificar;
 		this.excluir = excluir;
 	}
 
@@ -70,14 +75,17 @@ class ContaPagarController {
 	@Operation(summary = "Lista as contas a pagar",
 			description = "Do vencimento mais próximo para o mais distante. status aceita um ou mais de ABERTA, "
 					+ "ATRASADA (aberta vencida), PAGA e CANCELADA; vencimentoDe e vencimentoAte limitam o período; "
-					+ "busca procura no fornecedor e na descrição. sort aceita vencimento, valor, descricao e "
-					+ "criadoEm.")
+					+ "busca procura no fornecedor e na descrição; categoriaId e centroCustoId filtram pela "
+					+ "classificação (HU31). sort aceita vencimento, valor, descricao e criadoEm.")
 	PagedModel<ContaPagarResponse> listar(@RequestParam(required = false) Set<StatusConta> status,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimentoDe,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimentoAte,
 			@RequestParam(required = false) String busca,
+			@RequestParam(required = false) UUID categoriaId,
+			@RequestParam(required = false) UUID centroCustoId,
 			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
-		FiltroContas filtro = new FiltroContas(status, vencimentoDe, vencimentoAte, null, null, busca);
+		FiltroContas filtro = new FiltroContas(status, vencimentoDe, vencimentoAte, null, null, busca, categoriaId,
+				centroCustoId);
 		return new PagedModel<>(consultar.listarPagar(filtro, OrdenacaoDeContas.permitida(pagina))
 				.map(ContaPagarResponse::de));
 	}
@@ -100,9 +108,20 @@ class ContaPagarController {
 
 	@PutMapping("/{id}")
 	@PreAuthorize("hasAuthority('FINANCEIRO_EDITAR')")
-	@Operation(summary = "Substitui os dados da conta a pagar", description = "Só aberta ou atrasada (RN21).")
+	@Operation(summary = "Substitui os dados da conta a pagar",
+			description = "Só aberta ou atrasada (RN21). Categoria ou centro de custo ausente desvincula; a "
+					+ "classificação nova passa também às despesas já geradas pelos pagamentos.")
 	ContaPagarResponse alterar(@PathVariable UUID id, @Valid @RequestBody ContaPagarRequest request) {
 		return ContaPagarResponse.de(alterar.alterar(id, request.paraComando()));
+	}
+
+	@PutMapping("/{id}/classificacao")
+	@PreAuthorize("hasAuthority('FINANCEIRO_EDITAR')")
+	@Operation(summary = "Classifica a conta a pagar",
+			description = "Substitui só a categoria (de despesa) e o centro de custo, em qualquer status, inclusive "
+					+ "paga ou cancelada (HU31); ausente tira. As despesas já geradas pelos pagamentos acompanham.")
+	ContaPagarResponse classificar(@PathVariable UUID id, @Valid @RequestBody ClassificacaoRequest request) {
+		return ContaPagarResponse.de(classificar.classificarPagar(id, request.paraClassificacao()));
 	}
 
 	@PostMapping("/{id}/cancelar")
