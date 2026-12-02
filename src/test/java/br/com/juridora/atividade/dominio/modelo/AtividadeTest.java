@@ -170,6 +170,33 @@ class AtividadeTest {
 		assertThatThrownBy(() -> atividade.delegar(null, null)).isInstanceOf(ValidacaoException.class);
 	}
 
+	// ---------------------------------------------------------- comentários (HU29)
+
+	@Test
+	void comentaEmQualquerStatusComTextoSemEspacos() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+		UUID id = UUID.randomUUID();
+		org.springframework.test.util.ReflectionTestUtils.setField(atividade, "id", id);
+		atividade.aplicar(AcaoDeStatus.CANCELAR);
+
+		ComentarioAtividade comentario = atividade.comentar("  Cliente enviou os documentos.  ");
+
+		assertThat(comentario.getAtividadeId()).isEqualTo(id);
+		assertThat(comentario.getTexto()).isEqualTo("Cliente enviou os documentos.");
+	}
+
+	@Test
+	void comentarioVazioOuLongoERecusado() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+		org.springframework.test.util.ReflectionTestUtils.setField(atividade, "id", UUID.randomUUID());
+
+		assertThatThrownBy(() -> atividade.comentar("  ")).isInstanceOf(ValidacaoException.class)
+				.hasMessage("O texto do comentário é obrigatório.");
+		assertThatThrownBy(() -> atividade.comentar(null)).isInstanceOf(ValidacaoException.class);
+		assertThatThrownBy(() -> atividade.comentar("x".repeat(ComentarioAtividade.TAMANHO_TEXTO + 1)))
+				.isInstanceOf(ValidacaoException.class);
+	}
+
 	// --------------------------------------------------------------- status (HU20, RN15)
 
 	@Test

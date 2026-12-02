@@ -25,4 +25,7 @@ public interface AtividadeApi {
 	 */
 	List<AtividadeResumo> pendentesDoResponsavel(UUID usuarioId, int limite);
 
+	/** A atividade existe no escritório (histórico, HU29)? De outro escritório: não. */
+	boolean existe(UUID atividadeId);
+
 }

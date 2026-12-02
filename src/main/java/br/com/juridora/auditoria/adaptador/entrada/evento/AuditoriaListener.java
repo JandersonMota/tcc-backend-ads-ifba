@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import br.com.juridora.atividade.AtividadeAlteradaEvent;
 import br.com.juridora.atividade.AtividadeAssumidaEvent;
+import br.com.juridora.atividade.AtividadeComentadaEvent;
 import br.com.juridora.atividade.AtividadeCriadaEvent;
 import br.com.juridora.atividade.AtividadeDelegadaEvent;
 import br.com.juridora.atividade.AtividadeExcluidaEvent;
@@ -427,6 +428,13 @@ class AuditoriaListener {
 		registrar(evento.tenantId(), evento.responsavelId(), AcaoAuditoria.ATIVIDADE_ASSUMIDA, evento.atividadeId(),
 				evento.ocorridoEm(), dados("responsavelId", null),
 				dados("responsavelId", evento.responsavelId(), "equipeId", evento.equipeId()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoComentarAtividade(AtividadeComentadaEvent evento) {
+		registrar(evento.tenantId(), evento.autorId(), AcaoAuditoria.ATIVIDADE_COMENTADA, evento.atividadeId(),
+				evento.ocorridoEm(), null, dados("comentarioId", evento.comentarioId(), "texto", evento.texto()));
 	}
 
 	// ------------------------------------------------------------- equipes (HU28)

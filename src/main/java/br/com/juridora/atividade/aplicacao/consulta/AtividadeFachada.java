@@ -42,6 +42,12 @@ class AtividadeFachada implements AtividadeApi {
 				.getContent();
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public boolean existe(UUID atividadeId) {
+		return atividadeId != null && atividades.buscar(atividadeId).isPresent();
+	}
+
 	private static AtividadeResumo resumo(Atividade atividade) {
 		return new AtividadeResumo(atividade.getId(), atividade.getTitulo(), atividade.getStatus().name(),
 				atividade.getPrioridade().name(), atividade.getPrazo());
