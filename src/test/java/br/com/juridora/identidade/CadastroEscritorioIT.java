@@ -103,7 +103,7 @@ class CadastroEscritorioIT {
 					.containsExactlyInAnyOrder("Proprietário", "Gerente", "Advogado", "Estagiário", "Usuário");
 			assertThat(grupos).allSatisfy(g -> assertThat(g.get("padrao")).isEqualTo(true));
 			assertThat(grupos).extracting(g -> g.get("nome") + "=" + g.get("permissoes"))
-					.containsExactlyInAnyOrder("Proprietário=22", "Gerente=19", "Advogado=12", "Estagiário=8",
+					.containsExactlyInAnyOrder("Proprietário=23", "Gerente=20", "Advogado=12", "Estagiário=8",
 							"Usuário=6");
 
 			List<UUID> tenantsDasPermissoes = noTenant(escritorioId, () -> jdbc.queryForList(

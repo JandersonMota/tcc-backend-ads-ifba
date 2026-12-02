@@ -115,6 +115,61 @@ class AtividadeTest {
 		}
 	}
 
+	// ------------------------------------------------------------- equipes (HU28)
+
+	@Test
+	void delegadaSoAEquipeFicaNaFilaEUmMembroAAssume() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+		UUID equipe = UUID.randomUUID();
+		UUID helena = UUID.randomUUID();
+
+		assertThat(atividade.delegar(null, equipe)).isTrue();
+		assertThat(atividade.naFilaDaEquipe()).isTrue();
+		assertThat(atividade.getResponsavelId()).isNull();
+		assertThat(atividade.delegar(null, equipe)).isFalse();
+
+		assertThat(atividade.assumir(helena)).isTrue();
+		assertThat(atividade.assumir(helena)).isFalse();
+		assertThat(atividade.getResponsavelId()).isEqualTo(helena);
+		assertThat(atividade.getEquipeId()).isEqualTo(equipe);
+		assertThat(atividade.naFilaDaEquipe()).isFalse();
+		assertThat(atividade.getStatus()).isEqualTo(StatusAtividade.A_FAZER);
+	}
+
+	@Test
+	void naoAssumeForaDeEquipeNemAJaAssumidaPorOutro() {
+		Atividade semEquipe = nova("Petição", Prioridade.MEDIA);
+		assertThatThrownBy(() -> semEquipe.assumir(UUID.randomUUID()))
+				.isInstanceOf(AtividadeNaoAssumivelException.class).hasMessageContaining("equipe");
+
+		Atividade assumida = nova("Petição", Prioridade.MEDIA);
+		UUID helena = UUID.randomUUID();
+		assumida.delegar(helena, UUID.randomUUID());
+		assertThatThrownBy(() -> assumida.assumir(UUID.randomUUID()))
+				.isInstanceOf(AtividadeNaoAssumivelException.class).hasMessageContaining("responsável");
+		assertThat(assumida.getResponsavelId()).isEqualTo(helena);
+	}
+
+	@Test
+	void finalizadaNaFilaNaoEAssumida() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+		atividade.delegar(null, UUID.randomUUID());
+		atividade.aplicar(AcaoDeStatus.CANCELAR);
+
+		assertThatThrownBy(() -> atividade.assumir(UUID.randomUUID()))
+				.isInstanceOf(AtividadeFinalizadaException.class).hasMessageContaining("assumida");
+	}
+
+	@Test
+	void delegarSoAoUsuarioTiraDaEquipe() {
+		Atividade atividade = nova("Petição", Prioridade.MEDIA);
+		atividade.delegar(CRIADOR, UUID.randomUUID());
+
+		assertThat(atividade.delegar(CRIADOR)).isTrue();
+		assertThat(atividade.getEquipeId()).isNull();
+		assertThatThrownBy(() -> atividade.delegar(null, null)).isInstanceOf(ValidacaoException.class);
+	}
+
 	// --------------------------------------------------------------- status (HU20, RN15)
 
 	@Test

@@ -88,7 +88,7 @@ class LoginIT {
 			Jwt jwt = jwtDecoder.decode(api.token(cadastro.email()));
 
 			assertThat(jwt.getClaimAsBoolean("proprietario")).isTrue();
-			assertThat(jwt.getClaimAsStringList("permissoes")).hasSize(22)
+			assertThat(jwt.getClaimAsStringList("permissoes")).hasSize(23)
 					.contains("PROCESSO_CRIAR", "USUARIO_GERENCIAR", "CLIENTE_VISUALIZAR");
 		}
 
@@ -223,7 +223,7 @@ class LoginIT {
 				assertThat(campo(resposta, "$.escritorioId")).isEqualTo(cadastro.escritorioId().toString());
 				assertThat(campo(resposta, "$.email")).isEqualTo(cadastro.email());
 				assertThat(campo(resposta, "$.proprietario")).isEqualTo("true");
-				assertThat(resposta).bodyJson().extractingPath("$.permissoes").asArray().hasSize(22);
+				assertThat(resposta).bodyJson().extractingPath("$.permissoes").asArray().hasSize(23);
 			}
 		}
 

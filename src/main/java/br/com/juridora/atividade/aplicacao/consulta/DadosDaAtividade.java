@@ -16,14 +16,14 @@ import br.com.juridora.atividade.dominio.modelo.StatusAtividade;
  */
 public record DadosDaAtividade(UUID id, String titulo, String descricao, String tipo, StatusAtividade status,
 		StatusAtividade statusAnterior,
-		Prioridade prioridade, LocalDate prazo, UUID clienteId, UUID processoId, UUID responsavelId,
+		Prioridade prioridade, LocalDate prazo, UUID clienteId, UUID processoId, UUID responsavelId, UUID equipeId,
 		UUID criadaPor, Instant criadaEm, Instant atualizadaEm) {
 
 	public static DadosDaAtividade de(Atividade atividade) {
 		return new DadosDaAtividade(atividade.getId(), atividade.getTitulo(), atividade.getDescricao(),
 				atividade.getTipo(), atividade.getStatus(), atividade.getStatusAnterior(), atividade.getPrioridade(),
 				atividade.getPrazo(),
-				atividade.getClienteId(), atividade.getProcessoId(), atividade.getResponsavelId(),
+				atividade.getClienteId(), atividade.getProcessoId(), atividade.getResponsavelId(), atividade.getEquipeId(),
 				atividade.getCreatedBy(), atividade.getCreatedAt(), atividade.getUpdatedAt());
 	}
 

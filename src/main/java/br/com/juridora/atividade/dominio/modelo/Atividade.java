@@ -27,6 +27,10 @@ import jakarta.persistence.Table;
  * usuário é a HU19 e mudar o status, a HU20 ({@link #aplicar}). Concluída e cancelada não são
  * editadas nem delegadas. Quem criou e quando ficam nas colunas de controle
  * ({@code created_by}, {@code created_at}).
+ * <p>
+ * Delegada a uma {@link Equipe} (HU28), a atividade fica na fila da equipe, sem responsável, até
+ * um membro {@linkplain #assumir assumi-la}; depois continua na equipe. Sempre há responsável ou
+ * equipe (ou os dois).
  */
 @Entity
 @Table(name = "atividade")
@@ -59,8 +63,13 @@ public class Atividade extends EntidadeTenant {
 	@Column(nullable = false, length = 10)
 	private Prioridade prioridade;
 
-	@Column(name = "responsavel_id", nullable = false)
+	/** Vazio só enquanto a atividade está na fila de uma equipe (HU28). */
+	@Column(name = "responsavel_id")
 	private UUID responsavelId;
+
+	/** Equipe a que a atividade foi delegada (HU28); do mesmo módulo, só pelo ID. */
+	@Column(name = "equipe_id")
+	private UUID equipeId;
 
 	@Column(name = "cliente_id")
 	private UUID clienteId;
@@ -105,20 +114,67 @@ public class Atividade extends EntidadeTenant {
 	}
 
 	/**
-	 * Passa a atividade para outro responsável (HU19, RF19). Quem chama confere antes que ele é
-	 * usuário ativo do escritório (RN16). O status não muda.
+	 * Passa a atividade para outro responsável (HU19, RF19), sem equipe. Quem chama confere antes
+	 * que ele é usuário ativo do escritório (RN16). O status não muda.
 	 *
-	 * @return {@code true} se o responsável mudou
+	 * @return {@code true} se algo mudou
 	 * @throws AtividadeFinalizadaException se a atividade estiver concluída ou cancelada
 	 */
 	public boolean delegar(UUID novoResponsavel) {
-		Objects.requireNonNull(novoResponsavel, "responsável é obrigatório");
-		if (novoResponsavel.equals(responsavelId)) {
+		return delegar(Objects.requireNonNull(novoResponsavel, "responsável é obrigatório"), null);
+	}
+
+	/**
+	 * Delega a atividade a um usuário, a uma equipe ou a um membro dela (HU19, HU28). Só a equipe:
+	 * a atividade vai para a fila dela, sem responsável. Só o usuário: sai da equipe. Os dois: o
+	 * usuário é o responsável dentro da equipe. Quem chama confere antes o usuário (RN16), a equipe
+	 * e, com os dois, que o usuário é membro. O status não muda.
+	 *
+	 * @return {@code true} se o responsável ou a equipe mudou
+	 * @throws ValidacaoException se nenhum dos dois for informado
+	 * @throws AtividadeFinalizadaException se a atividade estiver concluída ou cancelada
+	 */
+	public boolean delegar(UUID novoResponsavel, UUID novaEquipe) {
+		if (novoResponsavel == null && novaEquipe == null) {
+			throw new ValidacaoException("Informe o responsável (responsavelId), a equipe (equipeId) ou os dois.");
+		}
+		if (Objects.equals(novoResponsavel, responsavelId) && Objects.equals(novaEquipe, equipeId)) {
 			return false;
 		}
 		exigirNaoFinalizada("delegada");
 		responsavelId = novoResponsavel;
+		equipeId = novaEquipe;
 		return true;
+	}
+
+	/**
+	 * Um membro da equipe assume a atividade que está na fila dela (HU28) e passa a ser o
+	 * responsável; a atividade continua na equipe. Quem chama confere que o usuário é membro.
+	 * Assumir de novo a que já é dele não muda nada.
+	 *
+	 * @return {@code true} se o responsável mudou
+	 * @throws AtividadeNaoAssumivelException se a atividade não for de equipe ou já tiver responsável
+	 * @throws AtividadeFinalizadaException se a atividade estiver concluída ou cancelada
+	 */
+	public boolean assumir(UUID usuarioId) {
+		Objects.requireNonNull(usuarioId, "usuário é obrigatório");
+		if (equipeId == null) {
+			throw AtividadeNaoAssumivelException.semEquipe();
+		}
+		if (usuarioId.equals(responsavelId)) {
+			return false;
+		}
+		if (responsavelId != null) {
+			throw AtividadeNaoAssumivelException.jaAssumida();
+		}
+		exigirNaoFinalizada("assumida");
+		responsavelId = usuarioId;
+		return true;
+	}
+
+	/** Está na fila da equipe, à espera de um membro que a assuma? */
+	public boolean naFilaDaEquipe() {
+		return equipeId != null && responsavelId == null;
 	}
 
 	/**
@@ -226,6 +282,10 @@ public class Atividade extends EntidadeTenant {
 
 	public UUID getResponsavelId() {
 		return responsavelId;
+	}
+
+	public UUID getEquipeId() {
+		return equipeId;
 	}
 
 	public UUID getClienteId() {

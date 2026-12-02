@@ -68,6 +68,8 @@ class ControleDeAcessoIT {
 
 	UUID atividadeAlvo;
 
+	UUID equipeAlvo;
+
 	UUID processoDoHonorario;
 
 	UUID honorarioAlvo;
@@ -94,6 +96,7 @@ class ControleDeAcessoIT {
 		processoMovimentado = api.processo(proprietario);
 		movimentacaoAlvo = api.movimentacao(proprietario, processoMovimentado);
 		atividadeAlvo = api.atividade(proprietario);
+		equipeAlvo = api.equipe(proprietario, alvo);
 		processoDoHonorario = api.processoCom(proprietario, clienteAlvo);
 		honorarioAlvo = UUID.fromString(
 				campo(api.registrarHonorario(proprietario, clienteAlvo, processoDoHonorario, "1500"), "$.id"));
@@ -232,6 +235,21 @@ class ControleDeAcessoIT {
 				new Rota("excluir atividade", "ATIVIDADE_EXCLUIR",
 						t -> api.excluir(t, "/api/atividades/" + api.atividade(proprietario))),
 				new Rota("delegar atividade", "ATIVIDADE_DELEGAR", t -> api.delegar(t, atividadeAlvo, alvo)),
+				// Equipes (HU28).
+				new Rota("delegar atividade a equipe", "ATIVIDADE_DELEGAR",
+						t -> api.delegar(t, api.atividade(proprietario), null, equipeAlvo)),
+				new Rota("assumir atividade da equipe", "ATIVIDADE_VISUALIZAR", this::assumirDaFila),
+				new Rota("listar equipes", "ATIVIDADE_VISUALIZAR", t -> api.obter(t, "/api/equipes")),
+				new Rota("buscar equipe", "ATIVIDADE_VISUALIZAR", t -> api.obter(t, "/api/equipes/" + equipeAlvo)),
+				new Rota("criar equipe", "EQUIPE_GERENCIAR", t -> api.criarEquipe(t, "Equipe " + UUID.randomUUID())),
+				new Rota("editar equipe", "EQUIPE_GERENCIAR", t -> api.alterar(t, "/api/equipes/" + equipeAlvo, """
+						{"nome": "Equipe %s"}""".formatted(UUID.randomUUID()))),
+				new Rota("definir membros da equipe", "EQUIPE_GERENCIAR",
+						t -> api.alterar(t, "/api/equipes/" + equipeAlvo + "/membros", """
+								{"membroIds": ["%s"]}""".formatted(alvo))),
+				// Equipe nova a cada chamada, pelo mesmo motivo do cliente.
+				new Rota("excluir equipe", "EQUIPE_GERENCIAR",
+						t -> api.excluir(t, "/api/equipes/" + api.equipe(proprietario))),
 				// Atividade nova a cada chamada, já no status de onde a ação parte.
 				new Rota("iniciar atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "iniciar")),
 				new Rota("concluir atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "concluir", "iniciar")),
@@ -319,6 +337,17 @@ class ControleDeAcessoIT {
 	private static final String CONTAS_RECEBER = "/api/financeiro/contas-receber";
 
 	private static final String CONTAS_PAGAR = "/api/financeiro/contas-pagar";
+
+	/**
+	 * Atividade nova na fila de uma equipe nova, de que o usuário do token é membro; depois, assumi-la
+	 * com o token (HU28).
+	 */
+	private MvcTestResult assumirDaFila(String token) {
+		UUID atividade = api.atividade(proprietario);
+		UUID equipe = api.equipe(proprietario, api.usuarioDoToken(token));
+		assertThat(api.delegar(proprietario, atividade, null, equipe)).hasStatus(HttpStatus.OK);
+		return api.assumir(token, atividade);
+	}
 
 	/** Atividade nova do proprietário levada pelas ações {@code antes}; depois, a ação com o token. */
 	private MvcTestResult acaoDeStatus(String token, String acao, String... antes) {
@@ -420,6 +449,7 @@ class ControleDeAcessoIT {
 		UUID movimentacaoDoOutro = api.movimentacao(outro, processoDoOutro);
 		String movimentacaoAlheia = processo + "/movimentacoes/" + movimentacaoDoOutro;
 		String atividade = "/api/atividades/" + api.atividade(outro);
+		String equipe = "/api/equipes/" + api.equipe(outro, usuarioDoOutro);
 		String honorario = "/api/financeiro/honorarios/" + api.honorario(outro);
 		String contaReceber = CONTAS_RECEBER + "/" + api.contaReceber(outro);
 		String contaPagar = CONTAS_PAGAR + "/" + api.contaPagar(outro);
@@ -459,6 +489,11 @@ class ControleDeAcessoIT {
 				api.obter(proprietario, atividade),
 				api.alterar(proprietario, atividade, "{\"titulo\": \"Invadida\"}"),
 				api.postar(proprietario, atividade + "/delegar", "{\"responsavelId\": \"" + usuarioDoOutro + "\"}"),
+				api.acionar(proprietario, atividade + "/assumir"),
+				api.obter(proprietario, equipe),
+				api.alterar(proprietario, equipe, "{\"nome\": \"Invadida\"}"),
+				api.alterar(proprietario, equipe + "/membros", "{\"membroIds\": []}"),
+				api.excluir(proprietario, equipe),
 				api.acionar(proprietario, atividade + "/iniciar"),
 				api.acionar(proprietario, atividade + "/cancelar"),
 				api.excluir(proprietario, atividade),

@@ -9,11 +9,15 @@ import java.util.UUID;
 
 import br.com.juridora.atividade.dominio.modelo.Atividade;
 import br.com.juridora.atividade.dominio.modelo.ContagemDePendentes;
+import br.com.juridora.atividade.dominio.modelo.Equipe;
 import br.com.juridora.atividade.dominio.modelo.FiltroAtividades;
 import br.com.juridora.atividade.dominio.modelo.Prioridade;
 import br.com.juridora.atividade.dominio.repositorio.AtividadeRepositorio;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -45,6 +49,21 @@ class JpaAtividadeRepositorio implements AtividadeRepositorio {
 	@Override
 	public Optional<Atividade> buscar(UUID id) {
 		return spring.findById(id);
+	}
+
+	@Override
+	public Optional<Atividade> buscarParaAlterar(UUID id) {
+		return spring.buscarComTravaDeEscrita(id);
+	}
+
+	@Override
+	public boolean possuiNaFilaDaEquipe(UUID equipeId) {
+		return spring.existsByEquipeIdAndResponsavelIdIsNull(equipeId);
+	}
+
+	@Override
+	public int desvincularEquipe(UUID equipeId) {
+		return spring.desvincularEquipe(equipeId, relogio.instant());
 	}
 
 	@Override
@@ -93,6 +112,20 @@ class JpaAtividadeRepositorio implements AtividadeRepositorio {
 			}
 			if (filtro.responsavelId() != null) {
 				condicoes.add(cb.equal(raiz.get("responsavelId"), filtro.responsavelId()));
+			}
+			if (filtro.semResponsavel()) {
+				condicoes.add(cb.isNull(raiz.get("responsavelId")));
+			}
+			if (filtro.equipeId() != null) {
+				condicoes.add(cb.equal(raiz.get("equipeId"), filtro.equipeId()));
+			}
+			if (filtro.membroId() != null) {
+				// Equipes de que o usuário é membro (HU28), pela tabela de membros do mesmo módulo.
+				Subquery<UUID> equipes = consulta.subquery(UUID.class);
+				Root<Equipe> equipe = equipes.from(Equipe.class);
+				Join<Equipe, UUID> membro = equipe.join("membroIds");
+				equipes.select(equipe.get("id")).where(cb.equal(membro, filtro.membroId()));
+				condicoes.add(raiz.get("equipeId").in(equipes));
 			}
 			condicoes.add(raiz.get("status").in(filtro.status()));
 			if (!filtro.prioridades().isEmpty()) {

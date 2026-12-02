@@ -9,10 +9,15 @@ import java.util.Objects;
 import java.util.UUID;
 
 import br.com.juridora.atividade.AtividadeAlteradaEvent;
+import br.com.juridora.atividade.AtividadeAssumidaEvent;
 import br.com.juridora.atividade.AtividadeCriadaEvent;
 import br.com.juridora.atividade.AtividadeDelegadaEvent;
 import br.com.juridora.atividade.AtividadeExcluidaEvent;
 import br.com.juridora.atividade.AtividadeStatusAlteradoEvent;
+import br.com.juridora.atividade.EquipeAlteradaEvent;
+import br.com.juridora.atividade.EquipeCriadaEvent;
+import br.com.juridora.atividade.EquipeExcluidaEvent;
+import br.com.juridora.atividade.EquipeMembrosAlteradosEvent;
 import br.com.juridora.auditoria.aplicacao.RegistrarAuditoriaServico;
 import br.com.juridora.auditoria.dominio.AcaoAuditoria;
 import br.com.juridora.auditoria.dominio.NovoRegistroAuditoria;
@@ -405,9 +410,59 @@ class AuditoriaListener {
 	@Async
 	@TransactionalEventListener
 	void aoDelegarAtividade(AtividadeDelegadaEvent evento) {
+		Map<String, Object> antes = dados("responsavelId", evento.responsavelAnterior());
+		Map<String, Object> depois = dados("responsavelId", evento.responsavelId());
+		// A equipe (HU28) só entra no registro quando a delegação envolve uma.
+		if (evento.equipeAnterior() != null || evento.equipeId() != null) {
+			antes.putAll(dados("equipeId", evento.equipeAnterior()));
+			depois.putAll(dados("equipeId", evento.equipeId()));
+		}
 		registrar(evento.tenantId(), evento.delegadoPor(), AcaoAuditoria.ATIVIDADE_DELEGADA, evento.atividadeId(),
-				evento.ocorridoEm(), dados("responsavelId", evento.responsavelAnterior()),
-				dados("responsavelId", evento.responsavelId()));
+				evento.ocorridoEm(), antes, depois);
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAssumirAtividade(AtividadeAssumidaEvent evento) {
+		registrar(evento.tenantId(), evento.responsavelId(), AcaoAuditoria.ATIVIDADE_ASSUMIDA, evento.atividadeId(),
+				evento.ocorridoEm(), dados("responsavelId", null),
+				dados("responsavelId", evento.responsavelId(), "equipeId", evento.equipeId()));
+	}
+
+	// ------------------------------------------------------------- equipes (HU28)
+
+	@Async
+	@TransactionalEventListener
+	void aoCriarEquipe(EquipeCriadaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.EQUIPE_CRIADA, evento.equipeId(),
+				evento.ocorridoEm(), null, informados(dados("nome", evento.nome(), "descricao", evento.descricao(),
+						"membroIds", ordenados(evento.membroIds()))));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarEquipe(EquipeAlteradaEvent evento) {
+		registrarAlteracao(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.EQUIPE_ALTERADA, evento.equipeId(),
+				evento.ocorridoEm(), dados("nome", evento.nomeAnterior(), "descricao", evento.descricaoAnterior()),
+				dados("nome", evento.nome(), "descricao", evento.descricao()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarMembrosDaEquipe(EquipeMembrosAlteradosEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.EQUIPE_MEMBROS_ALTERADOS, evento.equipeId(),
+				evento.ocorridoEm(), dados("membroIds", ordenados(evento.anteriores())),
+				dados("membroIds", ordenados(evento.atuais())));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirEquipe(EquipeExcluidaEvent evento) {
+		Map<String, Object> antes = informados(dados("nome", evento.nome(), "descricao", evento.descricao(),
+				"membroIds", ordenados(evento.membroIds())));
+		antes.put("atividadesDesvinculadas", evento.atividadesDesvinculadas());
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.EQUIPE_EXCLUIDA, evento.equipeId(),
+				evento.ocorridoEm(), antes, null);
 	}
 
 	@Async

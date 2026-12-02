@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import br.com.juridora.atividade.aplicacao.casodeuso.AlterarAtividadeCasoDeUso;
+import br.com.juridora.atividade.aplicacao.casodeuso.AssumirAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.casodeuso.CriarAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.casodeuso.DelegarAtividadeCasoDeUso;
 import br.com.juridora.atividade.aplicacao.casodeuso.ExcluirAtividadeCasoDeUso;
@@ -44,9 +45,10 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Atividades do escritório (HU18, RF18). Ler exige {@code ATIVIDADE_VISUALIZAR}; criar,
  * {@code ATIVIDADE_CRIAR}; editar, {@code ATIVIDADE_EDITAR}; excluir, {@code ATIVIDADE_EXCLUIR}; delegar,
- * {@code ATIVIDADE_DELEGAR} (HU19); mudar o status, o responsável ou quem tem {@code ATIVIDADE_EDITAR}
- * (HU20)
- * (Matriz de Permissões). O escritório vem do token; atividade de outro escritório responde 404.
+ * {@code ATIVIDADE_DELEGAR} (HU19), inclusive a uma equipe (HU28); assumir a atividade da fila da equipe,
+ * {@code ATIVIDADE_VISUALIZAR} e ser membro (HU28); mudar o status, o responsável ou quem tem
+ * {@code ATIVIDADE_EDITAR} (HU20) (Matriz de Permissões). O escritório vem do token; atividade de
+ * outro escritório responde 404.
  */
 @RestController
 @RequestMapping("/api/atividades")
@@ -69,17 +71,21 @@ class AtividadeController {
 
 	private final MudarStatusDaAtividadeCasoDeUso mudarStatus;
 
+	private final AssumirAtividadeCasoDeUso assumir;
+
 	private final TenantContext tenantContext;
 
 	AtividadeController(ConsultarAtividadesCasoDeUso consultar, CriarAtividadeCasoDeUso criar,
 			AlterarAtividadeCasoDeUso alterar, ExcluirAtividadeCasoDeUso excluir, DelegarAtividadeCasoDeUso delegar,
-			MudarStatusDaAtividadeCasoDeUso mudarStatus, TenantContext tenantContext) {
+			MudarStatusDaAtividadeCasoDeUso mudarStatus, AssumirAtividadeCasoDeUso assumir,
+			TenantContext tenantContext) {
 		this.consultar = consultar;
 		this.criar = criar;
 		this.alterar = alterar;
 		this.excluir = excluir;
 		this.delegar = delegar;
 		this.mudarStatus = mudarStatus;
+		this.assumir = assumir;
 		this.tenantContext = tenantContext;
 	}
 
@@ -89,16 +95,24 @@ class AtividadeController {
 			description = "Por padrão, só as pendentes (sem CONCLUIDA e CANCELADA), do prazo mais próximo para o mais "
 					+ "distante (sem prazo no fim) e, no mesmo prazo, da prioridade ALTA para a BAIXA. "
 					+ "responsavel=eu traz as atividades do usuário do token (\"minhas atividades\"); "
-					+ "responsavel=<id> as de outro usuário. status e prioridade aceitam vários valores. "
-					+ "clienteId e processoId filtram pelo vínculo. sort aceita titulo, prazo e criadaEm.")
+					+ "responsavel=<id> as de outro usuário; responsavel=nenhum as que estão na fila de uma equipe. "
+					+ "equipe=<id> traz as atividades da equipe; equipe=minhas as das equipes de que o usuário "
+					+ "é membro (com responsavel=nenhum, a fila das minhas equipes). status e prioridade aceitam "
+					+ "vários valores. clienteId e processoId filtram pelo vínculo. sort aceita titulo, prazo e "
+					+ "criadaEm.")
 	PagedModel<AtividadeResponse> listar(@RequestParam(required = false) UUID clienteId,
 			@RequestParam(required = false) UUID processoId,
 			@RequestParam(required = false) String responsavel,
+			@RequestParam(required = false) String equipe,
 			@RequestParam(required = false) Set<StatusAtividade> status,
 			@RequestParam(required = false) Set<Prioridade> prioridade,
 			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
-		FiltroAtividades filtro = new FiltroAtividades(clienteId, processoId, responsavel(responsavel), status,
-				prioridade);
+		boolean semResponsavel = ehValor(responsavel, NENHUM);
+		boolean minhasEquipes = ehValor(equipe, MINHAS);
+		FiltroAtividades filtro = new FiltroAtividades(clienteId, processoId,
+				semResponsavel ? null : responsavel(responsavel), status, prioridade,
+				minhasEquipes ? null : id(equipe, "equipe", "\"minhas\" ou o ID de uma equipe"),
+				minhasEquipes ? tenantContext.usuarioAtual() : null, semResponsavel);
 		return new PagedModel<>(consultar.listar(filtro, comOrdenacaoPermitida(pagina)).map(AtividadeResponse::de));
 	}
 
@@ -135,11 +149,22 @@ class AtividadeController {
 
 	@PostMapping("/{id}/delegar")
 	@PreAuthorize("hasAuthority('ATIVIDADE_DELEGAR')")
-	@Operation(summary = "Delega a atividade a outro usuário",
-			description = "O novo responsável é qualquer usuário ativo do escritório. Atividade concluída ou "
-					+ "cancelada não é delegada (422). Delegar a quem já é o responsável não muda nada.")
+	@Operation(summary = "Delega a atividade a outro usuário, a uma equipe ou a um membro dela",
+			description = "responsavelId: qualquer usuário ativo do escritório; a atividade sai da equipe. "
+					+ "equipeId: a atividade vai para a fila da equipe, sem responsável, até um membro assumi-la "
+					+ "(a equipe precisa de um membro ativo). Os dois: o responsável precisa ser membro da equipe. "
+					+ "Atividade concluída ou cancelada não é delegada (422). Delegar ao que já está não muda nada.")
 	AtividadeResponse delegar(@PathVariable UUID id, @Valid @RequestBody DelegarAtividadeRequest request) {
-		return AtividadeResponse.de(delegar.delegar(id, request.responsavelId()));
+		return AtividadeResponse.de(delegar.delegar(id, request.responsavelId(), request.equipeId()));
+	}
+
+	@PostMapping("/{id}/assumir")
+	@PreAuthorize("hasAuthority('ATIVIDADE_VISUALIZAR')")
+	@Operation(summary = "Assume a atividade da fila da equipe",
+			description = "Quem assume vira o responsável, e a atividade continua na equipe. Só membros da equipe "
+					+ "(403 para os demais). Atividade fora de equipe ou que já tem responsável → 422.")
+	AtividadeResponse assumir(@PathVariable UUID id) {
+		return AtividadeResponse.de(assumir.assumir(id));
 	}
 
 	// ------------------------------------------------------- status (HU20, RN15)
@@ -215,19 +240,32 @@ class AtividadeController {
 		return PageRequest.of(pagina.getPageNumber(), pagina.getPageSize(), ordenacao.and(Sort.by("id")));
 	}
 
+	private static final String NENHUM = "nenhum";
+
+	private static final String MINHAS = "minhas";
+
 	/** {@code eu} → o usuário do token; senão, o ID informado; ausente → sem filtro. */
 	private UUID responsavel(String valor) {
+		if (ehValor(valor, "eu")) {
+			return tenantContext.usuarioAtual();
+		}
+		return id(valor, "responsavel", "\"eu\", \"nenhum\" ou o ID de um usuário");
+	}
+
+	private static boolean ehValor(String valor, String esperado) {
+		return valor != null && valor.strip().equalsIgnoreCase(esperado);
+	}
+
+	/** O ID informado no filtro; ausente → sem filtro. */
+	private static UUID id(String valor, String filtro, String aceitos) {
 		if (valor == null || valor.isBlank()) {
 			return null;
-		}
-		if (valor.strip().equalsIgnoreCase("eu")) {
-			return tenantContext.usuarioAtual();
 		}
 		try {
 			return UUID.fromString(valor.strip());
 		}
 		catch (IllegalArgumentException invalido) {
-			throw new ValidacaoException("O filtro responsavel aceita \"eu\" ou o ID de um usuário.");
+			throw new ValidacaoException("O filtro " + filtro + " aceita " + aceitos + ".");
 		}
 	}
 
