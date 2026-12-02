@@ -327,6 +327,20 @@ public final class ApoioApi {
 		return acionar(token, "/api/atividades/" + atividadeId + "/assumir");
 	}
 
+	// ------------------------------------------------- permissões individuais (HU30)
+
+	/** {@code PUT /api/usuarios/{id}/permissoes} com os códigos concedidos e revogados. */
+	public MvcTestResult definirPermissoesIndividuais(String token, UUID usuarioId, List<String> concedidas,
+			List<String> revogadas) {
+		return alterar(token, "/api/usuarios/" + usuarioId + "/permissoes", """
+				{"concedidas": %s, "revogadas": %s}""".formatted(codigos(concedidas), codigos(revogadas)));
+	}
+
+	private static String codigos(List<String> codigos) {
+		return codigos.stream().map(codigo -> "\"" + codigo + "\"")
+				.collect(java.util.stream.Collectors.joining(", ", "[", "]"));
+	}
+
 	// ------------------------------------------------------------- comentários (HU29)
 
 	/** {@code POST /api/atividades/{id}/comentarios}. */

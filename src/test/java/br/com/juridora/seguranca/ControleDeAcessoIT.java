@@ -148,6 +148,10 @@ class ControleDeAcessoIT {
 				new Rota("definir permissões", PROPRIETARIO,
 						t -> api.alterar(t, grupo + "/permissoes", "{\"permissoes\": []}")),
 				new Rota("excluir grupo", PROPRIETARIO, t -> api.excluir(t, grupo)),
+				// Permissões individuais (HU30).
+				new Rota("consultar permissões do usuário", PROPRIETARIO, t -> api.obter(t, usuario + "/permissoes")),
+				new Rota("definir permissões individuais", PROPRIETARIO,
+						t -> api.definirPermissoesIndividuais(t, alvo, List.of("CLIENTE_CRIAR"), List.of())),
 				new Rota("consultar auditoria", "AUDITORIA_VISUALIZAR", t -> api.auditoria(t, "")),
 				new Rota("listar clientes", "CLIENTE_VISUALIZAR", t -> api.obter(t, "/api/clientes")),
 				new Rota("buscar cliente", "CLIENTE_VISUALIZAR", t -> api.obter(t, cliente)),
@@ -540,6 +544,8 @@ class ControleDeAcessoIT {
 				api.alterar(proprietario, usuario, """
 						{"nome": "Invadido", "email": "%s"}""".formatted(emailUnico())),
 				api.trocarGrupo(proprietario, usuarioDoOutro, advogado),
+				api.obter(proprietario, usuario + "/permissoes"),
+				api.definirPermissoesIndividuais(proprietario, usuarioDoOutro, List.of(), List.of()),
 				api.acionar(proprietario, usuario + "/desativar"),
 				api.acionar(proprietario, usuario + "/reativar"),
 				api.obter(proprietario, grupo),

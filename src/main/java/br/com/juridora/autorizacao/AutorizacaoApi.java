@@ -1,5 +1,6 @@
 package br.com.juridora.autorizacao;
 
+import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
 
@@ -40,5 +41,26 @@ public interface AutorizacaoApi {
 	 * escritório devolve {@code false}.
 	 */
 	boolean ehGrupoProprietario(UUID grupoId);
+
+	/**
+	 * Permissões efetivas ({@code RECURSO_ACAO}) do usuário no escritório da execução (RN06,
+	 * HU30): as do grupo, mais as concedidas, menos as revogadas individualmente. No grupo
+	 * Proprietário, o catálogo inteiro (RN04). Viram a claim {@code permissoes} do token.
+	 */
+	Set<String> permissoesEfetivas(UUID grupoId, UUID usuarioId);
+
+	/** As permissões do grupo do usuário, as exceções individuais e as efetivas (HU30). */
+	PermissoesDoUsuario permissoesDoUsuario(UUID grupoId, UUID usuarioId);
+
+	/**
+	 * Substitui as permissões individuais do usuário (HU30, RF07): concedidas e revogadas, cada
+	 * uma o conjunto inteiro. Quem chama confere que o usuário existe no escritório, não é o
+	 * proprietário e está travado até o fim da transação. Publica
+	 * {@link PermissoesIndividuaisAlteradasEvent} se algo mudar.
+	 *
+	 * @throws br.com.juridora.compartilhado.excecao.ValidacaoException se uma lista faltar, uma permissão não existir ou aparecer nas duas
+	 */
+	PermissoesDoUsuario definirPermissoesIndividuais(UUID grupoId, UUID usuarioId, Collection<String> concedidas,
+			Collection<String> revogadas);
 
 }

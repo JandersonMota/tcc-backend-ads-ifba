@@ -85,7 +85,7 @@ public class LoginServico {
 
 	private TokenAcesso emitirToken(CredencialLogin credencial) {
 		Usuario usuario = usuarios.buscar(credencial.usuarioId()).orElseThrow(CredenciaisInvalidasException::new);
-		Set<String> permissoes = autorizacaoApi.permissoesDoGrupo(usuario.getGrupoId());
+		Set<String> permissoes = autorizacaoApi.permissoesEfetivas(usuario.getGrupoId(), usuario.getId());
 		return emissorToken.emitir(usuario.getId(), usuario.getTenantId(), usuario.isProprietario(), permissoes);
 	}
 

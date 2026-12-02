@@ -28,6 +28,9 @@ public interface UsuarioRepositorio {
 	/** Usuário do escritório da execução; vazio se não existir ou for de outro escritório. */
 	Optional<Usuario> buscar(UUID id);
 
+	/** Como {@link #buscar}, travando o usuário ({@code FOR UPDATE}) até o fim da transação (HU30). */
+	Optional<Usuario> buscarParaAlterar(UUID id);
+
 	/** Usuários do escritório da execução com os IDs informados; os demais são ignorados (HU15). */
 	List<Usuario> buscarTodos(Collection<UUID> ids);
 
