@@ -172,6 +172,16 @@ public class Atividade extends EntidadeTenant {
 		return true;
 	}
 
+	/**
+	 * Novo comentário nesta atividade (HU29, RF22), em qualquer status: concluída e cancelada
+	 * também recebem comentários. O autor é quem grava ({@code created_by}).
+	 *
+	 * @throws ValidacaoException se o texto for vazio ou longo demais
+	 */
+	public ComentarioAtividade comentar(String texto) {
+		return new ComentarioAtividade(Objects.requireNonNull(getId(), "atividade ainda não gravada"), texto);
+	}
+
 	/** Está na fila da equipe, à espera de um membro que a assuma? */
 	public boolean naFilaDaEquipe() {
 		return equipeId != null && responsavelId == null;

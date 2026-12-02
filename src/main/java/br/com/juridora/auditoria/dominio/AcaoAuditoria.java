@@ -52,6 +52,7 @@ public enum AcaoAuditoria {
 	ATIVIDADE_DELEGADA(EntidadeAuditada.ATIVIDADE),
 	ATIVIDADE_STATUS_ALTERADO(EntidadeAuditada.ATIVIDADE),
 	ATIVIDADE_ASSUMIDA(EntidadeAuditada.ATIVIDADE),
+	ATIVIDADE_COMENTADA(EntidadeAuditada.ATIVIDADE),
 
 	EQUIPE_CRIADA(EntidadeAuditada.EQUIPE),
 	EQUIPE_ALTERADA(EntidadeAuditada.EQUIPE),

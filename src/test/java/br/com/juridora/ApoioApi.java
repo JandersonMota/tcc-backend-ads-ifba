@@ -327,6 +327,21 @@ public final class ApoioApi {
 		return acionar(token, "/api/atividades/" + atividadeId + "/assumir");
 	}
 
+	// ------------------------------------------------------------- comentários (HU29)
+
+	/** {@code POST /api/atividades/{id}/comentarios}. */
+	public MvcTestResult comentar(String token, UUID atividadeId, String texto) {
+		return postar(token, "/api/atividades/" + atividadeId + "/comentarios", """
+				{"texto": "%s"}""".formatted(texto));
+	}
+
+	/** Comentário que precisa dar certo; devolve o ID. */
+	public UUID comentario(String token, UUID atividadeId) {
+		MvcTestResult resposta = comentar(token, atividadeId, "Comentário");
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	/** ID do usuário do token, pelo perfil. */
 	public UUID usuarioDoToken(String token) {
 		return UUID.fromString(campo(perfil(token), "$.id"));
