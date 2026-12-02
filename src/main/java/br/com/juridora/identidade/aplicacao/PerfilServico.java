@@ -35,7 +35,8 @@ public class PerfilServico {
 				.filter(Usuario::isAtivo)
 				.orElseThrow(UsuarioDoTokenInvalidoException::new);
 		return new Perfil(usuario.getId(), usuario.getNome(), usuario.getEmail().valor(), usuario.getTenantId(),
-				usuario.isProprietario(), autorizacaoApi.permissoesDoGrupo(usuario.getGrupoId()).stream().sorted().toList());
+				usuario.isProprietario(),
+				autorizacaoApi.permissoesEfetivas(usuario.getGrupoId(), usuario.getId()).stream().sorted().toList());
 	}
 
 }

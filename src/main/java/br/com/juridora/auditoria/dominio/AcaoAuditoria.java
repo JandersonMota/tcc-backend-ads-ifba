@@ -11,6 +11,7 @@ public enum AcaoAuditoria {
 	USUARIO_CADASTRADO(EntidadeAuditada.USUARIO),
 	USUARIO_ALTERADO(EntidadeAuditada.USUARIO),
 	USUARIO_GRUPO_ALTERADO(EntidadeAuditada.USUARIO),
+	USUARIO_PERMISSOES_ALTERADAS(EntidadeAuditada.USUARIO),
 	USUARIO_DESATIVADO(EntidadeAuditada.USUARIO),
 	USUARIO_REATIVADO(EntidadeAuditada.USUARIO),
 

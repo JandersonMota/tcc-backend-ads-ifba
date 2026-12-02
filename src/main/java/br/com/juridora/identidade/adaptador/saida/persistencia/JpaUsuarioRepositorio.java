@@ -65,6 +65,11 @@ class JpaUsuarioRepositorio implements UsuarioRepositorio {
 	}
 
 	@Override
+	public Optional<Usuario> buscarParaAlterar(UUID id) {
+		return spring.buscarComTravaDeEscrita(id);
+	}
+
+	@Override
 	public Optional<Usuario> buscar(UUID id) {
 		return spring.findById(id);
 	}

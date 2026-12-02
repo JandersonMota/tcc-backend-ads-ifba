@@ -26,6 +26,7 @@ import br.com.juridora.autorizacao.GrupoCriadoEvent;
 import br.com.juridora.autorizacao.GrupoExcluidoEvent;
 import br.com.juridora.autorizacao.GrupoRenomeadoEvent;
 import br.com.juridora.autorizacao.PermissoesDoGrupoAlteradasEvent;
+import br.com.juridora.autorizacao.PermissoesIndividuaisAlteradasEvent;
 import br.com.juridora.cliente.ClienteAlteradoEvent;
 import br.com.juridora.cliente.ClienteCadastradoEvent;
 import br.com.juridora.cliente.ClienteDesativadoEvent;
@@ -123,6 +124,16 @@ class AuditoriaListener {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.USUARIO_ALTERADO, evento.usuarioId(),
 				evento.ocorridoEm(), dados("nome", evento.nomeAnterior(), "email", evento.emailAnterior()),
 				dados("nome", evento.nomeNovo(), "email", evento.emailNovo()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarPermissoesIndividuais(PermissoesIndividuaisAlteradasEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.USUARIO_PERMISSOES_ALTERADAS,
+				evento.usuarioId(), evento.ocorridoEm(),
+				dados("concedidas", ordenadas(evento.concedidasAnteriores()),
+						"revogadas", ordenadas(evento.revogadasAnteriores())),
+				dados("concedidas", ordenadas(evento.concedidas()), "revogadas", ordenadas(evento.revogadas())));
 	}
 
 	@Async
