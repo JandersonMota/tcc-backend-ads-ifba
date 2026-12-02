@@ -14,14 +14,18 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 import br.com.juridora.atividade.AtividadeDelegadaEvent;
 import br.com.juridora.atividade.dominio.modelo.Atividade;
 import br.com.juridora.atividade.dominio.modelo.AtividadeNaoEncontradaException;
+import br.com.juridora.atividade.dominio.modelo.Equipe;
+import br.com.juridora.compartilhado.excecao.ValidacaoException;
 import br.com.juridora.atividade.dominio.modelo.Prioridade;
 import br.com.juridora.atividade.dominio.repositorio.AtividadeRepositorio;
+import br.com.juridora.atividade.dominio.repositorio.EquipeRepositorio;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.identidade.IdentidadeApi;
 import br.com.juridora.identidade.UsuarioResumo;
@@ -31,7 +35,10 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** HU19: delegação de atividade, sem banco (a integração fica no {@code DelegacaoIT}). */
+/**
+ * HU19 e HU28: delegação de atividade a usuário e a equipe, sem banco (a integração fica no
+ * {@code DelegacaoIT} e no {@code EquipesIT}).
+ */
 class DelegarAtividadeCasoDeUsoTest {
 
 	private static final UUID ESCRITORIO = UUID.randomUUID();
@@ -40,9 +47,11 @@ class DelegarAtividadeCasoDeUsoTest {
 
 	private final AtividadeRepositorio atividades = mock(AtividadeRepositorio.class);
 	private final IdentidadeApi identidadeApi = mock(IdentidadeApi.class);
+	private final EquipeRepositorio equipes = mock(EquipeRepositorio.class);
 	private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
 	private final TenantContext tenantContext = new TenantContext();
-	private final DelegarAtividadeCasoDeUso delegar = new DelegarAtividadeCasoDeUso(atividades, identidadeApi,
+	private final DelegarAtividadeCasoDeUso delegar = new DelegarAtividadeCasoDeUso(atividades, equipes,
+			identidadeApi,
 			tenantContext, eventos, Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	private Atividade atividade;
@@ -51,7 +60,7 @@ class DelegarAtividadeCasoDeUsoTest {
 	void preparar() {
 		atividade = new Atividade("Contestação", null, null, Prioridade.ALTA, null, null, null, GERENTE);
 		ReflectionTestUtils.setField(atividade, "id", UUID.randomUUID());
-		when(atividades.buscar(atividade.getId())).thenReturn(Optional.of(atividade));
+		when(atividades.buscarParaAlterar(atividade.getId())).thenReturn(Optional.of(atividade));
 		when(atividades.gravar(any())).thenAnswer(chamada -> chamada.getArgument(0));
 	}
 
@@ -98,11 +107,79 @@ class DelegarAtividadeCasoDeUsoTest {
 	@Test
 	void atividadeDeOutroEscritorioNaoEEncontrada() {
 		UUID outra = UUID.randomUUID();
-		when(atividades.buscar(outra)).thenReturn(Optional.empty());
+		when(atividades.buscarParaAlterar(outra)).thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> executar(() -> delegar.delegar(outra, UUID.randomUUID())))
 				.isInstanceOf(AtividadeNaoEncontradaException.class);
 		verifyNoInteractions(identidadeApi, eventos);
+	}
+
+	// ------------------------------------------------------------- equipes (HU28)
+
+	@Test
+	void soAEquipeLevaParaAFilaSemResponsavel() {
+		UUID helena = UUID.randomUUID();
+		Equipe equipe = equipe(helena);
+		when(identidadeApi.usuarios(equipe.getMembroIds()))
+				.thenReturn(List.of(new UsuarioResumo(helena, "Helena", "helena@exemplo.com", true)));
+
+		executar(() -> delegar.delegar(atividade.getId(), null, equipe.getId()));
+
+		assertThat(atividade.getResponsavelId()).isNull();
+		assertThat(atividade.getEquipeId()).isEqualTo(equipe.getId());
+		ArgumentCaptor<Object> publicados = ArgumentCaptor.forClass(Object.class);
+		verify(eventos).publishEvent(publicados.capture());
+		AtividadeDelegadaEvent evento = (AtividadeDelegadaEvent) publicados.getValue();
+		assertThat(evento.responsavelAnterior()).isEqualTo(GERENTE);
+		assertThat(evento.responsavelId()).isNull();
+		assertThat(evento.equipeAnterior()).isNull();
+		assertThat(evento.equipeId()).isEqualTo(equipe.getId());
+	}
+
+	@Test
+	void equipeInexistenteOuSemMembroAtivoNaoRecebe() {
+		UUID inexistente = UUID.randomUUID();
+		when(equipes.buscarParaVincular(inexistente)).thenReturn(Optional.empty());
+		Equipe vazia = equipe();
+		UUID saiu = UUID.randomUUID();
+		Equipe soDesativados = equipe(saiu);
+		when(identidadeApi.usuarios(soDesativados.getMembroIds()))
+				.thenReturn(List.of(new UsuarioResumo(saiu, "Saiu", "saiu@exemplo.com", false)));
+
+		for (UUID recusada : List.of(inexistente, vazia.getId(), soDesativados.getId())) {
+			assertThatThrownBy(() -> executar(() -> delegar.delegar(atividade.getId(), null, recusada)))
+					.isInstanceOf(EquipeNaoDelegavelException.class);
+		}
+		assertThat(atividade.getEquipeId()).isNull();
+		verifyNoInteractions(eventos);
+	}
+
+	@Test
+	void responsavelComEquipePrecisaSerMembro() {
+		UUID helena = usuario(true);
+		UUID joao = usuario(true);
+		Equipe equipe = equipe(helena);
+
+		assertThatThrownBy(() -> executar(() -> delegar.delegar(atividade.getId(), joao, equipe.getId())))
+				.isInstanceOf(ResponsavelForaDaEquipeException.class);
+
+		executar(() -> delegar.delegar(atividade.getId(), helena, equipe.getId()));
+		assertThat(atividade.getResponsavelId()).isEqualTo(helena);
+		assertThat(atividade.getEquipeId()).isEqualTo(equipe.getId());
+	}
+
+	@Test
+	void semResponsavelNemEquipeEInvalido() {
+		assertThatThrownBy(() -> executar(() -> delegar.delegar(atividade.getId(), null, null)))
+				.isInstanceOf(ValidacaoException.class);
+		verifyNoInteractions(eventos);
+	}
+
+	private Equipe equipe(UUID... membros) {
+		Equipe equipe = new Equipe("Trabalhista " + UUID.randomUUID(), null, Set.of(membros));
+		ReflectionTestUtils.setField(equipe, "id", UUID.randomUUID());
+		when(equipes.buscarParaVincular(equipe.getId())).thenReturn(Optional.of(equipe));
+		return equipe;
 	}
 
 	private UUID usuario(boolean ativo) {

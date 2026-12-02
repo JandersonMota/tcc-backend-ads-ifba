@@ -10,6 +10,7 @@ import static br.com.juridora.autorizacao.dominio.modelo.Permissao.CLIENTE_EDITA
 import static br.com.juridora.autorizacao.dominio.modelo.Permissao.CLIENTE_EXCLUIR;
 import static br.com.juridora.autorizacao.dominio.modelo.Permissao.CLIENTE_VISUALIZAR;
 import static br.com.juridora.autorizacao.dominio.modelo.Permissao.DASHBOARD_VISUALIZAR;
+import static br.com.juridora.autorizacao.dominio.modelo.Permissao.EQUIPE_GERENCIAR;
 import static br.com.juridora.autorizacao.dominio.modelo.Permissao.FINANCEIRO_CRIAR;
 import static br.com.juridora.autorizacao.dominio.modelo.Permissao.FINANCEIRO_EDITAR;
 import static br.com.juridora.autorizacao.dominio.modelo.Permissao.FINANCEIRO_PAGAMENTO_REGISTRAR;
@@ -35,6 +36,7 @@ public enum GrupoPadrao {
 			CLIENTE_VISUALIZAR, CLIENTE_CRIAR, CLIENTE_EDITAR, CLIENTE_EXCLUIR,
 			PROCESSO_VISUALIZAR, PROCESSO_CRIAR, PROCESSO_EDITAR, PROCESSO_EXCLUIR,
 			ATIVIDADE_VISUALIZAR, ATIVIDADE_CRIAR, ATIVIDADE_EDITAR, ATIVIDADE_EXCLUIR, ATIVIDADE_DELEGAR,
+			EQUIPE_GERENCIAR,
 			FINANCEIRO_VISUALIZAR, FINANCEIRO_CRIAR, FINANCEIRO_EDITAR, FINANCEIRO_PAGAMENTO_REGISTRAR,
 			USUARIO_VISUALIZAR, DASHBOARD_VISUALIZAR)),
 

@@ -21,6 +21,15 @@ public interface AtividadeRepositorio {
 
 	Optional<Atividade> buscar(UUID id);
 
+	/** Busca travando a atividade ({@code FOR UPDATE}): dois membros não assumem a mesma (HU28). */
+	Optional<Atividade> buscarParaAlterar(UUID id);
+
+	/** Há atividade na fila da equipe, sem responsável (HU28)? */
+	boolean possuiNaFilaDaEquipe(UUID equipeId);
+
+	/** Tira a equipe (que vai ser excluída) das atividades que já têm responsável. @return quantas mudaram */
+	int desvincularEquipe(UUID equipeId);
+
 	Page<Atividade> listar(FiltroAtividades filtro, Pageable pagina);
 
 	/** Apaga a atividade imediatamente. */

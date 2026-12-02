@@ -9,6 +9,7 @@ public enum EntidadeAuditada {
 	CLIENTE,
 	PROCESSO,
 	ATIVIDADE,
+	EQUIPE,
 	HONORARIO,
 	CONTA_RECEBER,
 	CONTA_PAGAR,

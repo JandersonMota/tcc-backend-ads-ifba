@@ -23,7 +23,7 @@ class GrupoPadraoTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "GERENTE, 19", "ADVOGADO, 12", "ESTAGIARIO, 8", "USUARIO, 6" })
+	@CsvSource({ "GERENTE, 20", "ADVOGADO, 12", "ESTAGIARIO, 8", "USUARIO, 6" })
 	void quantidadeDePermissoesConfereComAMatriz(GrupoPadrao grupo, int quantidade) {
 		assertThat(grupo.permissoes()).hasSize(quantidade);
 	}

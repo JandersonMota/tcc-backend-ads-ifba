@@ -301,6 +301,37 @@ public final class ApoioApi {
 				{"responsavelId": %s}""".formatted(json(responsavelId)));
 	}
 
+	// ----------------------------------------------------------------- equipes (HU28)
+
+	/** {@code POST /api/equipes} com os membros informados. */
+	public MvcTestResult criarEquipe(String token, String nome, UUID... membros) {
+		return postar(token, "/api/equipes", """
+				{"nome": "%s", "membroIds": [%s]}""".formatted(nome, lista(membros)));
+	}
+
+	/** Equipe de nome único com os membros, que precisa dar certo; devolve o ID. */
+	public UUID equipe(String token, UUID... membros) {
+		MvcTestResult resposta = criarEquipe(token, "Equipe " + UUID.randomUUID(), membros);
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	/** {@code POST /api/atividades/{id}/delegar} com responsável e equipe (HU28); {@code null} omite. */
+	public MvcTestResult delegar(String token, UUID atividadeId, UUID responsavelId, UUID equipeId) {
+		return postar(token, "/api/atividades/" + atividadeId + "/delegar", """
+				{"responsavelId": %s, "equipeId": %s}""".formatted(json(responsavelId), json(equipeId)));
+	}
+
+	/** {@code POST /api/atividades/{id}/assumir} (HU28). */
+	public MvcTestResult assumir(String token, UUID atividadeId) {
+		return acionar(token, "/api/atividades/" + atividadeId + "/assumir");
+	}
+
+	/** ID do usuário do token, pelo perfil. */
+	public UUID usuarioDoToken(String token) {
+		return UUID.fromString(campo(perfil(token), "$.id"));
+	}
+
 	// -------------------------------------------------------------- honorários (HU22)
 
 	/** {@code POST /api/financeiro/honorarios} de um honorário fixo com o valor informado. */

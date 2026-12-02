@@ -29,6 +29,9 @@ public enum Permissao {
 	ATIVIDADE_EXCLUIR,
 	ATIVIDADE_DELEGAR,
 
+	/** Criar, editar, definir os membros e excluir equipes (HU28). */
+	EQUIPE_GERENCIAR,
+
 	FINANCEIRO_VISUALIZAR,
 	FINANCEIRO_CRIAR,
 	FINANCEIRO_EDITAR,
