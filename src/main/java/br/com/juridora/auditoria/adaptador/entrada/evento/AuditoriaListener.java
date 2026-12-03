@@ -44,6 +44,10 @@ import br.com.juridora.financeiro.ContaAlteradaEvent;
 import br.com.juridora.financeiro.ContaCanceladaEvent;
 import br.com.juridora.financeiro.ContaExcluidaEvent;
 import br.com.juridora.financeiro.ContaRegistradaEvent;
+import br.com.juridora.financeiro.ContratoAlteradoEvent;
+import br.com.juridora.financeiro.ContratoExcluidoEvent;
+import br.com.juridora.financeiro.ContratoRegistradoEvent;
+import br.com.juridora.financeiro.ContratoStatusAlteradoEvent;
 import br.com.juridora.financeiro.HonorarioAlteradoEvent;
 import br.com.juridora.financeiro.HonorarioExcluidoEvent;
 import br.com.juridora.financeiro.HonorarioRegistradoEvent;
@@ -518,6 +522,36 @@ class AuditoriaListener {
 	@TransactionalEventListener
 	void aoExcluirHonorario(HonorarioExcluidoEvent evento) {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.HONORARIO_EXCLUIDO, evento.honorarioId(),
+				evento.ocorridoEm(), informados(evento.dados().campos()), null);
+	}
+
+	// ------------------------------------------------------------ contratos (HU31)
+
+	@Async
+	@TransactionalEventListener
+	void aoRegistrarContrato(ContratoRegistradoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CONTRATO_REGISTRADO, evento.contratoId(),
+				evento.ocorridoEm(), null, informados(evento.dados().campos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarContrato(ContratoAlteradoEvent evento) {
+		registrarAlteracao(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CONTRATO_ALTERADO,
+				evento.contratoId(), evento.ocorridoEm(), evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoMudarStatusDoContrato(ContratoStatusAlteradoEvent evento) {
+		registrarAlteracao(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CONTRATO_STATUS_ALTERADO,
+				evento.contratoId(), evento.ocorridoEm(), evento.anteriores().campos(), evento.atuais().campos());
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirContrato(ContratoExcluidoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CONTRATO_EXCLUIDO, evento.contratoId(),
 				evento.ocorridoEm(), informados(evento.dados().campos()), null);
 	}
 

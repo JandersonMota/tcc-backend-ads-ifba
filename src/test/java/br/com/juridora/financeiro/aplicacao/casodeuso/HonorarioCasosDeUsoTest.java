@@ -28,11 +28,13 @@ import br.com.juridora.financeiro.HonorarioExcluidoEvent;
 import br.com.juridora.financeiro.HonorarioRegistradoEvent;
 import br.com.juridora.financeiro.aplicacao.comando.SalvarHonorarioComando;
 import br.com.juridora.financeiro.aplicacao.consulta.DadosDoHonorario;
+import br.com.juridora.financeiro.dominio.modelo.Contrato;
 import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.Honorario;
 import br.com.juridora.financeiro.dominio.modelo.HonorarioNaoEncontradoException;
 import br.com.juridora.financeiro.dominio.modelo.TipoHonorario;
 import br.com.juridora.financeiro.dominio.repositorio.ContaReceberRepositorio;
+import br.com.juridora.financeiro.dominio.repositorio.ContratoRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.HonorarioRepositorio;
 import br.com.juridora.processo.ProcessoApi;
 import br.com.juridora.processo.ProcessoResumo;
@@ -59,7 +61,9 @@ class HonorarioCasosDeUsoTest {
 	private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
 	private final TenantContext tenantContext = new TenantContext();
 	private final Clock relogio = Clock.fixed(AGORA, ZoneOffset.UTC);
-	private final ConferenciaDeVinculosDoHonorario vinculos = new ConferenciaDeVinculosDoHonorario(clienteApi, processoApi);
+	private final ContratoRepositorio contratos = mock(ContratoRepositorio.class);
+	private final ConferenciaDeClienteEProcesso vinculos = new ConferenciaDeClienteEProcesso(clienteApi, processoApi);
+	private final ConferenciaDoContratoDoHonorario contrato = new ConferenciaDoContratoDoHonorario(contratos, honorarios);
 
 	@BeforeEach
 	void preparar() {
@@ -240,11 +244,91 @@ class HonorarioCasosDeUsoTest {
 		verify(honorarios, never()).excluir(any());
 	}
 
+	// ------------------------------------------------------------ contrato (HU31)
+
+	@Test
+	void registraNoContratoVigenteDoMesmoClienteAteOValorDele() {
+		UUID cliente = cliente(true);
+		UUID processo = processo("ATIVO", cliente);
+		Contrato contrato = contrato(cliente, null, "5000");
+		when(honorarios.somarDoContrato(contrato.getId(), null)).thenReturn(Dinheiro.de("4000"));
+
+		assertThatThrownBy(() -> executar(() -> registrar().registrar(noContrato(cliente, processo, "1000.01",
+				contrato.getId())))).isInstanceOf(HonorariosExcedemContratoException.class)
+				.hasMessageContaining("1000.00");
+		DadosDoHonorario novo = executar(() -> registrar().registrar(noContrato(cliente, processo, "1000",
+				contrato.getId())));
+
+		assertThat(novo.contratoId()).isEqualTo(contrato.getId());
+		assertThat(unicoEvento(HonorarioRegistradoEvent.class).dados().contratoId())
+				.isEqualTo(contrato.getId().toString());
+	}
+
+	@Test
+	void recusaContratoInexistenteNaoVigenteOuDeOutroClienteOuProcesso() {
+		UUID cliente = cliente(true);
+		UUID processo = processo("ATIVO", cliente);
+		UUID inexistente = UUID.randomUUID();
+		when(contratos.buscarParaAlterar(inexistente)).thenReturn(Optional.empty());
+		Contrato encerrado = contrato(cliente, null, "5000");
+		encerrado.encerrar();
+		Contrato deOutroCliente = contrato(UUID.randomUUID(), null, "5000");
+		Contrato deOutroProcesso = contrato(cliente, UUID.randomUUID(), "5000");
+		when(honorarios.somarDoContrato(any(), any())).thenReturn(Dinheiro.ZERO);
+
+		assertThatThrownBy(() -> executar(() -> registrar().registrar(noContrato(cliente, processo, "1", inexistente))))
+				.isInstanceOf(ContratoNaoVinculavelException.class).hasMessageContaining("não encontrado");
+		assertThatThrownBy(() -> executar(() -> registrar().registrar(noContrato(cliente, processo, "1",
+				encerrado.getId())))).isInstanceOf(ContratoNaoVinculavelException.class)
+				.hasMessageContaining("não está vigente");
+		assertThatThrownBy(() -> executar(() -> registrar().registrar(noContrato(cliente, processo, "1",
+				deOutroCliente.getId())))).isInstanceOf(HonorarioForaDoContratoException.class);
+		assertThatThrownBy(() -> executar(() -> registrar().registrar(noContrato(cliente, processo, "1",
+				deOutroProcesso.getId())))).isInstanceOf(HonorarioForaDoContratoException.class);
+		verify(honorarios, never()).gravar(any());
+	}
+
+	@Test
+	void honorarioQueJaEstavaNoContratoEncerradoContinuaESaiComNulo() {
+		UUID cliente = cliente(true);
+		UUID processo = processo("ATIVO", cliente);
+		Contrato contrato = contrato(cliente, processo, "5000");
+		Honorario honorario = existente(cliente, processo);
+		honorario.vincularAoContrato(contrato.getId());
+		contrato.encerrar();
+		when(honorarios.somarDoContrato(contrato.getId(), honorario.getId())).thenReturn(Dinheiro.ZERO);
+
+		DadosDoHonorario mantido = executar(() -> alterar().alterar(honorario.getId(),
+				noContrato(cliente, processo, "1500", contrato.getId())));
+		assertThat(mantido.contratoId()).isEqualTo(contrato.getId());
+		assertThat(mantido.valor()).isEqualByComparingTo("1500");
+
+		DadosDoHonorario fora = executar(() -> alterar().alterar(honorario.getId(),
+				noContrato(cliente, processo, "1500", null)));
+		assertThat(fora.contratoId()).isNull();
+		HonorarioAlteradoEvent evento = unicoEvento(HonorarioAlteradoEvent.class);
+		assertThat(evento.anteriores().contratoId()).isEqualTo(contrato.getId().toString());
+		assertThat(evento.atuais().contratoId()).isNull();
+	}
+
 	// ----------------------------------------------------------------- apoio
 
 	private static SalvarHonorarioComando comando(UUID cliente, UUID processo, String valor) {
 		return new SalvarHonorarioComando(cliente, processo, TipoHonorario.PARCELADO, new BigDecimal(valor),
 				"Ação trabalhista");
+	}
+
+	private static SalvarHonorarioComando noContrato(UUID cliente, UUID processo, String valor, UUID contrato) {
+		return new SalvarHonorarioComando(cliente, processo, TipoHonorario.FIXO, new BigDecimal(valor), "Inicial",
+				contrato);
+	}
+
+	private Contrato contrato(UUID cliente, UUID processo, String valor) {
+		Contrato contrato = new Contrato(cliente, processo, "Objeto", Dinheiro.de(valor),
+				java.time.LocalDate.of(2026, 1, 1), null);
+		ReflectionTestUtils.setField(contrato, "id", UUID.randomUUID());
+		when(contratos.buscarParaAlterar(contrato.getId())).thenReturn(Optional.of(contrato));
+		return contrato;
 	}
 
 	private Honorario existente(UUID cliente, UUID processo) {
@@ -270,11 +354,11 @@ class HonorarioCasosDeUsoTest {
 	}
 
 	private RegistrarHonorarioCasoDeUso registrar() {
-		return new RegistrarHonorarioCasoDeUso(honorarios, vinculos, tenantContext, eventos, relogio);
+		return new RegistrarHonorarioCasoDeUso(honorarios, vinculos, contrato, tenantContext, eventos, relogio);
 	}
 
 	private AlterarHonorarioCasoDeUso alterar() {
-		return new AlterarHonorarioCasoDeUso(honorarios, contas, vinculos, tenantContext, eventos, relogio);
+		return new AlterarHonorarioCasoDeUso(honorarios, contas, vinculos, contrato, tenantContext, eventos, relogio);
 	}
 
 	private ExcluirHonorarioCasoDeUso excluir() {

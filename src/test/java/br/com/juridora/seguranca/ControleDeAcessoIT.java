@@ -86,6 +86,8 @@ class ControleDeAcessoIT {
 
 	UUID centroCustoAlvo;
 
+	UUID contratoAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -111,6 +113,8 @@ class ControleDeAcessoIT {
 		despesaAlvo = api.lancamento(proprietario, "despesas");
 		categoriaAlvo = api.categoria(proprietario, "RECEITA");
 		centroCustoAlvo = api.centroCusto(proprietario);
+		contratoAlvo = UUID.fromString(campo(
+				api.registrarContrato(proprietario, clienteAlvo, null, "12000", "2026-01-01", null), "$.id"));
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -137,6 +141,7 @@ class ControleDeAcessoIT {
 		String despesa = "/api/financeiro/despesas/" + despesaAlvo;
 		String categoria = "/api/financeiro/categorias/" + categoriaAlvo;
 		String centroCusto = "/api/financeiro/centros-custo/" + centroCustoAlvo;
+		String contrato = CONTRATOS + "/" + contratoAlvo;
 		return List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
@@ -375,6 +380,19 @@ class ControleDeAcessoIT {
 						t -> api.obter(t, PARCELAMENTOS_PAGAR + "/" + api.parcelamento(proprietario, "contas-pagar"))),
 				new Rota("excluir parcelamento a pagar", "FINANCEIRO_EXCLUIR",
 						t -> api.excluir(t, PARCELAMENTOS_PAGAR + "/" + api.parcelamento(proprietario, "contas-pagar"))),
+				// Contratos (HU31): editar antes de encerrar, reabrir e cancelar; um novo a cada exclusão.
+				new Rota("listar contratos", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, CONTRATOS)),
+				new Rota("buscar contrato", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, contrato)),
+				new Rota("registrar contrato", "FINANCEIRO_CRIAR",
+						t -> api.registrarContrato(t, clienteAlvo, null, "1000", "2026-01-01", null)),
+				new Rota("editar contrato", "FINANCEIRO_EDITAR", t -> api.alterar(t, contrato, """
+						{"clienteId": "%s", "objeto": "Editado", "valor": 13000, "inicio": "2026-01-01"}"""
+						.formatted(clienteAlvo))),
+				new Rota("encerrar contrato", "FINANCEIRO_EDITAR", t -> api.acionar(t, contrato + "/encerrar")),
+				new Rota("reabrir contrato", "FINANCEIRO_EDITAR", t -> api.acionar(t, contrato + "/reabrir")),
+				new Rota("cancelar contrato", "FINANCEIRO_EDITAR", t -> api.acionar(t, contrato + "/cancelar")),
+				new Rota("excluir contrato", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, CONTRATOS + "/" + api.contrato(proprietario))),
 				// Dashboard (HU26).
 				new Rota("ver dashboard", "DASHBOARD_VISUALIZAR", t -> api.obter(t, "/api/painel")));
 	}
@@ -399,6 +417,8 @@ class ControleDeAcessoIT {
 	private static final String PARCELAMENTOS_RECEBER = CONTAS_RECEBER + "/parcelamentos";
 
 	private static final String PARCELAMENTOS_PAGAR = CONTAS_PAGAR + "/parcelamentos";
+
+	private static final String CONTRATOS = "/api/financeiro/contratos";
 
 	/**
 	 * Atividade nova na fila de uma equipe nova, de que o usuário do token é membro; depois, assumi-la
@@ -521,6 +541,7 @@ class ControleDeAcessoIT {
 		String centroCusto = "/api/financeiro/centros-custo/" + api.centroCusto(outro);
 		String parcelamentoReceber = PARCELAMENTOS_RECEBER + "/" + api.parcelamento(outro, "contas-receber");
 		String parcelamentoPagar = PARCELAMENTOS_PAGAR + "/" + api.parcelamento(outro, "contas-pagar");
+		String contrato = CONTRATOS + "/" + api.contrato(outro);
 		UUID clienteProprio = api.cliente(proprietario);
 
 		List<MvcTestResult> respostas = List.of(
@@ -604,6 +625,14 @@ class ControleDeAcessoIT {
 				api.excluir(proprietario, parcelamentoReceber),
 				api.obter(proprietario, parcelamentoPagar),
 				api.excluir(proprietario, parcelamentoPagar),
+				api.obter(proprietario, contrato),
+				api.alterar(proprietario, contrato, """
+						{"clienteId": "%s", "objeto": "Invadido", "valor": 1, "inicio": "2026-01-01"}"""
+						.formatted(clienteProprio)),
+				api.acionar(proprietario, contrato + "/encerrar"),
+				api.acionar(proprietario, contrato + "/cancelar"),
+				api.acionar(proprietario, contrato + "/reabrir"),
+				api.excluir(proprietario, contrato),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

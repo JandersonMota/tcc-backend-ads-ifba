@@ -10,7 +10,8 @@ import br.com.juridora.processo.ProcessoResumo;
 import org.springframework.stereotype.Component;
 
 /**
- * Confere os vínculos de um honorário (HU22) pelas APIs do cliente e do processo:
+ * Confere o cliente e o processo de um honorário (HU22) ou de um contrato (HU31, processo opcional)
+ * pelas APIs do cliente e do processo:
  * <ul>
  *   <li>cliente novo: existe no escritório e está ativo;</li>
  *   <li>processo novo: existe no escritório e não está desativado (suspenso entra);</li>
@@ -19,17 +20,17 @@ import org.springframework.stereotype.Component;
  * Quem já estava vinculado continua, mesmo desativado depois, como nas atividades (HU18).
  * <p>
  * Cliente e processo conferidos ficam travados para leitura ({@code FOR SHARE}) até o fim da
- * transação: não são excluídos enquanto o honorário é gravado e, depois, a exclusão enxerga o
- * honorário e é recusada.
+ * transação: não são excluídos enquanto o honorário ou o contrato é gravado e, depois, a exclusão
+ * o enxerga e é recusada.
  */
 @Component
-class ConferenciaDeVinculosDoHonorario {
+class ConferenciaDeClienteEProcesso {
 
 	private final ClienteApi clienteApi;
 
 	private final ProcessoApi processoApi;
 
-	ConferenciaDeVinculosDoHonorario(ClienteApi clienteApi, ProcessoApi processoApi) {
+	ConferenciaDeClienteEProcesso(ClienteApi clienteApi, ProcessoApi processoApi) {
 		this.clienteApi = clienteApi;
 		this.processoApi = processoApi;
 	}
@@ -38,13 +39,13 @@ class ConferenciaDeVinculosDoHonorario {
 	 * @param clienteAtual  cliente que o honorário já tem ({@code null} se é novo)
 	 * @param processoAtual processo que o honorário já tem ({@code null} se é novo)
 	 * @param cliente       cliente informado ({@code null} é recusado pelo domínio)
-	 * @param processo      processo informado ({@code null} é recusado pelo domínio)
+	 * @param processo      processo informado; {@code null} só confere o cliente (contrato sem processo)
 	 * @throws ClienteNaoVinculavelException se o cliente novo não existir ou estiver desativado
 	 * @throws ProcessoNaoVinculavelException se o processo novo não existir ou estiver desativado
 	 * @throws ClienteForaDoProcessoException se o cliente não estiver vinculado ao processo
 	 */
 	void conferir(UUID clienteAtual, UUID processoAtual, UUID cliente, UUID processo) {
-		if (cliente == null || processo == null) {
+		if (cliente == null) {
 			return;
 		}
 		boolean clienteNovo = !Objects.equals(clienteAtual, cliente);
@@ -56,7 +57,7 @@ class ConferenciaDeVinculosDoHonorario {
 				throw ClienteNaoVinculavelException.desativado(cliente);
 			}
 		}
-		if (clienteNovo || processoNovo) {
+		if (processo != null && (clienteNovo || processoNovo)) {
 			ProcessoResumo resumo = processoApi.travarParaVinculo(processo)
 					.orElseThrow(() -> ProcessoNaoVinculavelException.inexistente(processo));
 			if (processoNovo && resumo.desativado()) {

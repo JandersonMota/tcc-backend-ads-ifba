@@ -2,6 +2,7 @@ package br.com.juridora.financeiro.dominio.modelo;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.UUID;
 
 import br.com.juridora.compartilhado.dominio.EntidadeTenant;
@@ -47,7 +48,29 @@ public class Honorario extends EntidadeTenant {
 	@Column(nullable = false, length = TAMANHO_DESCRICAO)
 	private String descricao;
 
+	/** O contrato a que o honorário pertence (HU31), opcional; mesmo cliente e somando até o valor dele. */
+	@Column(name = "contrato_id")
+	private UUID contratoId;
+
 	protected Honorario() {
+	}
+
+	/**
+	 * Liga o honorário a um contrato, ou o desliga com {@code null} (HU31). Quem chama confere o
+	 * contrato, o cliente e a soma.
+	 *
+	 * @return {@code true} se mudou
+	 */
+	public boolean vincularAoContrato(UUID contratoId) {
+		if (Objects.equals(this.contratoId, contratoId)) {
+			return false;
+		}
+		this.contratoId = contratoId;
+		return true;
+	}
+
+	public UUID getContratoId() {
+		return contratoId;
 	}
 
 	/** @throws ValidacaoException se algum dado for inválido */

@@ -385,6 +385,33 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// --------------------------------------------------------------- contratos (HU31)
+
+	/** {@code POST /api/financeiro/contratos} com o valor e a vigência informados ({@code fim} pode ser nulo). */
+	public MvcTestResult registrarContrato(String token, UUID clienteId, UUID processoId, String valor, String inicio,
+			String fim) {
+		return postar(token, "/api/financeiro/contratos", """
+				{"clienteId": %s, "processoId": %s, "objeto": "Prestação de serviços", "valor": %s,
+				 "inicio": "%s", "fim": %s}"""
+				.formatted(json(clienteId), json(processoId), valor, inicio, fim == null ? "null" : "\"" + fim + "\""));
+	}
+
+	/** Contrato vigente de um cliente novo, sem processo, que precisa dar certo; devolve o ID. */
+	public UUID contrato(String token) {
+		MvcTestResult resposta = registrarContrato(token, cliente(token), null, "12000", "2026-01-01", null);
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	/** {@code POST /api/financeiro/honorarios} ligado ao contrato informado. */
+	public MvcTestResult registrarHonorarioNoContrato(String token, UUID clienteId, UUID processoId, String valor,
+			UUID contratoId) {
+		return postar(token, "/api/financeiro/honorarios", """
+				{"clienteId": %s, "processoId": %s, "tipo": "FIXO", "valor": %s, "descricao": "Honorário",
+				 "contratoId": %s}"""
+				.formatted(json(clienteId), json(processoId), valor, json(contratoId)));
+	}
+
 	// ------------------------------------------------------------------ contas (HU23)
 
 	/** {@code POST /api/financeiro/contas-receber} com o valor e o vencimento informados. */

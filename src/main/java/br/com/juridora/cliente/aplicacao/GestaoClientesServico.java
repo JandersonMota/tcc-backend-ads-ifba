@@ -152,6 +152,7 @@ public class GestaoClientesServico {
 	 * @throws ClienteVinculadoAProcessoException se algum processo do escritório tiver o cliente
 	 * @throws ClienteComHonorariosException se o cliente tiver honorário (HU22)
 	 * @throws ClienteComContasException se o cliente tiver conta a receber (HU23)
+	 * @throws ClienteComContratosException se o cliente tiver contrato (HU31)
 	 */
 	@Transactional
 	public void excluir(UUID id) {
@@ -164,6 +165,9 @@ public class GestaoClientesServico {
 		}
 		if (financeiro.possuiContasAReceber(id)) {
 			throw new ClienteComContasException();
+		}
+		if (financeiro.possuiContratos(id)) {
+			throw new ClienteComContratosException();
 		}
 		clientes.excluir(cliente);
 		eventos.publishEvent(new ClienteExcluidoEvent(tenantContext.tenantAtual(), id, cliente.getTipo().name(),

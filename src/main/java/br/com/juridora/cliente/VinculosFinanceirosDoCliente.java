@@ -4,8 +4,8 @@ import java.util.UUID;
 
 /**
  * Porta que o {@code cliente} oferece para saber se um cliente tem registros no financeiro: cliente
- * com honorário (HU22) ou com conta a receber (HU23) não é excluído, para não perder o histórico do
- * que foi cobrado.
+ * com honorário (HU22), com conta a receber (HU23) ou com contrato (HU31) não é excluído, para não
+ * perder o histórico do que foi cobrado.
  * <p>
  * Honorários e contas pertencem ao {@code financeiro}, que implementa esta interface. Assim a
  * dependência continua no sentido {@code financeiro → cliente}, sem ciclo, como a
@@ -24,5 +24,11 @@ public interface VinculosFinanceirosDoCliente {
 	 * cancelada. Participa da transação de quem chama.
 	 */
 	boolean possuiContasAReceber(UUID clienteId);
+
+	/**
+	 * {@code true} se algum contrato do escritório da execução é do cliente (HU31), em qualquer status.
+	 * Participa da transação de quem chama.
+	 */
+	boolean possuiContratos(UUID clienteId);
 
 }
