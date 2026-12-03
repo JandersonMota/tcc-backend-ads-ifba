@@ -102,7 +102,11 @@ public enum AcaoAuditoria {
 
 	// Documentos (HU33).
 	DOCUMENTO_ANEXADO(EntidadeAuditada.DOCUMENTO),
-	DOCUMENTO_EXCLUIDO(EntidadeAuditada.DOCUMENTO);
+	DOCUMENTO_EXCLUIDO(EntidadeAuditada.DOCUMENTO),
+
+	// Backup e exportação (HU35): o pedido e cada download (os dados saíram do sistema).
+	PORTABILIDADE_SOLICITADA(EntidadeAuditada.PORTABILIDADE),
+	PORTABILIDADE_BAIXADA(EntidadeAuditada.PORTABILIDADE);
 
 	private final EntidadeAuditada entidade;
 

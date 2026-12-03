@@ -414,6 +414,7 @@ class ControleDeAcessoIT {
 				// Dashboard (HU26).
 				new Rota("ver dashboard", "DASHBOARD_VISUALIZAR", t -> api.obter(t, "/api/painel"))));
 		rotas.addAll(rotasDeDocumentos());
+		rotas.addAll(rotasDePortabilidade());
 		return rotas;
 	}
 
@@ -436,6 +437,30 @@ class ControleDeAcessoIT {
 					t -> api.excluir(t, dono + "/documentos/" + api.documento(proprietario, dono))));
 		});
 		return rotas;
+	}
+
+	/**
+	 * Backup e exportação (HU35), só do proprietário. Um pedido por vez no escritório: quem pede espera
+	 * o pacote ficar pronto antes da rota seguinte; buscar e baixar usam um backup já gerado.
+	 */
+	private List<Rota> rotasDePortabilidade() {
+		String solicitacoes = "/api/portabilidade/solicitacoes/";
+		return List.of(
+				new Rota("pedir backup", PROPRIETARIO, t -> esperarGeracao(api.solicitarBackup(t))),
+				new Rota("pedir exportação", PROPRIETARIO,
+						t -> esperarGeracao(api.solicitarExportacao(t, "[\"CLIENTES\"]", "CSV"))),
+				new Rota("listar backups e exportações", PROPRIETARIO, t -> api.obter(t, "/api/portabilidade/solicitacoes")),
+				new Rota("buscar backup ou exportação", PROPRIETARIO,
+						t -> api.obter(t, solicitacoes + api.backupConcluido(proprietario))),
+				new Rota("baixar backup ou exportação", PROPRIETARIO,
+						t -> api.obter(t, solicitacoes + api.backupConcluido(proprietario) + "/arquivo")));
+	}
+
+	private MvcTestResult esperarGeracao(MvcTestResult resposta) {
+		if (resposta.getResponse().getStatus() == HttpStatus.ACCEPTED.value()) {
+			api.solicitacaoConcluida(proprietario, UUID.fromString(campo(resposta, "$.id")));
+		}
+		return resposta;
 	}
 
 	/** Caminho do recurso → as regras de ver e de editar os documentos dele (HU33). */

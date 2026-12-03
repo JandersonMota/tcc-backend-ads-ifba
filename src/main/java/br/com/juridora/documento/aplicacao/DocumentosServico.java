@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
+import br.com.juridora.compartilhado.armazenamento.ArmazenamentoDeArquivos;
 import br.com.juridora.compartilhado.excecao.ValidacaoException;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.documento.DadosDocumento;

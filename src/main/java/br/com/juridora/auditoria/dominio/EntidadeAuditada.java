@@ -18,6 +18,7 @@ public enum EntidadeAuditada {
 	CATEGORIA,
 	CENTRO_CUSTO,
 	CONTRATO,
-	DOCUMENTO
+	DOCUMENTO,
+	PORTABILIDADE
 
 }
