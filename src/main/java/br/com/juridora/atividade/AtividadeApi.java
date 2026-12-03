@@ -2,6 +2,7 @@ package br.com.juridora.atividade;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -36,5 +37,8 @@ public interface AtividadeApi {
 	 * @return {@code false} se não existir ou for de outro escritório
 	 */
 	boolean travarParaVinculo(UUID atividadeId);
+
+	/** A equipe do escritório (notificações da fila da equipe, HU34). De outro escritório: vazio. */
+	Optional<EquipeResumo> equipe(UUID equipeId);
 
 }

@@ -599,6 +599,24 @@ public final class ApoioApi {
 		return registros.get();
 	}
 
+	// ------------------------------------------------------------ notificações (HU34)
+
+	/**
+	 * Notificações do usuário do token, da mais recente para a mais antiga, esperando até haver ao
+	 * menos {@code minimo}: são geradas depois do commit, em outra thread.
+	 */
+	public List<Map<String, Object>> notificacoes(String token, int minimo) {
+		AtomicReference<List<Map<String, Object>>> notificacoes = new AtomicReference<>();
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+			MvcTestResult resposta = obter(token, "/api/notificacoes?size=100");
+			assertThat(resposta).hasStatus(HttpStatus.OK);
+			List<Map<String, Object>> conteudo = JsonPath.read(corpo(resposta), "$.content");
+			assertThat(conteudo).hasSizeGreaterThanOrEqualTo(minimo);
+			notificacoes.set(conteudo);
+		});
+		return notificacoes.get();
+	}
+
 	public static String campo(MvcTestResult resposta, String caminho) {
 		Object valor = JsonPath.read(corpo(resposta), caminho);
 		return String.valueOf(valor);

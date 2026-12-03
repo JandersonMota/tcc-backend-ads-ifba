@@ -47,6 +47,12 @@ class ProcessoFachada implements ProcessoApi {
 
 	@Override
 	@Transactional(readOnly = true)
+	public Optional<ProcessoResumo> resumo(UUID processoId) {
+		return processoId == null ? Optional.empty() : processos.buscar(processoId).map(ProcessoFachada::resumo);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
 	public ContagemDeProcessos contarPorStatus() {
 		Map<StatusProcesso, Long> contagem = processos.contarPorStatus();
 		return new ContagemDeProcessos(contagem.getOrDefault(StatusProcesso.ATIVO, 0L),

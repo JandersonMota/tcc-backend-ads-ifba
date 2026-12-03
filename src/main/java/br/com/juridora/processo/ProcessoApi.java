@@ -22,6 +22,9 @@ public interface ProcessoApi {
 	/** O processo existe no escritório (documentos, HU33)? De outro escritório: não. */
 	boolean existe(UUID processoId);
 
+	/** Resumo do processo do escritório, sem trava (notificações, HU34). De outro escritório: vazio. */
+	Optional<ProcessoResumo> resumo(UUID processoId);
+
 	/** Quantidade de processos do escritório por status (dashboard, HU26). */
 	ContagemDeProcessos contarPorStatus();
 

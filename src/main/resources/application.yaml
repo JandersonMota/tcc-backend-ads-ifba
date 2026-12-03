@@ -88,3 +88,7 @@ juridora:
       # Vazias: credenciais do ambiente (variáveis da AWS, perfil ou papel da instância).
       chave-acesso: ${JURIDORA_S3_CHAVE_ACESSO:}
       chave-secreta: ${JURIDORA_S3_CHAVE_SECRETA:}
+  # Central de notificações (HU34): as lidas há mais tempo que a retenção (mínimo 30 dias) são apagadas.
+  notificacoes:
+    retencao-das-lidas: 90d
+    intervalo-limpeza: 6h
