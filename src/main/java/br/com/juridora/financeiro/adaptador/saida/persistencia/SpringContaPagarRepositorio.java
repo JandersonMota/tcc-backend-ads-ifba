@@ -25,6 +25,13 @@ interface SpringContaPagarRepositorio extends JpaRepository<ContaPagar, UUID>, J
 	@Query("select c from ContaPagar c where c.id = :id")
 	Optional<ContaPagar> buscarComTravaDeEscrita(UUID id);
 
+	List<ContaPagar> findByParcelamentoIdOrderByParcela(UUID parcelamentoId);
+
+	/** {@code SELECT ... FOR UPDATE} das parcelas (HU31). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select c from ContaPagar c where c.parcelamentoId = :parcelamentoId order by c.parcela")
+	List<ContaPagar> parcelasComTravaDeEscrita(UUID parcelamentoId);
+
 	/** Uma linha {@code [contas, valor, atrasadas, valor das atrasadas]} das contas abertas (HU26). */
 	@Query("""
 			select count(c), coalesce(sum(c.valor), 0),

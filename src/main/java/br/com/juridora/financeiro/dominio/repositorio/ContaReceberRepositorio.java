@@ -35,6 +35,18 @@ public interface ContaReceberRepositorio {
 	/** Apaga a conta imediatamente. */
 	void excluir(ContaReceber conta);
 
+	/** Grava as contas novas de uma vez (parcelas, HU31); os IDs e as colunas de controle já voltam preenchidos. */
+	List<ContaReceber> gravarNovas(List<ContaReceber> contas);
+
+	/** As parcelas do parcelamento, da primeira à última (HU31). */
+	List<ContaReceber> doParcelamento(UUID parcelamentoId);
+
+	/** Como {@link #doParcelamento}, travando as parcelas ({@code FOR UPDATE}) até o fim da transação. */
+	List<ContaReceber> doParcelamentoParaAlterar(UUID parcelamentoId);
+
+	/** Apaga as contas imediatamente. */
+	void excluirTodas(List<ContaReceber> contas);
+
 	/**
 	 * Soma das contas não canceladas do honorário, sem a conta {@code exceto} (a que está sendo
 	 * editada; {@code null} para todas).

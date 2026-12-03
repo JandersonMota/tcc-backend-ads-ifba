@@ -60,6 +60,8 @@ public class AlterarContaReceberCasoDeUso {
 	/**
 	 * @throws ContaNaoEncontradaException se não existir ou for de outro escritório
 	 * @throws ContaNaoEditavelException se estiver paga ou cancelada (RN21)
+	 * @throws br.com.juridora.financeiro.dominio.modelo.ParcelaDeParcelamentoException se for parcela e o
+	 *         cliente ou o honorário mudar (HU31)
 	 * @throws br.com.juridora.compartilhado.excecao.ValidacaoException se algum dado for inválido
 	 * @throws ClienteNaoVinculavelException se o cliente novo não existir no escritório ou estiver desativado
 	 * @throws HonorarioNaoVinculavelException se o honorário não existir no escritório
@@ -72,6 +74,7 @@ public class AlterarContaReceberCasoDeUso {
 	public DadosDaContaReceber alterar(UUID id, SalvarContaReceberComando comando) {
 		ContaReceber conta = contas.buscarParaAlterar(id).orElseThrow(ContaNaoEncontradaException::new);
 		conta.exigirEditavel();
+		conta.exigirVinculosDaParcela(comando.clienteId(), comando.honorarioId());
 		Dinheiro valor = Valores.dinheiro(comando.valor(), "da conta");
 		conferencia.conferir(conta.getClienteId(), id, comando.clienteId(), comando.honorarioId(), valor);
 		classificacao.conferir(conta.getClassificacao(), comando.classificacao(), TipoCategoria.RECEITA);

@@ -31,6 +31,13 @@ interface SpringContaReceberRepositorio
 	@Query("select c from ContaReceber c where c.id = :id")
 	Optional<ContaReceber> buscarComTravaDeEscrita(UUID id);
 
+	List<ContaReceber> findByParcelamentoIdOrderByParcela(UUID parcelamentoId);
+
+	/** {@code SELECT ... FOR UPDATE} das parcelas (HU31). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select c from ContaReceber c where c.parcelamentoId = :parcelamentoId order by c.parcela")
+	List<ContaReceber> parcelasComTravaDeEscrita(UUID parcelamentoId);
+
 	@Query("""
 			select coalesce(sum(c.valor), 0) from ContaReceber c
 			where c.honorarioId = :honorarioId

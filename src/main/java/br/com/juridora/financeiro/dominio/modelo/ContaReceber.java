@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import br.com.juridora.compartilhado.excecao.ValidacaoException;
@@ -55,12 +56,14 @@ public class ContaReceber extends Conta {
 	 *
 	 * @return {@code true} se algum dado mudou
 	 * @throws ContaNaoEditavelException se a conta estiver paga ou cancelada (RN21)
+	 * @throws ParcelaDeParcelamentoException se a conta for parcela e o cliente ou o honorário mudar (HU31)
 	 * @throws ContaComPagamentosException se o valor ficar abaixo do que já foi pago (HU24)
 	 * @throws ValidacaoException se algum dado for inválido
 	 */
 	public boolean alterar(UUID clienteId, UUID honorarioId, String descricao, Dinheiro valor,
 			LocalDate vencimento) {
 		exigirEditavel();
+		exigirVinculosDaParcela(clienteId, honorarioId);
 		validarCliente(clienteId);
 		validarDescricao(descricao);
 		validarValorEVencimento(valor, vencimento);
@@ -71,6 +74,17 @@ public class ContaReceber extends Conta {
 		this.honorarioId = honorarioId;
 		atualizarQuitacao();
 		return !Arrays.equals(antes, dados());
+	}
+
+	/**
+	 * A parcela mantém o cliente e o honorário do parcelamento (HU31); a conta avulsa muda à vontade.
+	 *
+	 * @throws ParcelaDeParcelamentoException se a conta for parcela e algum dos dois mudar
+	 */
+	public void exigirVinculosDaParcela(UUID clienteId, UUID honorarioId) {
+		if (ehParcela() && (!Objects.equals(this.clienteId, clienteId) || !Objects.equals(this.honorarioId, honorarioId))) {
+			throw ParcelaDeParcelamentoException.nosVinculos();
+		}
 	}
 
 	private static UUID validarCliente(UUID clienteId) {

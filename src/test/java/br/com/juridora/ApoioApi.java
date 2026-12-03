@@ -416,6 +416,37 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// ---------------------------------------------------------- parcelamentos (HU31)
+
+	/** {@code POST /api/financeiro/contas-receber/parcelamentos}. */
+	public MvcTestResult parcelarReceber(String token, UUID clienteId, UUID honorarioId, String valorTotal,
+			int parcelas, String primeiroVencimento) {
+		return postar(token, "/api/financeiro/contas-receber/parcelamentos", """
+				{"clienteId": %s, "honorarioId": %s, "descricao": "Honorários", "valorTotal": %s, "parcelas": %d,
+				 "primeiroVencimento": "%s"}"""
+				.formatted(json(clienteId), json(honorarioId), valorTotal, parcelas, primeiroVencimento));
+	}
+
+	/** {@code POST /api/financeiro/contas-pagar/parcelamentos}. */
+	public MvcTestResult parcelarPagar(String token, String valorTotal, int parcelas, String primeiroVencimento) {
+		return postar(token, "/api/financeiro/contas-pagar/parcelamentos", """
+				{"fornecedor": "Fornecedor", "descricao": "Compra", "valorTotal": %s, "parcelas": %d,
+				 "primeiroVencimento": "%s"}""".formatted(valorTotal, parcelas, primeiroVencimento));
+	}
+
+	/**
+	 * Parcelamento em 2 de R$ 200, que precisa dar certo; devolve o ID.
+	 *
+	 * @param contas {@code contas-receber} (de um cliente novo) ou {@code contas-pagar}
+	 */
+	public UUID parcelamento(String token, String contas) {
+		MvcTestResult resposta = "contas-receber".equals(contas)
+				? parcelarReceber(token, cliente(token), null, "200", 2, "2027-01-10")
+				: parcelarPagar(token, "200", 2, "2027-01-10");
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	// -------------------------------------------------------------- pagamentos (HU24)
 
 	/**

@@ -34,6 +34,18 @@ public interface ContaPagarRepositorio {
 	/** Apaga a conta imediatamente. */
 	void excluir(ContaPagar conta);
 
+	/** Grava as contas novas de uma vez (parcelas, HU31); os IDs e as colunas de controle já voltam preenchidos. */
+	List<ContaPagar> gravarNovas(List<ContaPagar> contas);
+
+	/** As parcelas do parcelamento, da primeira à última (HU31). */
+	List<ContaPagar> doParcelamento(UUID parcelamentoId);
+
+	/** Como {@link #doParcelamento}, travando as parcelas ({@code FOR UPDATE}) até o fim da transação. */
+	List<ContaPagar> doParcelamentoParaAlterar(UUID parcelamentoId);
+
+	/** Apaga as contas imediatamente. */
+	void excluirTodas(List<ContaPagar> contas);
+
 	/** Saldos das contas abertas, com o das atrasadas (dashboard, HU26). */
 	TotaisEmAberto totaisEmAberto(LocalDate hoje);
 

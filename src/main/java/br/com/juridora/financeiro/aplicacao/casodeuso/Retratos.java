@@ -33,7 +33,8 @@ final class Retratos {
 	private static DadosConta dados(Conta conta, String clienteId, String honorarioId, String fornecedor) {
 		return new DadosConta(clienteId, honorarioId, fornecedor, conta.getDescricao(), conta.getValor().toString(),
 				conta.getVencimento().toString(), conta.getStatus().name(),
-				texto(conta.getClassificacao().categoriaId()), texto(conta.getClassificacao().centroCustoId()));
+				texto(conta.getClassificacao().categoriaId()), texto(conta.getClassificacao().centroCustoId()),
+				texto(conta.getParcelamentoId()), conta.getParcela());
 	}
 
 	/** O pagamento com o status gravado da conta depois dele (ou do estorno). */

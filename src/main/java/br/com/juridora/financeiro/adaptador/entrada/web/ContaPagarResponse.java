@@ -10,16 +10,18 @@ import br.com.juridora.financeiro.dominio.modelo.StatusConta;
 
 /**
  * Conta a pagar nas respostas (HU23, HU24); valores com duas casas (RN22), o status como o usuário
- * vê, quanto já foi pago e quanto falta, a categoria e o centro de custo (HU31).
+ * vê, quanto já foi pago e quanto falta, a categoria e o centro de custo (HU31) e, na parcela, o
+ * parcelamento e o número dela (HU31).
  */
 record ContaPagarResponse(UUID id, String fornecedor, String descricao, BigDecimal valor, BigDecimal valorPago,
 		BigDecimal saldo, LocalDate vencimento, StatusConta status, UUID categoriaId, UUID centroCustoId,
-		UUID criadoPor, Instant criadoEm, Instant atualizadoEm) {
+		UUID parcelamentoId, Integer parcela, UUID criadoPor, Instant criadoEm, Instant atualizadoEm) {
 
 	static ContaPagarResponse de(DadosDaContaPagar conta) {
 		return new ContaPagarResponse(conta.id(), conta.fornecedor(), conta.descricao(), conta.valor(),
 				conta.valorPago(), conta.saldo(), conta.vencimento(), conta.status(), conta.categoriaId(),
-				conta.centroCustoId(), conta.criadoPor(), conta.criadoEm(), conta.atualizadoEm());
+				conta.centroCustoId(), conta.parcelamentoId(), conta.parcela(), conta.criadoPor(), conta.criadoEm(),
+				conta.atualizadoEm());
 	}
 
 }
