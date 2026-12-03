@@ -16,6 +16,7 @@ public enum EntidadeAuditada {
 	RECEITA,
 	DESPESA,
 	CATEGORIA,
-	CENTRO_CUSTO
+	CENTRO_CUSTO,
+	CONTRATO
 
 }

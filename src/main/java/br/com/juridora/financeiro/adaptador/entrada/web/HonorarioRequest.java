@@ -41,10 +41,14 @@ record HonorarioRequest(
 		@Schema(example = "Ação trabalhista: 3 parcelas mensais")
 		@NotBlank(message = "A descrição do honorário é obrigatória.")
 		@Size(max = Honorario.TAMANHO_DESCRICAO, message = "A descrição do honorário deve ter até {max} caracteres.")
-		String descricao) {
+		String descricao,
+
+		@Schema(description = "Contrato vigente do mesmo cliente (e do mesmo processo, se o contrato tiver um), "
+				+ "opcional (HU31). Os honorários do contrato somam até o valor dele.")
+		UUID contratoId) {
 
 	SalvarHonorarioComando paraComando() {
-		return new SalvarHonorarioComando(clienteId, processoId, tipo, valor, descricao);
+		return new SalvarHonorarioComando(clienteId, processoId, tipo, valor, descricao, contratoId);
 	}
 
 }

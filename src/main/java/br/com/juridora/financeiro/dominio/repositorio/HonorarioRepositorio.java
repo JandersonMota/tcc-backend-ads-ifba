@@ -1,8 +1,11 @@
 package br.com.juridora.financeiro.dominio.repositorio;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroHonorarios;
 import br.com.juridora.financeiro.dominio.modelo.Honorario;
 import org.springframework.data.domain.Page;
@@ -30,5 +33,17 @@ public interface HonorarioRepositorio {
 
 	/** Apaga o honorário imediatamente. */
 	void excluir(Honorario honorario);
+
+	/**
+	 * Soma dos honorários do contrato (HU31), sem o honorário {@code exceto} (o que está sendo
+	 * editado; {@code null} para todos).
+	 */
+	Dinheiro somarDoContrato(UUID contratoId, UUID exceto);
+
+	/** A soma dos honorários de cada contrato informado; contrato sem honorário fica de fora. */
+	Map<UUID, Dinheiro> somarPorContrato(Collection<UUID> contratoIds);
+
+	/** {@code true} se o contrato tem algum honorário (HU31). */
+	boolean existeDoContrato(UUID contratoId);
 
 }

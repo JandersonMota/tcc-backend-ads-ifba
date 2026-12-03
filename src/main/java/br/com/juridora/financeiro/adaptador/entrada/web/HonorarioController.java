@@ -70,12 +70,13 @@ class HonorarioController {
 	@PreAuthorize("hasAuthority('FINANCEIRO_VISUALIZAR')")
 	@Operation(summary = "Lista os honorários",
 			description = "Do registrado mais recente para o mais antigo. clienteId e processoId filtram pelo vínculo; "
-					+ "tipo, pela forma de cobrança. sort aceita descricao, valor e criadoEm.")
+					+ "tipo, pela forma de cobrança; contratoId, pelo contrato (HU31). sort aceita descricao, valor e criadoEm.")
 	PagedModel<HonorarioResponse> listar(@RequestParam(required = false) UUID clienteId,
 			@RequestParam(required = false) UUID processoId,
 			@RequestParam(required = false) TipoHonorario tipo,
+			@RequestParam(required = false) UUID contratoId,
 			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
-		FiltroHonorarios filtro = new FiltroHonorarios(clienteId, processoId, tipo);
+		FiltroHonorarios filtro = new FiltroHonorarios(clienteId, processoId, tipo, contratoId);
 		return new PagedModel<>(consultar.listar(filtro, comOrdenacaoPermitida(pagina)).map(HonorarioResponse::de));
 	}
 
@@ -89,7 +90,8 @@ class HonorarioController {
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
 	@Operation(summary = "Registra um honorário",
 			description = "Cliente ativo e processo não desativado, obrigatórios; o processo precisa ter o "
-					+ "cliente entre os seus. Valor total maior que zero, com até duas casas decimais.")
+					+ "cliente entre os seus. Valor total maior que zero, com até duas casas decimais. "
+					+ "contratoId opcional: contrato vigente do mesmo cliente, somando até o valor dele (HU31).")
 	ResponseEntity<HonorarioResponse> registrar(@Valid @RequestBody HonorarioRequest request) {
 		DadosDoHonorario novo = registrar.registrar(request.paraComando());
 		return ResponseEntity.created(URI.create("/api/financeiro/honorarios/" + novo.id()))

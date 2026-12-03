@@ -1,10 +1,15 @@
 package br.com.juridora.financeiro.adaptador.saida.persistencia;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroHonorarios;
 import br.com.juridora.financeiro.dominio.modelo.Honorario;
 import br.com.juridora.financeiro.dominio.repositorio.HonorarioRepositorio;
@@ -54,6 +59,29 @@ class JpaHonorarioRepositorio implements HonorarioRepositorio {
 		spring.flush();
 	}
 
+	@Override
+	public Dinheiro somarDoContrato(UUID contratoId, UUID exceto) {
+		return new Dinheiro(exceto == null ? spring.somarDoContrato(contratoId)
+				: spring.somarDoContratoExceto(contratoId, exceto));
+	}
+
+	@Override
+	public Map<UUID, Dinheiro> somarPorContrato(Collection<UUID> contratoIds) {
+		Map<UUID, Dinheiro> somas = new HashMap<>();
+		if (contratoIds.isEmpty()) {
+			return somas;
+		}
+		for (Object[] linha : spring.somarPorContrato(contratoIds)) {
+			somas.put((UUID) linha[0], new Dinheiro((BigDecimal) linha[1]));
+		}
+		return somas;
+	}
+
+	@Override
+	public boolean existeDoContrato(UUID contratoId) {
+		return spring.existsByContratoId(contratoId);
+	}
+
 	private static Specification<Honorario> especificacao(FiltroHonorarios filtro) {
 		return (raiz, consulta, cb) -> {
 			List<Predicate> condicoes = new ArrayList<>();
@@ -65,6 +93,9 @@ class JpaHonorarioRepositorio implements HonorarioRepositorio {
 			}
 			if (filtro.tipo() != null) {
 				condicoes.add(cb.equal(raiz.get("tipo"), filtro.tipo()));
+			}
+			if (filtro.contratoId() != null) {
+				condicoes.add(cb.equal(raiz.get("contratoId"), filtro.contratoId()));
 			}
 			return cb.and(condicoes.toArray(Predicate[]::new));
 		};

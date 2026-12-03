@@ -3,15 +3,17 @@ package br.com.juridora.financeiro.aplicacao.casodeuso;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.DadosConta;
+import br.com.juridora.financeiro.DadosContrato;
 import br.com.juridora.financeiro.DadosHonorario;
 import br.com.juridora.financeiro.DadosPagamento;
 import br.com.juridora.financeiro.dominio.modelo.Conta;
 import br.com.juridora.financeiro.dominio.modelo.ContaPagar;
 import br.com.juridora.financeiro.dominio.modelo.ContaReceber;
+import br.com.juridora.financeiro.dominio.modelo.Contrato;
 import br.com.juridora.financeiro.dominio.modelo.Honorario;
 import br.com.juridora.financeiro.dominio.modelo.Pagamento;
 
-/** Apoio dos casos de uso: o retrato do honorário e das contas para os eventos. */
+/** Apoio dos casos de uso: o retrato do honorário, do contrato e das contas para os eventos. */
 final class Retratos {
 
 	private Retratos() {
@@ -19,7 +21,14 @@ final class Retratos {
 
 	static DadosHonorario dados(Honorario honorario) {
 		return new DadosHonorario(texto(honorario.getClienteId()), texto(honorario.getProcessoId()),
-				honorario.getTipo().name(), honorario.getValor().toString(), honorario.getDescricao());
+				honorario.getTipo().name(), honorario.getValor().toString(), honorario.getDescricao(),
+				texto(honorario.getContratoId()));
+	}
+
+	static DadosContrato dados(Contrato contrato) {
+		return new DadosContrato(texto(contrato.getClienteId()), texto(contrato.getProcessoId()), contrato.getObjeto(),
+				contrato.getValor().toString(), contrato.getInicio().toString(),
+				contrato.getFim() == null ? null : contrato.getFim().toString(), contrato.getStatus().name());
 	}
 
 	static DadosConta dados(ContaReceber conta) {

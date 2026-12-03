@@ -45,12 +45,16 @@ public class ExcluirProcessoCasoDeUso {
 	/**
 	 * @throws ProcessoNaoEncontradoException se não existir ou for de outro escritório
 	 * @throws ProcessoComHonorariosException se o processo tiver honorário (HU22)
+	 * @throws ProcessoComContratosException se o processo tiver contrato (HU31)
 	 */
 	@Transactional
 	public void excluir(UUID id) {
 		Processo processo = processos.buscarParaAlterar(id).orElseThrow(ProcessoNaoEncontradoException::new);
 		if (financeiro.possuiHonorarios(id)) {
 			throw new ProcessoComHonorariosException();
+		}
+		if (financeiro.possuiContratos(id)) {
+			throw new ProcessoComContratosException();
 		}
 		processos.excluir(processo);
 		eventos.publishEvent(new ProcessoExcluidoEvent(tenantContext.tenantAtual(), id,

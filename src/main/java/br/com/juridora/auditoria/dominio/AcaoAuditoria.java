@@ -93,7 +93,12 @@ public enum AcaoAuditoria {
 
 	CENTRO_CUSTO_CRIADO(EntidadeAuditada.CENTRO_CUSTO),
 	CENTRO_CUSTO_RENOMEADO(EntidadeAuditada.CENTRO_CUSTO),
-	CENTRO_CUSTO_EXCLUIDO(EntidadeAuditada.CENTRO_CUSTO);
+	CENTRO_CUSTO_EXCLUIDO(EntidadeAuditada.CENTRO_CUSTO),
+
+	CONTRATO_REGISTRADO(EntidadeAuditada.CONTRATO),
+	CONTRATO_ALTERADO(EntidadeAuditada.CONTRATO),
+	CONTRATO_STATUS_ALTERADO(EntidadeAuditada.CONTRATO),
+	CONTRATO_EXCLUIDO(EntidadeAuditada.CONTRATO);
 
 	private final EntidadeAuditada entidade;
 
