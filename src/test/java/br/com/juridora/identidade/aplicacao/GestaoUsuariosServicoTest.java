@@ -35,6 +35,7 @@ import br.com.juridora.identidade.dominio.UsuarioRepositorio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.util.unit.DataSize;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionOperations;
@@ -70,7 +71,7 @@ class GestaoUsuariosServicoTest {
 		when(usuarios.buscar(membro.getId())).thenReturn(Optional.of(membro));
 		when(usuarios.adicionar(any())).thenAnswer(chamada -> chamada.getArgument(0));
 		when(usuarios.atualizar(any())).thenAnswer(chamada -> chamada.getArgument(0));
-		when(escritorio.limitesDoPlano()).thenReturn(new LimitesDoPlano(LIMITE, 50, 50));
+		when(escritorio.limitesDoPlano()).thenReturn(new LimitesDoPlano(LIMITE, 50, 50, DataSize.ofGigabytes(1)));
 		when(autorizacao.grupoExiste(GRUPO)).thenReturn(true);
 		when(codificador.codificar(any())).thenReturn("hash-novo");
 	}

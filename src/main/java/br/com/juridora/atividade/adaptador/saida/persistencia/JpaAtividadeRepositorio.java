@@ -57,6 +57,11 @@ class JpaAtividadeRepositorio implements AtividadeRepositorio {
 	}
 
 	@Override
+	public Optional<Atividade> buscarParaVincular(UUID id) {
+		return spring.buscarComTravaDeLeitura(id);
+	}
+
+	@Override
 	public boolean possuiNaFilaDaEquipe(UUID equipeId) {
 		return spring.existsByEquipeIdAndResponsavelIdIsNull(equipeId);
 	}

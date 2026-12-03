@@ -7,6 +7,9 @@ target/
 # Segredos locais (nunca versionar)
 .env
 
+# Documentos anexados no ambiente local (HU33, armazenamento em disco)
+/dados/
+
 ### STS ###
 .apt_generated
 .classpath

@@ -22,4 +22,9 @@ interface SpringContratoRepositorio extends JpaRepository<Contrato, UUID>, JpaSp
 	@Query("select c from Contrato c where c.id = :id")
 	Optional<Contrato> buscarComTravaDeEscrita(UUID id);
 
+	/** {@code SELECT ... FOR SHARE}: impede a exclusão, mas não bloqueia outras leituras. */
+	@Lock(LockModeType.PESSIMISTIC_READ)
+	@Query("select c from Contrato c where c.id = :id")
+	Optional<Contrato> buscarComTravaDeLeitura(UUID id);
+
 }

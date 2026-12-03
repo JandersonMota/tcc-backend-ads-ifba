@@ -32,6 +32,11 @@ interface SpringAtividadeRepositorio extends JpaRepository<Atividade, UUID>, Jpa
 	@Query("select a from Atividade a where a.id = :id")
 	Optional<Atividade> buscarComTravaDeEscrita(UUID id);
 
+	/** {@code SELECT ... FOR SHARE}: impede a exclusão, mas não bloqueia outras leituras. */
+	@Lock(LockModeType.PESSIMISTIC_READ)
+	@Query("select a from Atividade a where a.id = :id")
+	Optional<Atividade> buscarComTravaDeLeitura(UUID id);
+
 	boolean existsByEquipeIdAndResponsavelIdIsNull(UUID equipeId);
 
 	@Modifying(clearAutomatically = true)

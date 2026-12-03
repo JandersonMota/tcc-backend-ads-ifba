@@ -26,6 +26,9 @@ public interface ContratoRepositorio {
 	 */
 	Optional<Contrato> buscarParaAlterar(UUID id);
 
+	/** Busca travando o contrato para leitura ({@code FOR SHARE}): impede a exclusão até o fim da transação. */
+	Optional<Contrato> buscarParaVincular(UUID id);
+
 	/** @param hoje para o filtro de vencidos */
 	Page<Contrato> listar(FiltroContratos filtro, LocalDate hoje, Pageable pagina);
 

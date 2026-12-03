@@ -34,6 +34,7 @@ import br.com.juridora.escritorio.LimitesDoPlano;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.util.unit.DataSize;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -66,7 +67,7 @@ class GestaoClientesServicoTest {
 		when(clientes.buscarComTravaDeEscrita(ana.getId())).thenReturn(Optional.of(ana));
 		when(clientes.adicionar(any())).thenAnswer(chamada -> comId(chamada.getArgument(0)));
 		when(clientes.atualizar(any())).thenAnswer(chamada -> chamada.getArgument(0));
-		when(escritorio.limitesDoPlano()).thenReturn(new LimitesDoPlano(2, LIMITE, 50));
+		when(escritorio.limitesDoPlano()).thenReturn(new LimitesDoPlano(2, LIMITE, 50, DataSize.ofGigabytes(1)));
 	}
 
 	@Test

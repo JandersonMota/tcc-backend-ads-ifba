@@ -37,6 +37,7 @@ import br.com.juridora.processo.dominio.repositorio.ProcessoRepositorio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.util.unit.DataSize;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -67,7 +68,7 @@ class ProcessoCasosDeUsoTest {
 		when(processos.buscarParaAlterar(existente.getId())).thenReturn(Optional.of(existente));
 		when(processos.adicionar(any())).thenAnswer(chamada -> comId(chamada.getArgument(0)));
 		when(processos.atualizar(any())).thenAnswer(chamada -> chamada.getArgument(0));
-		when(escritorio.limitesDoPlano()).thenReturn(new LimitesDoPlano(2, 50, LIMITE));
+		when(escritorio.limitesDoPlano()).thenReturn(new LimitesDoPlano(2, 50, LIMITE, DataSize.ofGigabytes(1)));
 	}
 
 	@Test
