@@ -2,6 +2,7 @@ package br.com.juridora.financeiro.adaptador.saida.persistencia;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -100,6 +101,18 @@ class JpaContaReceberRepositorio implements ContaReceberRepositorio {
 	@Override
 	public List<ContaReceber> abertasVencendoAte(LocalDate ate, int limite) {
 		return spring.abertasVencendoAte(ate, PageRequest.of(0, limite));
+	}
+
+	@Override
+	public Map<LocalDate, Dinheiro> emAbertoPorVencimento(LocalDate de, LocalDate ate) {
+		return Somas.menos(Somas.porChave(spring.valorDasAbertasPorVencimento(de, ate)),
+				Somas.porChave(spring.pagoDasAbertasPorVencimento(de, ate)));
+	}
+
+	@Override
+	public Dinheiro emAbertoAntesDe(LocalDate data) {
+		return Somas.valor(spring.valorDasAbertasAntesDe(data))
+				.subtrair(Somas.valor(spring.pagoDasAbertasAntesDe(data)));
 	}
 
 	private static Specification<ContaReceber> especificacao(FiltroContas filtro, LocalDate hoje) {

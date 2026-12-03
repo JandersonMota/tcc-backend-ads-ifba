@@ -2,6 +2,7 @@ package br.com.juridora.financeiro.dominio.repositorio;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -53,5 +54,29 @@ public interface LancamentoRepositorio {
 
 	/** Soma das despesas (avulsas e geradas por pagamento) com data no período, inclusive (HU26). */
 	Dinheiro somarDespesas(LocalDate de, LocalDate ate);
+
+	/** Soma das receitas com data antes do dia informado (saldo anterior do fluxo de caixa, HU32). */
+	Dinheiro somarReceitasAntesDe(LocalDate data);
+
+	/** Soma das despesas com data antes do dia informado (HU32). */
+	Dinheiro somarDespesasAntesDe(LocalDate data);
+
+	/** Receitas do período por dia; só os dias que têm receita (HU32). */
+	Map<LocalDate, Dinheiro> receitasPorDia(LocalDate de, LocalDate ate);
+
+	/** Despesas do período por dia; só os dias que têm despesa (HU32). */
+	Map<LocalDate, Dinheiro> despesasPorDia(LocalDate de, LocalDate ate);
+
+	/** Receitas do período por categoria; a chave nula junta as sem categoria (HU32). */
+	Map<UUID, Dinheiro> receitasPorCategoria(LocalDate de, LocalDate ate);
+
+	/** Despesas do período por categoria; a chave nula junta as sem categoria (HU32). */
+	Map<UUID, Dinheiro> despesasPorCategoria(LocalDate de, LocalDate ate);
+
+	/** Receitas do período por centro de custo; a chave nula junta as sem centro (HU32). */
+	Map<UUID, Dinheiro> receitasPorCentroCusto(LocalDate de, LocalDate ate);
+
+	/** Despesas do período por centro de custo; a chave nula junta as sem centro (HU32). */
+	Map<UUID, Dinheiro> despesasPorCentroCusto(LocalDate de, LocalDate ate);
 
 }

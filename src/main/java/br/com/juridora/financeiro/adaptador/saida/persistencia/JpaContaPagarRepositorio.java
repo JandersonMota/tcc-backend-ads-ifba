@@ -2,11 +2,13 @@ package br.com.juridora.financeiro.adaptador.saida.persistencia;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.ContaPagar;
+import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
 import br.com.juridora.financeiro.dominio.modelo.TotaisEmAberto;
 import br.com.juridora.financeiro.dominio.repositorio.ContaPagarRepositorio;
@@ -89,6 +91,18 @@ class JpaContaPagarRepositorio implements ContaPagarRepositorio {
 	@Override
 	public List<ContaPagar> abertasVencendoAte(LocalDate ate, int limite) {
 		return spring.abertasVencendoAte(ate, PageRequest.of(0, limite));
+	}
+
+	@Override
+	public Map<LocalDate, Dinheiro> emAbertoPorVencimento(LocalDate de, LocalDate ate) {
+		return Somas.menos(Somas.porChave(spring.valorDasAbertasPorVencimento(de, ate)),
+				Somas.porChave(spring.pagoDasAbertasPorVencimento(de, ate)));
+	}
+
+	@Override
+	public Dinheiro emAbertoAntesDe(LocalDate data) {
+		return Somas.valor(spring.valorDasAbertasAntesDe(data))
+				.subtrair(Somas.valor(spring.pagoDasAbertasAntesDe(data)));
 	}
 
 	private static Specification<ContaPagar> especificacao(FiltroContas filtro, LocalDate hoje) {

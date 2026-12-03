@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,6 +46,46 @@ class JpaLancamentoRepositorio implements LancamentoRepositorio {
 	@Override
 	public Dinheiro somarDespesas(LocalDate de, LocalDate ate) {
 		return new Dinheiro(despesas.somarNoPeriodo(de, ate));
+	}
+
+	@Override
+	public Dinheiro somarReceitasAntesDe(LocalDate data) {
+		return new Dinheiro(receitas.somarAntesDe(data));
+	}
+
+	@Override
+	public Dinheiro somarDespesasAntesDe(LocalDate data) {
+		return new Dinheiro(despesas.somarAntesDe(data));
+	}
+
+	@Override
+	public Map<LocalDate, Dinheiro> receitasPorDia(LocalDate de, LocalDate ate) {
+		return Somas.porChave(receitas.somarPorDia(de, ate));
+	}
+
+	@Override
+	public Map<LocalDate, Dinheiro> despesasPorDia(LocalDate de, LocalDate ate) {
+		return Somas.porChave(despesas.somarPorDia(de, ate));
+	}
+
+	@Override
+	public Map<UUID, Dinheiro> receitasPorCategoria(LocalDate de, LocalDate ate) {
+		return Somas.porChave(receitas.somarPorCategoria(de, ate));
+	}
+
+	@Override
+	public Map<UUID, Dinheiro> despesasPorCategoria(LocalDate de, LocalDate ate) {
+		return Somas.porChave(despesas.somarPorCategoria(de, ate));
+	}
+
+	@Override
+	public Map<UUID, Dinheiro> receitasPorCentroCusto(LocalDate de, LocalDate ate) {
+		return Somas.porChave(receitas.somarPorCentroCusto(de, ate));
+	}
+
+	@Override
+	public Map<UUID, Dinheiro> despesasPorCentroCusto(LocalDate de, LocalDate ate) {
+		return Somas.porChave(despesas.somarPorCentroCusto(de, ate));
 	}
 
 	@Override

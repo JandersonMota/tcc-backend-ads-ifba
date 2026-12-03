@@ -2,10 +2,12 @@ package br.com.juridora.financeiro.dominio.repositorio;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.dominio.modelo.ContaPagar;
+import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroContas;
 import br.com.juridora.financeiro.dominio.modelo.TotaisEmAberto;
 import org.springframework.data.domain.Page;
@@ -51,5 +53,14 @@ public interface ContaPagarRepositorio {
 
 	/** As primeiras contas abertas com vencimento até {@code ate} (inclusive as atrasadas), do vencimento mais antigo. */
 	List<ContaPagar> abertasVencendoAte(LocalDate ate, int limite);
+
+	/**
+	 * O que falta pagar das contas abertas que vencem no período, por dia de vencimento; só os dias
+	 * com conta (fluxo de caixa previsto, HU32).
+	 */
+	Map<LocalDate, Dinheiro> emAbertoPorVencimento(LocalDate de, LocalDate ate);
+
+	/** O que falta pagar das contas abertas com vencimento antes do dia informado (HU32). */
+	Dinheiro emAbertoAntesDe(LocalDate data);
 
 }

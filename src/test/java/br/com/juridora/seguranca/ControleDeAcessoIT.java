@@ -393,6 +393,13 @@ class ControleDeAcessoIT {
 				new Rota("cancelar contrato", "FINANCEIRO_EDITAR", t -> api.acionar(t, contrato + "/cancelar")),
 				new Rota("excluir contrato", "FINANCEIRO_EXCLUIR",
 						t -> api.excluir(t, CONTRATOS + "/" + api.contrato(proprietario))),
+				// Relatórios (HU32).
+				new Rota("fluxo de caixa", "FINANCEIRO_VISUALIZAR",
+						t -> api.obter(t, "/api/financeiro/relatorios/fluxo-de-caixa")),
+				new Rota("relatório por categoria", "FINANCEIRO_VISUALIZAR",
+						t -> api.obter(t, "/api/financeiro/relatorios/por-categoria?formato=csv")),
+				new Rota("relatório por centro de custo", "FINANCEIRO_VISUALIZAR",
+						t -> api.obter(t, "/api/financeiro/relatorios/por-centro-custo")),
 				// Dashboard (HU26).
 				new Rota("ver dashboard", "DASHBOARD_VISUALIZAR", t -> api.obter(t, "/api/painel")));
 	}
