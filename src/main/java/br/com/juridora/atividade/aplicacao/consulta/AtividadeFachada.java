@@ -2,15 +2,18 @@ package br.com.juridora.atividade.aplicacao.consulta;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import br.com.juridora.atividade.AtividadeApi;
 import br.com.juridora.atividade.AtividadeResumo;
+import br.com.juridora.atividade.EquipeResumo;
 import br.com.juridora.atividade.IndicadoresDeAtividades;
 import br.com.juridora.atividade.dominio.modelo.Atividade;
 import br.com.juridora.atividade.dominio.modelo.ContagemDePendentes;
 import br.com.juridora.atividade.dominio.modelo.FiltroAtividades;
 import br.com.juridora.atividade.dominio.repositorio.AtividadeRepositorio;
+import br.com.juridora.atividade.dominio.repositorio.EquipeRepositorio;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,8 +24,11 @@ class AtividadeFachada implements AtividadeApi {
 
 	private final AtividadeRepositorio atividades;
 
-	AtividadeFachada(AtividadeRepositorio atividades) {
+	private final EquipeRepositorio equipes;
+
+	AtividadeFachada(AtividadeRepositorio atividades, EquipeRepositorio equipes) {
 		this.atividades = atividades;
+		this.equipes = equipes;
 	}
 
 	@Override
@@ -52,6 +58,13 @@ class AtividadeFachada implements AtividadeApi {
 	@Transactional
 	public boolean travarParaVinculo(UUID atividadeId) {
 		return atividadeId != null && atividades.buscarParaVincular(atividadeId).isPresent();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<EquipeResumo> equipe(UUID equipeId) {
+		return equipeId == null ? Optional.empty()
+				: equipes.buscar(equipeId).map(e -> new EquipeResumo(e.getId(), e.getNome(), e.getMembroIds()));
 	}
 
 	private static AtividadeResumo resumo(Atividade atividade) {

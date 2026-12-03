@@ -53,7 +53,7 @@ public class ComentarAtividadeCasoDeUso {
 		ComentarioAtividade comentario = comentarios.adicionar(atividade.comentar(texto));
 		eventos.publishEvent(new AtividadeComentadaEvent(tenantContext.tenantAtual(), atividadeId,
 				atividade.getTitulo(), comentario.getId(), comentario.getTexto(), tenantContext.usuarioAtual(),
-				relogio.instant()));
+				atividade.getResponsavelId(), relogio.instant()));
 		return DadosDoComentario.de(comentario);
 	}
 
