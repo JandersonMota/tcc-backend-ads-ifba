@@ -10,15 +10,17 @@ import br.com.juridora.financeiro.dominio.modelo.OrigemLancamento;
 
 /**
  * Receita ou despesa nas respostas (HU25); o valor vem com duas casas (RN22). {@code origem} diz se
- * é avulsa ou gerada por um pagamento de conta ({@code pagamentoId}).
+ * é avulsa ou gerada por um pagamento de conta ({@code pagamentoId}); a gerada herda a categoria e o
+ * centro de custo da conta (HU31).
  */
 record LancamentoResponse(UUID id, String descricao, BigDecimal valor, LocalDate data, OrigemLancamento origem,
-		UUID pagamentoId, UUID criadoPor, Instant criadoEm, Instant atualizadoEm) {
+		UUID pagamentoId, UUID categoriaId, UUID centroCustoId, UUID criadoPor, Instant criadoEm,
+		Instant atualizadoEm) {
 
 	static LancamentoResponse de(DadosDoLancamento lancamento) {
 		return new LancamentoResponse(lancamento.id(), lancamento.descricao(), lancamento.valor(), lancamento.data(),
-				lancamento.origem(), lancamento.pagamentoId(), lancamento.criadoPor(), lancamento.criadoEm(),
-				lancamento.atualizadoEm());
+				lancamento.origem(), lancamento.pagamentoId(), lancamento.categoriaId(), lancamento.centroCustoId(),
+				lancamento.criadoPor(), lancamento.criadoEm(), lancamento.atualizadoEm());
 	}
 
 }

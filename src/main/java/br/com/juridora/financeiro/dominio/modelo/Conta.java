@@ -45,6 +45,14 @@ public abstract class Conta extends EntidadeTenant {
 	@Column(nullable = false, length = 10)
 	private StatusConta status;
 
+	/** Categoria do tipo da conta (receita ou despesa), opcional (HU31). */
+	@Column(name = "categoria_id")
+	private UUID categoriaId;
+
+	/** Centro de custo, opcional (HU31). */
+	@Column(name = "centro_custo_id")
+	private UUID centroCustoId;
+
 	protected Conta() {
 	}
 
@@ -133,6 +141,30 @@ public abstract class Conta extends EntidadeTenant {
 	/** Quanto falta pagar; zero na conta paga. */
 	public Dinheiro saldo() {
 		return getValor().subtrair(valorPago());
+	}
+
+	// --------------------------------------------------------- classificação (HU31)
+
+	/**
+	 * Troca a categoria e o centro de custo, em qualquer status: classificar não muda valores, por
+	 * isso vale também para a conta paga ou cancelada (os relatórios dependem dela). Quem chama
+	 * confere se existem e se a categoria é do tipo da conta, e leva a classificação às receitas ou
+	 * despesas geradas pelos pagamentos.
+	 *
+	 * @return {@code true} se algo mudou
+	 */
+	public boolean classificar(Classificacao classificacao) {
+		Classificacao nova = classificacao == null ? Classificacao.NENHUMA : classificacao;
+		if (nova.equals(getClassificacao())) {
+			return false;
+		}
+		this.categoriaId = nova.categoriaId();
+		this.centroCustoId = nova.centroCustoId();
+		return true;
+	}
+
+	public Classificacao getClassificacao() {
+		return new Classificacao(categoriaId, centroCustoId);
 	}
 
 	// --------------------------------------------------------------- status

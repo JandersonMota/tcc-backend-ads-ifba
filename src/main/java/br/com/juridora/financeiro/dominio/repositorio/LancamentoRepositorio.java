@@ -1,9 +1,11 @@
 package br.com.juridora.financeiro.dominio.repositorio;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
+import br.com.juridora.financeiro.dominio.modelo.Classificacao;
 import br.com.juridora.financeiro.dominio.modelo.Despesa;
 import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroLancamentos;
@@ -39,6 +41,12 @@ public interface LancamentoRepositorio {
 	Optional<Receita> receitaDoPagamento(UUID pagamentoId);
 
 	Optional<Despesa> despesaDoPagamento(UUID pagamentoId);
+
+	/** Dá às receitas geradas pelos pagamentos a classificação da conta (HU31). */
+	void classificarReceitasDosPagamentos(Collection<UUID> pagamentoIds, Classificacao classificacao);
+
+	/** Dá às despesas geradas pelos pagamentos a classificação da conta (HU31). */
+	void classificarDespesasDosPagamentos(Collection<UUID> pagamentoIds, Classificacao classificacao);
 
 	/** Soma das receitas (avulsas e geradas por pagamento) com data no período, inclusive (HU26). */
 	Dinheiro somarReceitas(LocalDate de, LocalDate ate);

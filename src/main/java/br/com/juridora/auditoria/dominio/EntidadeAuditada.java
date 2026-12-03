@@ -14,6 +14,8 @@ public enum EntidadeAuditada {
 	CONTA_RECEBER,
 	CONTA_PAGAR,
 	RECEITA,
-	DESPESA
+	DESPESA,
+	CATEGORIA,
+	CENTRO_CUSTO
 
 }

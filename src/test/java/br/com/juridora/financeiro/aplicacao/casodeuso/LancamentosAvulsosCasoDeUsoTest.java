@@ -36,6 +36,7 @@ import br.com.juridora.financeiro.dominio.modelo.LancamentoNaoEncontradoExceptio
 import br.com.juridora.financeiro.dominio.modelo.OrigemLancamento;
 import br.com.juridora.financeiro.dominio.modelo.Pagamento;
 import br.com.juridora.financeiro.dominio.modelo.Receita;
+import br.com.juridora.financeiro.dominio.repositorio.ClassificacaoRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.LancamentoRepositorio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,8 +55,9 @@ class LancamentosAvulsosCasoDeUsoTest {
 	private final LancamentoRepositorio lancamentos = mock(LancamentoRepositorio.class);
 	private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
 	private final TenantContext tenantContext = new TenantContext();
-	private final LancamentosAvulsosCasoDeUso avulsos = new LancamentosAvulsosCasoDeUso(lancamentos, tenantContext,
-			eventos, Clock.fixed(AGORA, ZoneOffset.UTC));
+	private final LancamentosAvulsosCasoDeUso avulsos = new LancamentosAvulsosCasoDeUso(lancamentos,
+			new ConferenciaDaClassificacao(mock(ClassificacaoRepositorio.class)), tenantContext, eventos,
+			Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	@BeforeEach
 	void preparar() {

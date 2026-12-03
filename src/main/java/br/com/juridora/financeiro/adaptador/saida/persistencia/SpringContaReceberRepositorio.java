@@ -22,6 +22,10 @@ interface SpringContaReceberRepositorio
 
 	boolean existsByHonorarioId(UUID honorarioId);
 
+	boolean existsByCategoriaId(UUID categoriaId);
+
+	boolean existsByCentroCustoId(UUID centroCustoId);
+
 	/** {@code SELECT ... FOR UPDATE}. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from ContaReceber c where c.id = :id")

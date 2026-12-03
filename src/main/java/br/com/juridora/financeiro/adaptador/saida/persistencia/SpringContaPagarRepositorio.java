@@ -16,6 +16,10 @@ import org.springframework.data.jpa.repository.Query;
 /** Spring Data de {@link ContaPagar}; filtrado pelo tenant da sessão ({@code @TenantId}) e pelo RLS. */
 interface SpringContaPagarRepositorio extends JpaRepository<ContaPagar, UUID>, JpaSpecificationExecutor<ContaPagar> {
 
+	boolean existsByCategoriaId(UUID categoriaId);
+
+	boolean existsByCentroCustoId(UUID centroCustoId);
+
 	/** {@code SELECT ... FOR UPDATE}. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from ContaPagar c where c.id = :id")

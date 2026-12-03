@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.casodeuso.AlterarContaReceberCasoDeUso;
 import br.com.juridora.financeiro.aplicacao.casodeuso.CancelarContaCasoDeUso;
+import br.com.juridora.financeiro.aplicacao.casodeuso.ClassificarContaCasoDeUso;
 import br.com.juridora.financeiro.aplicacao.casodeuso.ExcluirContaCasoDeUso;
 import br.com.juridora.financeiro.aplicacao.casodeuso.RegistrarContaReceberCasoDeUso;
 import br.com.juridora.financeiro.aplicacao.consulta.ConsultarContasCasoDeUso;
@@ -54,14 +55,18 @@ class ContaReceberController {
 
 	private final CancelarContaCasoDeUso cancelar;
 
+	private final ClassificarContaCasoDeUso classificar;
+
 	private final ExcluirContaCasoDeUso excluir;
 
 	ContaReceberController(ConsultarContasCasoDeUso consultar, RegistrarContaReceberCasoDeUso registrar,
-			AlterarContaReceberCasoDeUso alterar, CancelarContaCasoDeUso cancelar, ExcluirContaCasoDeUso excluir) {
+			AlterarContaReceberCasoDeUso alterar, CancelarContaCasoDeUso cancelar,
+			ClassificarContaCasoDeUso classificar, ExcluirContaCasoDeUso excluir) {
 		this.consultar = consultar;
 		this.registrar = registrar;
 		this.alterar = alterar;
 		this.cancelar = cancelar;
+		this.classificar = classificar;
 		this.excluir = excluir;
 	}
 
@@ -70,15 +75,18 @@ class ContaReceberController {
 	@Operation(summary = "Lista as contas a receber",
 			description = "Do vencimento mais próximo para o mais distante. status aceita um ou mais de ABERTA, "
 					+ "ATRASADA (aberta vencida), PAGA e CANCELADA; vencimentoDe e vencimentoAte limitam o período; "
-					+ "clienteId e honorarioId filtram pelo vínculo. sort aceita vencimento, valor, descricao e "
-					+ "criadoEm.")
+					+ "clienteId e honorarioId filtram pelo vínculo; categoriaId e centroCustoId, pela classificação "
+					+ "(HU31). sort aceita vencimento, valor, descricao e criadoEm.")
 	PagedModel<ContaReceberResponse> listar(@RequestParam(required = false) Set<StatusConta> status,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimentoDe,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimentoAte,
 			@RequestParam(required = false) UUID clienteId,
 			@RequestParam(required = false) UUID honorarioId,
+			@RequestParam(required = false) UUID categoriaId,
+			@RequestParam(required = false) UUID centroCustoId,
 			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
-		FiltroContas filtro = new FiltroContas(status, vencimentoDe, vencimentoAte, clienteId, honorarioId, null);
+		FiltroContas filtro = new FiltroContas(status, vencimentoDe, vencimentoAte, clienteId, honorarioId, null,
+				categoriaId, centroCustoId);
 		return new PagedModel<>(consultar.listarReceber(filtro, OrdenacaoDeContas.permitida(pagina))
 				.map(ContaReceberResponse::de));
 	}
@@ -103,9 +111,19 @@ class ContaReceberController {
 	@PutMapping("/{id}")
 	@PreAuthorize("hasAuthority('FINANCEIRO_EDITAR')")
 	@Operation(summary = "Substitui os dados da conta a receber",
-			description = "Só aberta ou atrasada (RN21). Honorário ausente desvincula.")
+			description = "Só aberta ou atrasada (RN21). Honorário, categoria ou centro de custo ausente desvincula; "
+					+ "a classificação nova passa também às receitas já geradas pelos recebimentos.")
 	ContaReceberResponse alterar(@PathVariable UUID id, @Valid @RequestBody ContaReceberRequest request) {
 		return ContaReceberResponse.de(alterar.alterar(id, request.paraComando()));
+	}
+
+	@PutMapping("/{id}/classificacao")
+	@PreAuthorize("hasAuthority('FINANCEIRO_EDITAR')")
+	@Operation(summary = "Classifica a conta a receber",
+			description = "Substitui só a categoria (de receita) e o centro de custo, em qualquer status, inclusive "
+					+ "paga ou cancelada (HU31); ausente tira. As receitas já geradas pelos recebimentos acompanham.")
+	ContaReceberResponse classificar(@PathVariable UUID id, @Valid @RequestBody ClassificacaoRequest request) {
+		return ContaReceberResponse.de(classificar.classificarReceber(id, request.paraClassificacao()));
 	}
 
 	@PostMapping("/{id}/cancelar")

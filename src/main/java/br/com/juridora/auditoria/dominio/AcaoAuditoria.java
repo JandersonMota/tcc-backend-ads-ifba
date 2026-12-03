@@ -85,7 +85,15 @@ public enum AcaoAuditoria {
 
 	DESPESA_REGISTRADA(EntidadeAuditada.DESPESA),
 	DESPESA_ALTERADA(EntidadeAuditada.DESPESA),
-	DESPESA_EXCLUIDA(EntidadeAuditada.DESPESA);
+	DESPESA_EXCLUIDA(EntidadeAuditada.DESPESA),
+
+	CATEGORIA_CRIADA(EntidadeAuditada.CATEGORIA),
+	CATEGORIA_RENOMEADA(EntidadeAuditada.CATEGORIA),
+	CATEGORIA_EXCLUIDA(EntidadeAuditada.CATEGORIA),
+
+	CENTRO_CUSTO_CRIADO(EntidadeAuditada.CENTRO_CUSTO),
+	CENTRO_CUSTO_RENOMEADO(EntidadeAuditada.CENTRO_CUSTO),
+	CENTRO_CUSTO_EXCLUIDO(EntidadeAuditada.CENTRO_CUSTO);
 
 	private final EntidadeAuditada entidade;
 

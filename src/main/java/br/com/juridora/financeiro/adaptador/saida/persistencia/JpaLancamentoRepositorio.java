@@ -2,10 +2,12 @@ package br.com.juridora.financeiro.adaptador.saida.persistencia;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import br.com.juridora.financeiro.dominio.modelo.Classificacao;
 import br.com.juridora.financeiro.dominio.modelo.Despesa;
 import br.com.juridora.financeiro.dominio.modelo.Dinheiro;
 import br.com.juridora.financeiro.dominio.modelo.FiltroLancamentos;
@@ -98,6 +100,22 @@ class JpaLancamentoRepositorio implements LancamentoRepositorio {
 		return despesas.findByPagamentoId(pagamentoId);
 	}
 
+	@Override
+	public void classificarReceitasDosPagamentos(Collection<UUID> pagamentoIds, Classificacao classificacao) {
+		if (!pagamentoIds.isEmpty()) {
+			receitas.classificarDosPagamentos(pagamentoIds, classificacao.categoriaId(),
+					classificacao.centroCustoId());
+		}
+	}
+
+	@Override
+	public void classificarDespesasDosPagamentos(Collection<UUID> pagamentoIds, Classificacao classificacao) {
+		if (!pagamentoIds.isEmpty()) {
+			despesas.classificarDosPagamentos(pagamentoIds, classificacao.categoriaId(),
+					classificacao.centroCustoId());
+		}
+	}
+
 	private static <L extends Lancamento> Specification<L> especificacao(FiltroLancamentos filtro) {
 		return (raiz, consulta, cb) -> {
 			List<Predicate> condicoes = new ArrayList<>();
@@ -112,6 +130,12 @@ class JpaLancamentoRepositorio implements LancamentoRepositorio {
 			}
 			else if (filtro.origem() == OrigemLancamento.PAGAMENTO) {
 				condicoes.add(cb.isNotNull(raiz.get("pagamentoId")));
+			}
+			if (filtro.categoriaId() != null) {
+				condicoes.add(cb.equal(raiz.get("categoriaId"), filtro.categoriaId()));
+			}
+			if (filtro.centroCustoId() != null) {
+				condicoes.add(cb.equal(raiz.get("centroCustoId"), filtro.centroCustoId()));
 			}
 			return cb.and(condicoes.toArray(Predicate[]::new));
 		};

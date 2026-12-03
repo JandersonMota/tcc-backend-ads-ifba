@@ -82,6 +82,10 @@ class ControleDeAcessoIT {
 
 	UUID despesaAlvo;
 
+	UUID categoriaAlvo;
+
+	UUID centroCustoAlvo;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -105,6 +109,8 @@ class ControleDeAcessoIT {
 		contaPagarAlvo = api.contaPagar(proprietario);
 		receitaAlvo = api.lancamento(proprietario, "receitas");
 		despesaAlvo = api.lancamento(proprietario, "despesas");
+		categoriaAlvo = api.categoria(proprietario, "RECEITA");
+		centroCustoAlvo = api.centroCusto(proprietario);
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -129,6 +135,8 @@ class ControleDeAcessoIT {
 		String contaPagar = CONTAS_PAGAR + "/" + contaPagarAlvo;
 		String receita = "/api/financeiro/receitas/" + receitaAlvo;
 		String despesa = "/api/financeiro/despesas/" + despesaAlvo;
+		String categoria = "/api/financeiro/categorias/" + categoriaAlvo;
+		String centroCusto = "/api/financeiro/centros-custo/" + centroCustoAlvo;
 		return List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
@@ -330,6 +338,31 @@ class ControleDeAcessoIT {
 				new Rota("editar despesa", "FINANCEIRO_EDITAR", t -> api.alterar(t, despesa, lancamento("70"))),
 				new Rota("excluir despesa", "FINANCEIRO_EXCLUIR",
 						t -> api.excluir(t, "/api/financeiro/despesas/" + api.lancamento(proprietario, "despesas"))),
+				// Categorias e centros de custo (HU31): um novo a cada exclusão.
+				new Rota("listar categorias", "FINANCEIRO_VISUALIZAR",
+						t -> api.obter(t, "/api/financeiro/categorias")),
+				new Rota("buscar categoria", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, categoria)),
+				new Rota("criar categoria", "FINANCEIRO_CRIAR",
+						t -> api.criarCategoria(t, "Categoria " + UUID.randomUUID(), "DESPESA")),
+				new Rota("renomear categoria", "FINANCEIRO_EDITAR",
+						t -> api.alterar(t, categoria, "{\"nome\": \"" + UUID.randomUUID() + "\"}")),
+				new Rota("excluir categoria", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, "/api/financeiro/categorias/" + api.categoria(proprietario, "RECEITA"))),
+				new Rota("listar centros de custo", "FINANCEIRO_VISUALIZAR",
+						t -> api.obter(t, "/api/financeiro/centros-custo")),
+				new Rota("buscar centro de custo", "FINANCEIRO_VISUALIZAR", t -> api.obter(t, centroCusto)),
+				new Rota("criar centro de custo", "FINANCEIRO_CRIAR",
+						t -> api.criarCentroCusto(t, "Centro " + UUID.randomUUID())),
+				new Rota("renomear centro de custo", "FINANCEIRO_EDITAR",
+						t -> api.alterar(t, centroCusto, "{\"nome\": \"" + UUID.randomUUID() + "\"}")),
+				new Rota("excluir centro de custo", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, "/api/financeiro/centros-custo/" + api.centroCusto(proprietario))),
+				new Rota("classificar conta a receber", "FINANCEIRO_EDITAR",
+						t -> api.alterar(t, contaReceber + "/classificacao",
+								"{\"categoriaId\": \"" + categoriaAlvo + "\"}")),
+				new Rota("classificar conta a pagar", "FINANCEIRO_EDITAR",
+						t -> api.alterar(t, contaPagar + "/classificacao",
+								"{\"centroCustoId\": \"" + centroCustoAlvo + "\"}")),
 				// Dashboard (HU26).
 				new Rota("ver dashboard", "DASHBOARD_VISUALIZAR", t -> api.obter(t, "/api/painel")));
 	}
@@ -468,6 +501,8 @@ class ControleDeAcessoIT {
 		String contaPagar = CONTAS_PAGAR + "/" + api.contaPagar(outro);
 		String receita = "/api/financeiro/receitas/" + api.lancamento(outro, "receitas");
 		String despesa = "/api/financeiro/despesas/" + api.lancamento(outro, "despesas");
+		String categoria = "/api/financeiro/categorias/" + api.categoria(outro, "RECEITA");
+		String centroCusto = "/api/financeiro/centros-custo/" + api.centroCusto(outro);
 		UUID clienteProprio = api.cliente(proprietario);
 
 		List<MvcTestResult> respostas = List.of(
@@ -539,6 +574,14 @@ class ControleDeAcessoIT {
 				api.obter(proprietario, despesa),
 				api.alterar(proprietario, despesa, lancamento("1")),
 				api.excluir(proprietario, despesa),
+				api.obter(proprietario, categoria),
+				api.alterar(proprietario, categoria, "{\"nome\": \"Invadida\"}"),
+				api.excluir(proprietario, categoria),
+				api.obter(proprietario, centroCusto),
+				api.alterar(proprietario, centroCusto, "{\"nome\": \"Invadido\"}"),
+				api.excluir(proprietario, centroCusto),
+				api.alterar(proprietario, contaReceber + "/classificacao", "{}"),
+				api.alterar(proprietario, contaPagar + "/classificacao", "{}"),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

@@ -55,15 +55,18 @@ class ReceitaController {
 	@PreAuthorize("hasAuthority('FINANCEIRO_VISUALIZAR')")
 	@Operation(summary = "Lista as receitas",
 			description = "Da data mais recente para a mais antiga. dataDe e dataAte limitam o período; origem "
-					+ "(AVULSA ou PAGAMENTO) separa as lançadas à mão das geradas por recebimento. sort aceita data, "
-					+ "valor, descricao e criadoEm.")
+					+ "(AVULSA ou PAGAMENTO) separa as lançadas à mão das geradas por recebimento; categoriaId e "
+					+ "centroCustoId filtram pela classificação (HU31). sort aceita data, valor, descricao e criadoEm.")
 	PagedModel<LancamentoResponse> listar(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataDe,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataAte,
 			@RequestParam(required = false) OrigemLancamento origem,
+			@RequestParam(required = false) UUID categoriaId,
+			@RequestParam(required = false) UUID centroCustoId,
 			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
-		return new PagedModel<>(consultar.listarReceitas(new FiltroLancamentos(dataDe, dataAte, origem),
-				OrdenacaoDeLancamentos.permitida(pagina)).map(LancamentoResponse::de));
+		FiltroLancamentos filtro = new FiltroLancamentos(dataDe, dataAte, origem, categoriaId, centroCustoId);
+		return new PagedModel<>(consultar.listarReceitas(filtro, OrdenacaoDeLancamentos.permitida(pagina))
+				.map(LancamentoResponse::de));
 	}
 
 	@GetMapping("/{id}")

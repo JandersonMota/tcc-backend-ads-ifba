@@ -456,6 +456,34 @@ public final class ApoioApi {
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
 
+	// ------------------------------------------ categorias e centros de custo (HU31)
+
+	/** {@code POST /api/financeiro/categorias}; tipo {@code RECEITA} ou {@code DESPESA}. */
+	public MvcTestResult criarCategoria(String token, String nome, String tipo) {
+		return postar(token, "/api/financeiro/categorias", """
+				{"nome": "%s", "tipo": "%s"}""".formatted(nome, tipo));
+	}
+
+	/** Categoria de nome único do tipo, que precisa dar certo; devolve o ID. */
+	public UUID categoria(String token, String tipo) {
+		MvcTestResult resposta = criarCategoria(token, "Categoria " + UUID.randomUUID(), tipo);
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
+	/** {@code POST /api/financeiro/centros-custo}. */
+	public MvcTestResult criarCentroCusto(String token, String nome) {
+		return postar(token, "/api/financeiro/centros-custo", """
+				{"nome": "%s"}""".formatted(nome));
+	}
+
+	/** Centro de custo de nome único, que precisa dar certo; devolve o ID. */
+	public UUID centroCusto(String token) {
+		MvcTestResult resposta = criarCentroCusto(token, "Centro " + UUID.randomUUID());
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
+
 	private static String json(UUID id) {
 		return id == null ? "null" : "\"" + id + "\"";
 	}
