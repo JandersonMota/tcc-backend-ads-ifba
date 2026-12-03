@@ -564,6 +564,7 @@ class ControleDeAcessoIT {
 		});
 		// Só o que é do próprio usuário dispensa permissão.
 		assertThat(api.perfil(semPermissoes)).hasStatus(HttpStatus.OK);
+		assertThat(api.obter(semPermissoes, "/api/escritorio")).hasStatus(HttpStatus.OK);
 		assertThat(api.obter(semPermissoes, "/api/notificacoes")).hasStatus(HttpStatus.OK);
 		assertThat(api.obter(semPermissoes, "/api/notificacoes/contagem")).hasStatus(HttpStatus.OK);
 		assertThat(api.acionar(semPermissoes, "/api/notificacoes/marcar-todas-como-lidas")).hasStatus(HttpStatus.OK);
