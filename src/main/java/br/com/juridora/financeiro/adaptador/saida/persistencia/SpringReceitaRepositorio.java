@@ -3,6 +3,7 @@ package br.com.juridora.financeiro.adaptador.saida.persistencia;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,5 +31,24 @@ interface SpringReceitaRepositorio extends JpaRepository<Receita, UUID>, JpaSpec
 
 	@Query("select coalesce(sum(r.valor), 0) from Receita r where r.data between :de and :ate")
 	BigDecimal somarNoPeriodo(LocalDate de, LocalDate ate);
+
+	@Query("select coalesce(sum(r.valor), 0) from Receita r where r.data < :data")
+	BigDecimal somarAntesDe(LocalDate data);
+
+	/** Linhas {@code [data, soma]} dos dias do período que têm receita (HU32). */
+	@Query("select r.data, sum(r.valor) from Receita r where r.data between :de and :ate group by r.data")
+	List<Object[]> somarPorDia(LocalDate de, LocalDate ate);
+
+	/** Linhas {@code [categoriaId, soma]} do período; a categoria nula junta as sem categoria (HU32). */
+	@Query("""
+			select r.categoriaId, sum(r.valor) from Receita r
+			where r.data between :de and :ate group by r.categoriaId""")
+	List<Object[]> somarPorCategoria(LocalDate de, LocalDate ate);
+
+	/** Linhas {@code [centroCustoId, soma]} do período; o centro nulo junta os sem centro de custo (HU32). */
+	@Query("""
+			select r.centroCustoId, sum(r.valor) from Receita r
+			where r.data between :de and :ate group by r.centroCustoId""")
+	List<Object[]> somarPorCentroCusto(LocalDate de, LocalDate ate);
 
 }

@@ -73,4 +73,30 @@ interface SpringContaReceberRepositorio
 			order by c.vencimento, c.id""")
 	List<ContaReceber> abertasVencendoAte(LocalDate ate, Pageable pagina);
 
+	/** Linhas {@code [vencimento, valor]} das contas abertas que vencem no período (HU32). */
+	@Query("""
+			select c.vencimento, sum(c.valor) from ContaReceber c
+			where c.status = br.com.juridora.financeiro.dominio.modelo.StatusConta.ABERTA
+			  and c.vencimento between :de and :ate
+			group by c.vencimento""")
+	List<Object[]> valorDasAbertasPorVencimento(LocalDate de, LocalDate ate);
+
+	/** Linhas {@code [vencimento, pago]} das contas abertas que vencem no período (HU32). */
+	@Query("""
+			select c.vencimento, sum(p.valor) from ContaReceber c join c.pagamentos p
+			where c.status = br.com.juridora.financeiro.dominio.modelo.StatusConta.ABERTA
+			  and c.vencimento between :de and :ate
+			group by c.vencimento""")
+	List<Object[]> pagoDasAbertasPorVencimento(LocalDate de, LocalDate ate);
+
+	@Query("""
+			select coalesce(sum(c.valor), 0) from ContaReceber c
+			where c.status = br.com.juridora.financeiro.dominio.modelo.StatusConta.ABERTA and c.vencimento < :data""")
+	BigDecimal valorDasAbertasAntesDe(LocalDate data);
+
+	@Query("""
+			select coalesce(sum(p.valor), 0) from ContaReceber c join c.pagamentos p
+			where c.status = br.com.juridora.financeiro.dominio.modelo.StatusConta.ABERTA and c.vencimento < :data""")
+	BigDecimal pagoDasAbertasAntesDe(LocalDate data);
+
 }
