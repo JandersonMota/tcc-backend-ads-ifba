@@ -65,6 +65,8 @@ import br.com.juridora.identidade.UsuarioCadastradoEvent;
 import br.com.juridora.identidade.UsuarioDesativadoEvent;
 import br.com.juridora.identidade.UsuarioGrupoAlteradoEvent;
 import br.com.juridora.identidade.UsuarioReativadoEvent;
+import br.com.juridora.portabilidade.ArquivoDePortabilidadeBaixadoEvent;
+import br.com.juridora.portabilidade.PortabilidadeSolicitadaEvent;
 import br.com.juridora.processo.ProcessoAdvogadosAlteradosEvent;
 import br.com.juridora.processo.ProcessoAlteradoEvent;
 import br.com.juridora.processo.ProcessoCadastradoEvent;
@@ -571,6 +573,23 @@ class AuditoriaListener {
 	void aoExcluirDocumento(DocumentoExcluidoEvent evento) {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.DOCUMENTO_EXCLUIDO, evento.documentoId(),
 				evento.ocorridoEm(), informados(evento.dados().campos()), null);
+	}
+
+	// ------------------------------------------------------- portabilidade (HU35)
+
+	@Async
+	@TransactionalEventListener
+	void aoSolicitarPortabilidade(PortabilidadeSolicitadaEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PORTABILIDADE_SOLICITADA, evento.solicitacaoId(),
+				evento.ocorridoEm(), null,
+				dados("tipo", evento.tipo(), "formato", evento.formato(), "conjuntos", evento.conjuntos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoBaixarArquivoDePortabilidade(ArquivoDePortabilidadeBaixadoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.PORTABILIDADE_BAIXADA, evento.solicitacaoId(),
+				evento.ocorridoEm(), null, dados("tipo", evento.tipo()));
 	}
 
 	// -------------------------------------------------------------- contas (HU23)

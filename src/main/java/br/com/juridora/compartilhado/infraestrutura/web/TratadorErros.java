@@ -10,6 +10,7 @@ import br.com.juridora.compartilhado.excecao.ConteudoMuitoGrandeException;
 import br.com.juridora.compartilhado.excecao.ConteudoNaoSuportadoException;
 import br.com.juridora.compartilhado.excecao.LimiteExcedidoException;
 import br.com.juridora.compartilhado.excecao.NegocioException;
+import br.com.juridora.compartilhado.excecao.RecursoExpiradoException;
 import br.com.juridora.compartilhado.excecao.RecursoNaoEncontradoException;
 import br.com.juridora.compartilhado.excecao.RegraNegocioException;
 import org.springframework.http.HttpHeaders;
@@ -32,6 +33,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  *   <li>{@link AcessoNegadoException} → 403;</li>
  *   <li>{@link RecursoNaoEncontradoException} → 404;</li>
  *   <li>{@link ConflitoException} → 409;</li>
+ *   <li>{@link RecursoExpiradoException} → 410;</li>
  *   <li>{@link ConteudoMuitoGrandeException} e upload acima do limite do multipart → 413;</li>
  *   <li>{@link ConteudoNaoSuportadoException} → 415;</li>
  *   <li>{@link RegraNegocioException} → 422;</li>
@@ -56,6 +58,7 @@ class TratadorErros extends ResponseEntityExceptionHandler {
 			case AcessoNegadoException _ -> HttpStatus.FORBIDDEN;
 			case RecursoNaoEncontradoException _ -> HttpStatus.NOT_FOUND;
 			case ConflitoException _ -> HttpStatus.CONFLICT;
+			case RecursoExpiradoException _ -> HttpStatus.GONE;
 			case ConteudoMuitoGrandeException _ -> HttpStatus.CONTENT_TOO_LARGE;
 			case ConteudoNaoSuportadoException _ -> HttpStatus.UNSUPPORTED_MEDIA_TYPE;
 			case RegraNegocioException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
@@ -80,6 +83,7 @@ class TratadorErros extends ResponseEntityExceptionHandler {
 			case FORBIDDEN -> "Sem permissão";
 			case NOT_FOUND -> "Não encontrado";
 			case CONFLICT -> "Conflito com dado existente";
+			case GONE -> "Não está mais disponível";
 			case CONTENT_TOO_LARGE -> "Conteúdo grande demais";
 			case UNSUPPORTED_MEDIA_TYPE -> "Formato não aceito";
 			case UNPROCESSABLE_CONTENT -> "Regra de negócio violada";

@@ -92,3 +92,7 @@ juridora:
   notificacoes:
     retencao-das-lidas: 90d
     intervalo-limpeza: 6h
+  # Backup e exportação (HU35): o arquivo fica 7 dias; a manutenção expira os vencidos e dá como
+  # falhas os parados há mais de 2 horas.
+  portabilidade:
+    intervalo-manutencao: 1h

@@ -617,6 +617,44 @@ public final class ApoioApi {
 		return notificacoes.get();
 	}
 
+	// ---------------------------------------------------- backup e exportação (HU35)
+
+	public MvcTestResult solicitarBackup(String token) {
+		return acionar(token, "/api/portabilidade/backups");
+	}
+
+	/** {@code conjuntos} em JSON, como {@code ["CLIENTES"]}. */
+	public MvcTestResult solicitarExportacao(String token, String conjuntos, String formato) {
+		return postar(token, "/api/portabilidade/exportacoes", """
+				{"conjuntos": %s, "formato": "%s"}""".formatted(conjuntos, formato));
+	}
+
+	/**
+	 * A solicitação depois de gerada, esperando até sair de {@code PENDENTE}/{@code EM_ANDAMENTO}: o
+	 * pacote é gerado depois do commit, em outra thread. Falha se não concluir.
+	 */
+	public Map<String, Object> solicitacaoConcluida(String token, UUID id) {
+		AtomicReference<Map<String, Object>> solicitacao = new AtomicReference<>();
+		await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+			MvcTestResult resposta = obter(token, "/api/portabilidade/solicitacoes/" + id);
+			assertThat(resposta).hasStatus(HttpStatus.OK);
+			Map<String, Object> conteudo = JsonPath.read(corpo(resposta), "$");
+			assertThat(conteudo.get("status")).isNotIn("PENDENTE", "EM_ANDAMENTO");
+			solicitacao.set(conteudo);
+		});
+		assertThat(solicitacao.get()).containsEntry("status", "CONCLUIDA");
+		return solicitacao.get();
+	}
+
+	/** Um backup pedido e já gerado; devolve o ID da solicitação. */
+	public UUID backupConcluido(String token) {
+		MvcTestResult resposta = solicitarBackup(token);
+		assertThat(resposta).hasStatus(HttpStatus.ACCEPTED);
+		UUID id = UUID.fromString(campo(resposta, "$.id"));
+		solicitacaoConcluida(token, id);
+		return id;
+	}
+
 	public static String campo(MvcTestResult resposta, String caminho) {
 		Object valor = JsonPath.read(corpo(resposta), caminho);
 		return String.valueOf(valor);
