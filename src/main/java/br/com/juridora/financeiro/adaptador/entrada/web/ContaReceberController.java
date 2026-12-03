@@ -76,7 +76,8 @@ class ContaReceberController {
 			description = "Do vencimento mais próximo para o mais distante. status aceita um ou mais de ABERTA, "
 					+ "ATRASADA (aberta vencida), PAGA e CANCELADA; vencimentoDe e vencimentoAte limitam o período; "
 					+ "clienteId e honorarioId filtram pelo vínculo; categoriaId e centroCustoId, pela classificação "
-					+ "(HU31). sort aceita vencimento, valor, descricao e criadoEm.")
+					+ "(HU31); parcelamentoId traz só as parcelas do parcelamento (HU31). sort aceita vencimento, valor, "
+					+ "descricao e criadoEm.")
 	PagedModel<ContaReceberResponse> listar(@RequestParam(required = false) Set<StatusConta> status,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimentoDe,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimentoAte,
@@ -84,9 +85,10 @@ class ContaReceberController {
 			@RequestParam(required = false) UUID honorarioId,
 			@RequestParam(required = false) UUID categoriaId,
 			@RequestParam(required = false) UUID centroCustoId,
+			@RequestParam(required = false) UUID parcelamentoId,
 			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
 		FiltroContas filtro = new FiltroContas(status, vencimentoDe, vencimentoAte, clienteId, honorarioId, null,
-				categoriaId, centroCustoId);
+				categoriaId, centroCustoId, parcelamentoId);
 		return new PagedModel<>(consultar.listarReceber(filtro, OrdenacaoDeContas.permitida(pagina))
 				.map(ContaReceberResponse::de));
 	}
@@ -112,7 +114,8 @@ class ContaReceberController {
 	@PreAuthorize("hasAuthority('FINANCEIRO_EDITAR')")
 	@Operation(summary = "Substitui os dados da conta a receber",
 			description = "Só aberta ou atrasada (RN21). Honorário, categoria ou centro de custo ausente desvincula; "
-					+ "a classificação nova passa também às receitas já geradas pelos recebimentos.")
+					+ "a classificação nova passa também às receitas já geradas pelos recebimentos. A parcela de um "
+					+ "parcelamento mantém o cliente e o honorário (HU31).")
 	ContaReceberResponse alterar(@PathVariable UUID id, @Valid @RequestBody ContaReceberRequest request) {
 		return ContaReceberResponse.de(alterar.alterar(id, request.paraComando()));
 	}
@@ -137,6 +140,8 @@ class ContaReceberController {
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasAuthority('FINANCEIRO_EXCLUIR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(summary = "Exclui a conta a receber",
+			description = "Sem recebimentos. A parcela de um parcelamento só sai com ele inteiro (HU31).")
 	void excluir(@PathVariable UUID id) {
 		excluir.excluirReceber(id);
 	}

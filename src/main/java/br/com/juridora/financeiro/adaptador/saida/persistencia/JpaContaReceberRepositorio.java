@@ -61,6 +61,27 @@ class JpaContaReceberRepositorio implements ContaReceberRepositorio {
 	}
 
 	@Override
+	public List<ContaReceber> gravarNovas(List<ContaReceber> contas) {
+		return spring.saveAllAndFlush(contas);
+	}
+
+	@Override
+	public List<ContaReceber> doParcelamento(UUID parcelamentoId) {
+		return spring.findByParcelamentoIdOrderByParcela(parcelamentoId);
+	}
+
+	@Override
+	public List<ContaReceber> doParcelamentoParaAlterar(UUID parcelamentoId) {
+		return spring.parcelasComTravaDeEscrita(parcelamentoId);
+	}
+
+	@Override
+	public void excluirTodas(List<ContaReceber> contas) {
+		spring.deleteAll(contas);
+		spring.flush();
+	}
+
+	@Override
 	public Dinheiro somarDoHonorario(UUID honorarioId, UUID exceto) {
 		return new Dinheiro(exceto == null ? spring.somarDoHonorario(honorarioId)
 				: spring.somarDoHonorarioExceto(honorarioId, exceto));

@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Exclui uma conta de vez (HU23), aberta, atrasada ou cancelada, se não tiver pagamento (HU24:
  * estorne antes); a auditoria guarda o que ela tinha. Depois disso, o honorário e o cliente podem ser
- * excluídos, se não tiverem outras contas.
+ * excluídos, se não tiverem outras contas. A parcela de um parcelamento só sai com ele (HU31).
  */
 @Service
 public class ExcluirContaCasoDeUso {
@@ -46,10 +46,13 @@ public class ExcluirContaCasoDeUso {
 	/**
 	 * @throws ContaNaoEncontradaException se não existir ou for de outro escritório
 	 * @throws ContaComPagamentosException se a conta tiver pagamento (HU24)
+	 * @throws br.com.juridora.financeiro.dominio.modelo.ParcelaDeParcelamentoException se for parcela: sai com
+	 *         o parcelamento inteiro (HU31)
 	 */
 	@Transactional
 	public void excluirReceber(UUID id) {
 		ContaReceber conta = contasReceber.buscarParaAlterar(id).orElseThrow(ContaNaoEncontradaException::new);
+		conta.exigirForaDeParcelamento();
 		conta.exigirSemPagamentos();
 		contasReceber.excluir(conta);
 		eventos.publishEvent(new ContaExcluidaEvent(tenantContext.tenantAtual(), id, TipoConta.RECEBER,
@@ -59,10 +62,13 @@ public class ExcluirContaCasoDeUso {
 	/**
 	 * @throws ContaNaoEncontradaException se não existir ou for de outro escritório
 	 * @throws ContaComPagamentosException se a conta tiver pagamento (HU24)
+	 * @throws br.com.juridora.financeiro.dominio.modelo.ParcelaDeParcelamentoException se for parcela: sai com
+	 *         o parcelamento inteiro (HU31)
 	 */
 	@Transactional
 	public void excluirPagar(UUID id) {
 		ContaPagar conta = contasPagar.buscarParaAlterar(id).orElseThrow(ContaNaoEncontradaException::new);
+		conta.exigirForaDeParcelamento();
 		conta.exigirSemPagamentos();
 		contasPagar.excluir(conta);
 		eventos.publishEvent(new ContaExcluidaEvent(tenantContext.tenantAtual(), id, TipoConta.PAGAR,

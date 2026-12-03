@@ -363,6 +363,18 @@ class ControleDeAcessoIT {
 				new Rota("classificar conta a pagar", "FINANCEIRO_EDITAR",
 						t -> api.alterar(t, contaPagar + "/classificacao",
 								"{\"centroCustoId\": \"" + centroCustoAlvo + "\"}")),
+				// Parcelamentos (HU31): um novo a cada exclusão.
+				new Rota("parcelar conta a receber", "FINANCEIRO_CRIAR",
+						t -> api.parcelarReceber(t, clienteAlvo, null, "200", 2, "2027-01-10")),
+				new Rota("buscar parcelamento a receber", "FINANCEIRO_VISUALIZAR",
+						t -> api.obter(t, PARCELAMENTOS_RECEBER + "/" + api.parcelamento(proprietario, "contas-receber"))),
+				new Rota("excluir parcelamento a receber", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, PARCELAMENTOS_RECEBER + "/" + api.parcelamento(proprietario, "contas-receber"))),
+				new Rota("parcelar conta a pagar", "FINANCEIRO_CRIAR", t -> api.parcelarPagar(t, "200", 2, "2027-01-10")),
+				new Rota("buscar parcelamento a pagar", "FINANCEIRO_VISUALIZAR",
+						t -> api.obter(t, PARCELAMENTOS_PAGAR + "/" + api.parcelamento(proprietario, "contas-pagar"))),
+				new Rota("excluir parcelamento a pagar", "FINANCEIRO_EXCLUIR",
+						t -> api.excluir(t, PARCELAMENTOS_PAGAR + "/" + api.parcelamento(proprietario, "contas-pagar"))),
 				// Dashboard (HU26).
 				new Rota("ver dashboard", "DASHBOARD_VISUALIZAR", t -> api.obter(t, "/api/painel")));
 	}
@@ -383,6 +395,10 @@ class ControleDeAcessoIT {
 	private static final String CONTAS_RECEBER = "/api/financeiro/contas-receber";
 
 	private static final String CONTAS_PAGAR = "/api/financeiro/contas-pagar";
+
+	private static final String PARCELAMENTOS_RECEBER = CONTAS_RECEBER + "/parcelamentos";
+
+	private static final String PARCELAMENTOS_PAGAR = CONTAS_PAGAR + "/parcelamentos";
 
 	/**
 	 * Atividade nova na fila de uma equipe nova, de que o usuário do token é membro; depois, assumi-la
@@ -503,6 +519,8 @@ class ControleDeAcessoIT {
 		String despesa = "/api/financeiro/despesas/" + api.lancamento(outro, "despesas");
 		String categoria = "/api/financeiro/categorias/" + api.categoria(outro, "RECEITA");
 		String centroCusto = "/api/financeiro/centros-custo/" + api.centroCusto(outro);
+		String parcelamentoReceber = PARCELAMENTOS_RECEBER + "/" + api.parcelamento(outro, "contas-receber");
+		String parcelamentoPagar = PARCELAMENTOS_PAGAR + "/" + api.parcelamento(outro, "contas-pagar");
 		UUID clienteProprio = api.cliente(proprietario);
 
 		List<MvcTestResult> respostas = List.of(
@@ -582,6 +600,10 @@ class ControleDeAcessoIT {
 				api.excluir(proprietario, centroCusto),
 				api.alterar(proprietario, contaReceber + "/classificacao", "{}"),
 				api.alterar(proprietario, contaPagar + "/classificacao", "{}"),
+				api.obter(proprietario, parcelamentoReceber),
+				api.excluir(proprietario, parcelamentoReceber),
+				api.obter(proprietario, parcelamentoPagar),
+				api.excluir(proprietario, parcelamentoPagar),
 				api.excluir(proprietario, processo),
 				api.obter(proprietario, usuario),
 				api.alterar(proprietario, usuario, """

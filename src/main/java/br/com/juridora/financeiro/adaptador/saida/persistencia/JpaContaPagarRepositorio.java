@@ -61,6 +61,27 @@ class JpaContaPagarRepositorio implements ContaPagarRepositorio {
 	}
 
 	@Override
+	public List<ContaPagar> gravarNovas(List<ContaPagar> contas) {
+		return spring.saveAllAndFlush(contas);
+	}
+
+	@Override
+	public List<ContaPagar> doParcelamento(UUID parcelamentoId) {
+		return spring.findByParcelamentoIdOrderByParcela(parcelamentoId);
+	}
+
+	@Override
+	public List<ContaPagar> doParcelamentoParaAlterar(UUID parcelamentoId) {
+		return spring.parcelasComTravaDeEscrita(parcelamentoId);
+	}
+
+	@Override
+	public void excluirTodas(List<ContaPagar> contas) {
+		spring.deleteAll(contas);
+		spring.flush();
+	}
+
+	@Override
 	public TotaisEmAberto totaisEmAberto(LocalDate hoje) {
 		return TotaisDeContas.de(spring.totaisDasAbertas(hoje), spring.pagoDasAbertas(hoje));
 	}

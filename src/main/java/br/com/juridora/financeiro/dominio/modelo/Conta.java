@@ -53,6 +53,14 @@ public abstract class Conta extends EntidadeTenant {
 	@Column(name = "centro_custo_id")
 	private UUID centroCustoId;
 
+	/** O parcelamento de que a conta é parcela (HU31); {@code null} na conta avulsa. Não muda. */
+	@Column(name = "parcelamento_id", updatable = false)
+	private UUID parcelamentoId;
+
+	/** O número da parcela (1 a N), só na conta de um parcelamento (HU31). */
+	@Column(updatable = false)
+	private Short parcela;
+
 	protected Conta() {
 	}
 
@@ -165,6 +173,44 @@ public abstract class Conta extends EntidadeTenant {
 
 	public Classificacao getClassificacao() {
 		return new Classificacao(categoriaId, centroCustoId);
+	}
+
+	// --------------------------------------------------------- parcelamento (HU31)
+
+	/**
+	 * Marca a conta nova como a parcela {@code numero} do parcelamento; só ao criá-la.
+	 *
+	 * @throws IllegalStateException se a conta já tiver sido gravada ou já for parcela
+	 */
+	public void tornarParcela(UUID parcelamentoId, int numero) {
+		if (getId() != null || this.parcelamentoId != null) {
+			throw new IllegalStateException("Só a conta nova, ainda avulsa, vira parcela.");
+		}
+		if (parcelamentoId == null || numero < 1) {
+			throw new IllegalArgumentException("Parcelamento e número da parcela são obrigatórios.");
+		}
+		this.parcelamentoId = parcelamentoId;
+		this.parcela = (short) numero;
+	}
+
+	public boolean ehParcela() {
+		return parcelamentoId != null;
+	}
+
+	/** @throws ParcelaDeParcelamentoException se a conta for parcela: ela sai com o parcelamento inteiro */
+	public void exigirForaDeParcelamento() {
+		if (ehParcela()) {
+			throw ParcelaDeParcelamentoException.naExclusao();
+		}
+	}
+
+	public UUID getParcelamentoId() {
+		return parcelamentoId;
+	}
+
+	/** O número da parcela, ou {@code null} na conta avulsa. */
+	public Integer getParcela() {
+		return parcela == null ? null : parcela.intValue();
 	}
 
 	// --------------------------------------------------------------- status

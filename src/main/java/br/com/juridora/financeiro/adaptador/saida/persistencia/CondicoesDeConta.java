@@ -13,7 +13,7 @@ import jakarta.persistence.criteria.Root;
 
 /**
  * Condições comuns das listas de contas: status como o usuário vê e período de vencimento (HU23),
- * categoria e centro de custo (HU31).
+ * categoria, centro de custo e parcelamento (HU31).
  */
 final class CondicoesDeConta {
 
@@ -39,6 +39,9 @@ final class CondicoesDeConta {
 		}
 		if (filtro.centroCustoId() != null) {
 			condicoes.add(cb.equal(raiz.get("centroCustoId"), filtro.centroCustoId()));
+		}
+		if (filtro.parcelamentoId() != null) {
+			condicoes.add(cb.equal(raiz.get("parcelamentoId"), filtro.parcelamentoId()));
 		}
 		return condicoes;
 	}

@@ -76,16 +76,18 @@ class ContaPagarController {
 			description = "Do vencimento mais próximo para o mais distante. status aceita um ou mais de ABERTA, "
 					+ "ATRASADA (aberta vencida), PAGA e CANCELADA; vencimentoDe e vencimentoAte limitam o período; "
 					+ "busca procura no fornecedor e na descrição; categoriaId e centroCustoId filtram pela "
-					+ "classificação (HU31). sort aceita vencimento, valor, descricao e criadoEm.")
+					+ "classificação (HU31); parcelamentoId traz só as parcelas do parcelamento (HU31). sort aceita "
+					+ "vencimento, valor, descricao e criadoEm.")
 	PagedModel<ContaPagarResponse> listar(@RequestParam(required = false) Set<StatusConta> status,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimentoDe,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimentoAte,
 			@RequestParam(required = false) String busca,
 			@RequestParam(required = false) UUID categoriaId,
 			@RequestParam(required = false) UUID centroCustoId,
+			@RequestParam(required = false) UUID parcelamentoId,
 			@ParameterObject @PageableDefault(size = 20) Pageable pagina) {
 		FiltroContas filtro = new FiltroContas(status, vencimentoDe, vencimentoAte, null, null, busca, categoriaId,
-				centroCustoId);
+				centroCustoId, parcelamentoId);
 		return new PagedModel<>(consultar.listarPagar(filtro, OrdenacaoDeContas.permitida(pagina))
 				.map(ContaPagarResponse::de));
 	}
@@ -135,6 +137,8 @@ class ContaPagarController {
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasAuthority('FINANCEIRO_EXCLUIR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(summary = "Exclui a conta a pagar",
+			description = "Sem pagamentos. A parcela de um parcelamento só sai com ele inteiro (HU31).")
 	void excluir(@PathVariable UUID id) {
 		excluir.excluirPagar(id);
 	}
