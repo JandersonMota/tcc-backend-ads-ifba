@@ -98,7 +98,11 @@ public enum AcaoAuditoria {
 	CONTRATO_REGISTRADO(EntidadeAuditada.CONTRATO),
 	CONTRATO_ALTERADO(EntidadeAuditada.CONTRATO),
 	CONTRATO_STATUS_ALTERADO(EntidadeAuditada.CONTRATO),
-	CONTRATO_EXCLUIDO(EntidadeAuditada.CONTRATO);
+	CONTRATO_EXCLUIDO(EntidadeAuditada.CONTRATO),
+
+	// Documentos (HU33).
+	DOCUMENTO_ANEXADO(EntidadeAuditada.DOCUMENTO),
+	DOCUMENTO_EXCLUIDO(EntidadeAuditada.DOCUMENTO);
 
 	private final EntidadeAuditada entidade;
 

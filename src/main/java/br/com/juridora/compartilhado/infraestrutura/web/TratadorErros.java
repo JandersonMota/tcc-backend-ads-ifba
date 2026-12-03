@@ -6,6 +6,8 @@ import java.util.List;
 import br.com.juridora.compartilhado.excecao.AcessoNegadoException;
 import br.com.juridora.compartilhado.excecao.AutenticacaoException;
 import br.com.juridora.compartilhado.excecao.ConflitoException;
+import br.com.juridora.compartilhado.excecao.ConteudoMuitoGrandeException;
+import br.com.juridora.compartilhado.excecao.ConteudoNaoSuportadoException;
 import br.com.juridora.compartilhado.excecao.LimiteExcedidoException;
 import br.com.juridora.compartilhado.excecao.NegocioException;
 import br.com.juridora.compartilhado.excecao.RecursoNaoEncontradoException;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -29,6 +32,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  *   <li>{@link AcessoNegadoException} → 403;</li>
  *   <li>{@link RecursoNaoEncontradoException} → 404;</li>
  *   <li>{@link ConflitoException} → 409;</li>
+ *   <li>{@link ConteudoMuitoGrandeException} e upload acima do limite do multipart → 413;</li>
+ *   <li>{@link ConteudoNaoSuportadoException} → 415;</li>
  *   <li>{@link RegraNegocioException} → 422;</li>
  *   <li>{@link LimiteExcedidoException} → 429, com {@code Retry-After} em segundos;</li>
  *   <li>demais {@link NegocioException} → 400.</li>
@@ -51,6 +56,8 @@ class TratadorErros extends ResponseEntityExceptionHandler {
 			case AcessoNegadoException _ -> HttpStatus.FORBIDDEN;
 			case RecursoNaoEncontradoException _ -> HttpStatus.NOT_FOUND;
 			case ConflitoException _ -> HttpStatus.CONFLICT;
+			case ConteudoMuitoGrandeException _ -> HttpStatus.CONTENT_TOO_LARGE;
+			case ConteudoNaoSuportadoException _ -> HttpStatus.UNSUPPORTED_MEDIA_TYPE;
 			case RegraNegocioException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
 			case LimiteExcedidoException _ -> HttpStatus.TOO_MANY_REQUESTS;
 			default -> HttpStatus.BAD_REQUEST;
@@ -73,10 +80,26 @@ class TratadorErros extends ResponseEntityExceptionHandler {
 			case FORBIDDEN -> "Sem permissão";
 			case NOT_FOUND -> "Não encontrado";
 			case CONFLICT -> "Conflito com dado existente";
+			case CONTENT_TOO_LARGE -> "Conteúdo grande demais";
+			case UNSUPPORTED_MEDIA_TYPE -> "Formato não aceito";
 			case UNPROCESSABLE_CONTENT -> "Regra de negócio violada";
 			case TOO_MANY_REQUESTS -> "Muitas tentativas";
 			default -> "Dados inválidos";
 		};
+	}
+
+	/**
+	 * Upload acima de {@code spring.servlet.multipart.max-file-size} (documentos, HU33): o multipart é
+	 * recusado antes do controller, com o mesmo tipo de problema do limite conferido no caso de uso.
+	 */
+	@Override
+	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException excecao,
+			HttpHeaders cabecalhos, HttpStatusCode status, WebRequest requisicao) {
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE,
+				"O arquivo passa do tamanho máximo aceito.");
+		problema.setType(URI.create(PREFIXO_TIPO + "arquivo-muito-grande"));
+		problema.setTitle(titulo(HttpStatus.CONTENT_TOO_LARGE));
+		return handleExceptionInternal(excecao, problema, cabecalhos, HttpStatus.CONTENT_TOO_LARGE, requisicao);
 	}
 
 	@Override

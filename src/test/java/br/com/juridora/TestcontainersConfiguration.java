@@ -45,6 +45,9 @@ public class TestcontainersConfiguration {
 			registro.add("spring.flyway.user", () -> "app_owner");
 			registro.add("spring.flyway.password", () -> SENHA_APP_OWNER);
 			registro.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/migration-teste");
+			// Documentos (HU33): conteúdo em disco, dentro do target (sai no mvn clean).
+			registro.add("juridora.armazenamento.tipo", () -> "DISCO");
+			registro.add("juridora.armazenamento.disco.diretorio", () -> "target/documentos-teste");
 		};
 	}
 

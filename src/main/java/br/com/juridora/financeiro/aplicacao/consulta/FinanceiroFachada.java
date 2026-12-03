@@ -3,6 +3,7 @@ package br.com.juridora.financeiro.aplicacao.consulta;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import br.com.juridora.financeiro.ContaPendente;
@@ -16,6 +17,7 @@ import br.com.juridora.financeiro.dominio.modelo.StatusConta;
 import br.com.juridora.financeiro.dominio.modelo.TotaisEmAberto;
 import br.com.juridora.financeiro.dominio.repositorio.ContaPagarRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.ContaReceberRepositorio;
+import br.com.juridora.financeiro.dominio.repositorio.ContratoRepositorio;
 import br.com.juridora.financeiro.dominio.repositorio.LancamentoRepositorio;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,11 +35,26 @@ class FinanceiroFachada implements FinanceiroApi {
 
 	private final ContaPagarRepositorio contasPagar;
 
+	private final ContratoRepositorio contratos;
+
 	FinanceiroFachada(LancamentoRepositorio lancamentos, ContaReceberRepositorio contasReceber,
-			ContaPagarRepositorio contasPagar) {
+			ContaPagarRepositorio contasPagar, ContratoRepositorio contratos) {
 		this.lancamentos = lancamentos;
 		this.contasReceber = contasReceber;
 		this.contasPagar = contasPagar;
+		this.contratos = contratos;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public boolean contratoExiste(UUID contratoId) {
+		return contratoId != null && contratos.buscar(contratoId).isPresent();
+	}
+
+	@Override
+	@Transactional
+	public boolean travarContratoParaVinculo(UUID contratoId) {
+		return contratoId != null && contratos.buscarParaVincular(contratoId).isPresent();
 	}
 
 	@Override

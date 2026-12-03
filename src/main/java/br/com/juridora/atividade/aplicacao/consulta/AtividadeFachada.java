@@ -48,6 +48,12 @@ class AtividadeFachada implements AtividadeApi {
 		return atividadeId != null && atividades.buscar(atividadeId).isPresent();
 	}
 
+	@Override
+	@Transactional
+	public boolean travarParaVinculo(UUID atividadeId) {
+		return atividadeId != null && atividades.buscarParaVincular(atividadeId).isPresent();
+	}
+
 	private static AtividadeResumo resumo(Atividade atividade) {
 		return new AtividadeResumo(atividade.getId(), atividade.getTitulo(), atividade.getStatus().name(),
 				atividade.getPrioridade().name(), atividade.getPrazo());

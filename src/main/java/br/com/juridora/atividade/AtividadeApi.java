@@ -28,4 +28,13 @@ public interface AtividadeApi {
 	/** A atividade existe no escritório (histórico, HU29)? De outro escritório: não. */
 	boolean existe(UUID atividadeId);
 
+	/**
+	 * Confere que a atividade existe e a trava para leitura ({@code FOR SHARE}) até o fim da transação
+	 * de quem chama (documentos, HU33): enquanto o vínculo é gravado, ela não pode ser excluída.
+	 * Chame dentro da transação que grava o vínculo.
+	 *
+	 * @return {@code false} se não existir ou for de outro escritório
+	 */
+	boolean travarParaVinculo(UUID atividadeId);
+
 }

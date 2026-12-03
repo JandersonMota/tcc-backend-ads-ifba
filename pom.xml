@@ -17,6 +17,7 @@
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<springdoc.version>3.2.1</springdoc.version>
+		<awssdk.version>2.59.16</awssdk.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -70,6 +71,18 @@
 			<artifactId>spring-modulith-starter-jpa</artifactId>
 		</dependency>
 
+		<!-- Armazenamento S3-compatível dos documentos (HU33, ADR-017): AWS S3, MinIO, Cloudflare R2; testado com o S3Mock. -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<exclusions>
+				<!-- Só o cliente síncrono (Apache HTTP) é usado. -->
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
@@ -148,6 +161,13 @@
 	</dependencies>
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${awssdk.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 			<dependency>
 				<groupId>org.springframework.modulith</groupId>
 				<artifactId>spring-modulith-bom</artifactId>

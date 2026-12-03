@@ -24,6 +24,9 @@ public interface AtividadeRepositorio {
 	/** Busca travando a atividade ({@code FOR UPDATE}): dois membros não assumem a mesma (HU28). */
 	Optional<Atividade> buscarParaAlterar(UUID id);
 
+	/** Busca travando a atividade para leitura ({@code FOR SHARE}): impede a exclusão até o fim da transação. */
+	Optional<Atividade> buscarParaVincular(UUID id);
+
 	/** Há atividade na fila da equipe, sem responsável (HU28)? */
 	boolean possuiNaFilaDaEquipe(UUID equipeId);
 

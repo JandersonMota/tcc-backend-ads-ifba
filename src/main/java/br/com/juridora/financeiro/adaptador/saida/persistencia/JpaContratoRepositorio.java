@@ -43,6 +43,11 @@ class JpaContratoRepositorio implements ContratoRepositorio {
 	}
 
 	@Override
+	public Optional<Contrato> buscarParaVincular(UUID id) {
+		return spring.buscarComTravaDeLeitura(id);
+	}
+
+	@Override
 	public Page<Contrato> listar(FiltroContratos filtro, LocalDate hoje, Pageable pagina) {
 		return spring.findAll(especificacao(filtro, hoje), pagina);
 	}

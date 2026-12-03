@@ -17,6 +17,7 @@ public enum EntidadeAuditada {
 	DESPESA,
 	CATEGORIA,
 	CENTRO_CUSTO,
-	CONTRATO
+	CONTRATO,
+	DOCUMENTO
 
 }

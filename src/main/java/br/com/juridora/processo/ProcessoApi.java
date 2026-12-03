@@ -19,6 +19,9 @@ public interface ProcessoApi {
 	 */
 	Optional<ProcessoResumo> travarParaVinculo(UUID processoId);
 
+	/** O processo existe no escritório (documentos, HU33)? De outro escritório: não. */
+	boolean existe(UUID processoId);
+
 	/** Quantidade de processos do escritório por status (dashboard, HU26). */
 	ContagemDeProcessos contarPorStatus();
 

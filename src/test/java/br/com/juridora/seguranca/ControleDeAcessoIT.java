@@ -6,8 +6,11 @@ import static br.com.juridora.ApoioApi.emailUnico;
 import static br.com.juridora.ApoioApi.numeroCnj;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -88,6 +91,9 @@ class ControleDeAcessoIT {
 
 	UUID contratoAlvo;
 
+	/** Dono (caminho) → um documento anexado a ele (HU33). */
+	Map<String, UUID> documentos;
+
 	@BeforeEach
 	void preparar() {
 		api = new ApoioApi(mvc);
@@ -115,6 +121,11 @@ class ControleDeAcessoIT {
 		centroCustoAlvo = api.centroCusto(proprietario);
 		contratoAlvo = UUID.fromString(campo(
 				api.registrarContrato(proprietario, clienteAlvo, null, "12000", "2026-01-01", null), "$.id"));
+		documentos = new LinkedHashMap<>();
+		for (String dono : List.of("/api/clientes/" + api.cliente(proprietario), "/api/processos/" + api.processo(proprietario),
+				"/api/atividades/" + api.atividade(proprietario), CONTRATOS + "/" + api.contrato(proprietario))) {
+			documentos.put(dono, api.documento(proprietario, dono));
+		}
 	}
 
 	/** Rota protegida, a regra que ela exige e uma chamada válida com o token informado. */
@@ -142,7 +153,7 @@ class ControleDeAcessoIT {
 		String categoria = "/api/financeiro/categorias/" + categoriaAlvo;
 		String centroCusto = "/api/financeiro/centros-custo/" + centroCustoAlvo;
 		String contrato = CONTRATOS + "/" + contratoAlvo;
-		return List.of(
+		List<Rota> rotas = new ArrayList<>(List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
 				new Rota("listar grupos", "USUARIO_GERENCIAR", t -> api.obter(t, "/api/grupos")),
@@ -401,8 +412,38 @@ class ControleDeAcessoIT {
 				new Rota("relatório por centro de custo", "FINANCEIRO_VISUALIZAR",
 						t -> api.obter(t, "/api/financeiro/relatorios/por-centro-custo")),
 				// Dashboard (HU26).
-				new Rota("ver dashboard", "DASHBOARD_VISUALIZAR", t -> api.obter(t, "/api/painel")));
+				new Rota("ver dashboard", "DASHBOARD_VISUALIZAR", t -> api.obter(t, "/api/painel"))));
+		rotas.addAll(rotasDeDocumentos());
+		return rotas;
 	}
+
+	/**
+	 * Documentos (HU33): as cinco rotas de cada dono, com a permissão de ver ou de editar o dono. A
+	 * exclusão leva um documento novo, anexado pelo proprietário.
+	 */
+	private List<Rota> rotasDeDocumentos() {
+		List<Rota> rotas = new ArrayList<>();
+		documentos.forEach((dono, documento) -> {
+			String recurso = dono.substring("/api/".length(), dono.lastIndexOf('/'));
+			String[] regras = REGRAS_DOS_DOCUMENTOS.get(recurso);
+			String caminho = dono + "/documentos/" + documento;
+			rotas.add(new Rota("listar documentos de " + recurso, regras[0], t -> api.obter(t, dono + "/documentos")));
+			rotas.add(new Rota("buscar documento de " + recurso, regras[0], t -> api.obter(t, caminho)));
+			rotas.add(new Rota("baixar documento de " + recurso, regras[0], t -> api.obter(t, caminho + "/conteudo")));
+			rotas.add(new Rota("anexar documento a " + recurso, regras[1],
+					t -> api.anexar(t, dono, "anexo.pdf", ApoioApi.PDF, null)));
+			rotas.add(new Rota("excluir documento de " + recurso, regras[1],
+					t -> api.excluir(t, dono + "/documentos/" + api.documento(proprietario, dono))));
+		});
+		return rotas;
+	}
+
+	/** Caminho do recurso → as regras de ver e de editar os documentos dele (HU33). */
+	private static final Map<String, String[]> REGRAS_DOS_DOCUMENTOS = Map.of(
+			"clientes", new String[] { "CLIENTE_VISUALIZAR", "CLIENTE_EDITAR" },
+			"processos", new String[] { "PROCESSO_VISUALIZAR", "PROCESSO_EDITAR" },
+			"atividades", new String[] { "ATIVIDADE_VISUALIZAR", "ATIVIDADE_EDITAR" },
+			"financeiro/contratos", new String[] { "FINANCEIRO_VISUALIZAR", "FINANCEIRO_EDITAR" });
 
 	private static String lancamento(String valor) {
 		return """

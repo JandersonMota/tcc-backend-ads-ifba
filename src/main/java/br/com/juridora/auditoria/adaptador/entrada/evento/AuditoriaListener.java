@@ -33,6 +33,8 @@ import br.com.juridora.cliente.ClienteDesativadoEvent;
 import br.com.juridora.cliente.ClienteExcluidoEvent;
 import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
+import br.com.juridora.documento.DocumentoAnexadoEvent;
+import br.com.juridora.documento.DocumentoExcluidoEvent;
 import br.com.juridora.escritorio.EscritorioCadastradoEvent;
 import br.com.juridora.financeiro.CategoriaCriadaEvent;
 import br.com.juridora.financeiro.CategoriaExcluidaEvent;
@@ -552,6 +554,22 @@ class AuditoriaListener {
 	@TransactionalEventListener
 	void aoExcluirContrato(ContratoExcluidoEvent evento) {
 		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.CONTRATO_EXCLUIDO, evento.contratoId(),
+				evento.ocorridoEm(), informados(evento.dados().campos()), null);
+	}
+
+	// -------------------------------------------------------------- documentos (HU33)
+
+	@Async
+	@TransactionalEventListener
+	void aoAnexarDocumento(DocumentoAnexadoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.DOCUMENTO_ANEXADO, evento.documentoId(),
+				evento.ocorridoEm(), null, informados(evento.dados().campos()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoExcluirDocumento(DocumentoExcluidoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.DOCUMENTO_EXCLUIDO, evento.documentoId(),
 				evento.ocorridoEm(), informados(evento.dados().campos()), null);
 	}
 

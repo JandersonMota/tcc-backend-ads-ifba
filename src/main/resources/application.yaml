@@ -25,6 +25,12 @@ spring:
       # As tabelas event_publication* são criadas pelo Flyway (V1).
       republish-outstanding-events-on-restart: true
 
+  servlet:
+    multipart:
+      # Documentos (HU33): até 25 MB por arquivo; o pedido inteiro leva também a descrição.
+      max-file-size: 25MB
+      max-request-size: 26MB
+
   task:
     execution:
       # Listeners @Async (auditoria): ao desligar, espera os que estão rodando terminarem.
@@ -68,3 +74,17 @@ juridora:
       usuarios-ativos: 2
       clientes: 50
       processos: 50
+      armazenamento: 1GB
+  # Conteúdo dos documentos (HU33, ADR-017): DISCO (pasta local) ou S3 (AWS S3, MinIO, R2).
+  armazenamento:
+    tipo: ${JURIDORA_ARMAZENAMENTO:DISCO}
+    disco:
+      diretorio: ${JURIDORA_ARMAZENAMENTO_DIRETORIO:./dados/documentos}
+    s3:
+      bucket: ${JURIDORA_S3_BUCKET:}
+      regiao: ${JURIDORA_S3_REGIAO:sa-east-1}
+      endpoint: ${JURIDORA_S3_ENDPOINT:}
+      acesso-por-caminho: ${JURIDORA_S3_ACESSO_POR_CAMINHO:false}
+      # Vazias: credenciais do ambiente (variáveis da AWS, perfil ou papel da instância).
+      chave-acesso: ${JURIDORA_S3_CHAVE_ACESSO:}
+      chave-secreta: ${JURIDORA_S3_CHAVE_SECRETA:}

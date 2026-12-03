@@ -15,6 +15,7 @@ import com.jayway.jsonpath.JsonPath;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -552,6 +553,29 @@ public final class ApoioApi {
 	}
 
 	// ------------------------------------------------------------------ auditoria (HU12)
+
+	// ---------------------------------------------------------------- documentos (HU33)
+
+	/** PDF mínimo válido (começa com a assinatura {@code %PDF-}). */
+	public static final byte[] PDF = "%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
+
+	/** {@code POST <dono>/documentos} em multipart, com o arquivo em {@code arquivo}. */
+	public MvcTestResult anexar(String token, String dono, String nome, byte[] conteudo, String descricao) {
+		var pedido = mvc.post().uri(dono + "/documentos").multipart()
+				.file(new MockMultipartFile("arquivo", nome, "application/octet-stream", conteudo))
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+		if (descricao != null) {
+			pedido.param("descricao", descricao);
+		}
+		return pedido.exchange();
+	}
+
+	/** Um PDF anexado ao dono ({@code /api/clientes/{id}}, por exemplo), que precisa dar certo. */
+	public UUID documento(String token, String dono) {
+		MvcTestResult resposta = anexar(token, dono, "peticao.pdf", PDF, null);
+		assertThat(resposta).hasStatus(HttpStatus.CREATED);
+		return UUID.fromString(campo(resposta, "$.id"));
+	}
 
 	/** {@code GET /api/auditoria} com a query string informada (sem o {@code ?}; pode ser vazia). */
 	public MvcTestResult auditoria(String token, String consulta) {
