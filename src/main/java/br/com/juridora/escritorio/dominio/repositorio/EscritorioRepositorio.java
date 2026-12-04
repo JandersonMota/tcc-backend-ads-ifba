@@ -14,4 +14,7 @@ public interface EscritorioRepositorio {
 	/** Escritório pelo ID (quem chama passa o tenant da execução, nunca um ID da requisição). */
 	Optional<Escritorio> buscar(UUID id);
 
+	/** Escritório pelo ID, travado ({@code FOR UPDATE}) até o fim da transação, para alterar. */
+	Optional<Escritorio> buscarParaAlterar(UUID id);
+
 }

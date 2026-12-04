@@ -6,6 +6,7 @@ import java.util.UUID;
 import br.com.juridora.escritorio.dominio.modelo.Escritorio;
 import br.com.juridora.escritorio.dominio.repositorio.EscritorioRepositorio;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -31,6 +32,11 @@ class JpaEscritorioRepositorio implements EscritorioRepositorio {
 	@Override
 	public Optional<Escritorio> buscar(UUID id) {
 		return Optional.ofNullable(entityManager.find(Escritorio.class, id));
+	}
+
+	@Override
+	public Optional<Escritorio> buscarParaAlterar(UUID id) {
+		return Optional.ofNullable(entityManager.find(Escritorio.class, id, LockModeType.PESSIMISTIC_WRITE));
 	}
 
 }
