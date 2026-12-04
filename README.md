@@ -38,22 +38,23 @@ No Windows, use `mvnw.cmd`. No IntelliJ, execute `TestJuridoraApiApplication` (e
 Banco persistente, com nome fixo, para desenvolvimento e acesso pelo IntelliJ/pgAdmin:
 
 ```bash
+cp docker/.env.example docker/.env                        # uma vez; troque as senhas
 docker compose -f docker/docker-compose.yml up -d          # sobe o contêiner juridora-postgres
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local    # aplicação usando esse banco
 docker compose -f docker/docker-compose.yml down           # para (mantém os dados)
 docker compose -f docker/docker-compose.yml down -v        # para e apaga os dados
 ```
 
-| Item | Valor padrão |
+| Item | Valor |
 |---|---|
 | Contêiner / imagem | `juridora-postgres` / `postgres:18.7` |
 | Host / porta / banco | `localhost` / `5432` / `juridora` |
-| Superusuário (só administração) | `postgres` / `postgres` |
-| Flyway (dono das tabelas) | `app_owner` / `app_owner` |
-| Aplicação (sem `BYPASSRLS`, só DML) | `app_user` / `app_user` |
+| Superusuário (só administração) | `postgres` / `POSTGRES_PASSWORD` |
+| Flyway (dono das tabelas) | `app_owner` / `APP_OWNER_SENHA` |
+| Aplicação (sem `BYPASSRLS`, só DML) | `app_user` / `APP_USER_SENHA` |
 | Volume de dados | `juridora-postgres-dados` |
 
-Senhas, porta e perfil do Spring ficam em `docker/.env`, que **não é versionado** (está no `.gitignore`). Sem ele, valem os padrões da tabela acima. O IntelliJ pode carregá-lo na configuração de execução (EnvFile). Os usuários são criados por `docker/postgres/01-criar-usuarios.sh` apenas na primeira criação do volume. Depois de mudar o script ou as senhas, rode `down -v` para recriar o banco.
+Senhas, portas e chaves do JWT ficam em `docker/.env`, que **não é versionado** (está no `.gitignore`), copiado de `docker/.env.example`. As três senhas (`POSTGRES_PASSWORD`, `APP_OWNER_SENHA`, `APP_USER_SENHA`) são obrigatórias: sem elas o compose não sobe. Fora do Docker, o perfil `local` ainda aceita `app_owner`/`app_user` como padrão, só para desenvolvimento. O IntelliJ pode carregá-lo na configuração de execução (EnvFile). Os usuários são criados por `docker/postgres/01-criar-usuarios.sh` apenas na primeira criação do volume. Depois de mudar o script ou as senhas, rode `down -v` para recriar o banco.
 
 | Endereço | Conteúdo |
 |---|---|
@@ -73,6 +74,7 @@ tcc-backend-ads-ifba
 ├── docker
 │   ├── docker-compose.yml             ← contêiner juridora-postgres (PostgreSQL 18.7)
 │   ├── .env                           ← senhas, porta e perfil local (não versionado)
+│   ├── .env.example                   ← modelo do .env (versionado, sem segredos)
 │   └── postgres                       ← scripts de inicialização (usuários app_owner/app_user)
 └── src
     ├── main
