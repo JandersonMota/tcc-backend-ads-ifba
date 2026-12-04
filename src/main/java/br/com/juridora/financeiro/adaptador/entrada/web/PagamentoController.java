@@ -55,7 +55,7 @@ class PagamentoController {
 	@GetMapping(RECEBER)
 	@PreAuthorize("hasAuthority('FINANCEIRO_VISUALIZAR')")
 	@Operation(summary = "Lista os recebimentos da conta a receber", description = "Do mais antigo para o mais recente.")
-	List<PagamentoResponse> listarDaContaReceber(@PathVariable UUID contaId) {
+	List<PagamentoResponse> listarPagamentosDaContaReceber(@PathVariable UUID contaId) {
 		return PagamentoResponse.de(consultar.pagamentosReceber(contaId));
 	}
 
@@ -64,7 +64,7 @@ class PagamentoController {
 	@Operation(summary = "Registra um recebimento da conta a receber",
 			description = "Parcial ou total, até o saldo (RN20); quitada, a conta passa a PAGA. Gera uma receita "
 					+ "(RN19). Conta paga ou cancelada não recebe (RN21); data futura é recusada.")
-	ResponseEntity<PagamentoResponse> registrarNaContaReceber(@PathVariable UUID contaId,
+	ResponseEntity<PagamentoResponse> registrarPagamentoNaContaReceber(@PathVariable UUID contaId,
 			@Valid @RequestBody PagamentoRequest request) {
 		DadosDoPagamento novo = registrar.registrarNaContaReceber(contaId, request.paraComando());
 		return criado("/api/financeiro/contas-receber/" + contaId + "/pagamentos/" + novo.id(), novo);
@@ -75,7 +75,7 @@ class PagamentoController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Estorna um recebimento",
 			description = "A receita dele sai junto; a conta paga volta a ABERTA.")
-	void estornarDaContaReceber(@PathVariable UUID contaId, @PathVariable UUID pagamentoId) {
+	void estornarPagamentoDaContaReceber(@PathVariable UUID contaId, @PathVariable UUID pagamentoId) {
 		estornar.estornarDaContaReceber(contaId, pagamentoId);
 	}
 
@@ -84,7 +84,7 @@ class PagamentoController {
 	@GetMapping(PAGAR)
 	@PreAuthorize("hasAuthority('FINANCEIRO_VISUALIZAR')")
 	@Operation(summary = "Lista os pagamentos da conta a pagar", description = "Do mais antigo para o mais recente.")
-	List<PagamentoResponse> listarDaContaPagar(@PathVariable UUID contaId) {
+	List<PagamentoResponse> listarPagamentosDaContaPagar(@PathVariable UUID contaId) {
 		return PagamentoResponse.de(consultar.pagamentosPagar(contaId));
 	}
 
@@ -93,7 +93,7 @@ class PagamentoController {
 	@Operation(summary = "Registra um pagamento da conta a pagar",
 			description = "Parcial ou total, até o saldo (RN20); quitada, a conta passa a PAGA. Gera uma despesa "
 					+ "(RN19). Conta paga ou cancelada não recebe pagamento (RN21); data futura é recusada.")
-	ResponseEntity<PagamentoResponse> registrarNaContaPagar(@PathVariable UUID contaId,
+	ResponseEntity<PagamentoResponse> registrarPagamentoNaContaPagar(@PathVariable UUID contaId,
 			@Valid @RequestBody PagamentoRequest request) {
 		DadosDoPagamento novo = registrar.registrarNaContaPagar(contaId, request.paraComando());
 		return criado("/api/financeiro/contas-pagar/" + contaId + "/pagamentos/" + novo.id(), novo);
@@ -103,7 +103,7 @@ class PagamentoController {
 	@PreAuthorize("hasAuthority('FINANCEIRO_PAGAMENTO_REGISTRAR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Estorna um pagamento", description = "A despesa dele sai junto; a conta paga volta a ABERTA.")
-	void estornarDaContaPagar(@PathVariable UUID contaId, @PathVariable UUID pagamentoId) {
+	void estornarPagamentoDaContaPagar(@PathVariable UUID contaId, @PathVariable UUID pagamentoId) {
 		estornar.estornarDaContaPagar(contaId, pagamentoId);
 	}
 

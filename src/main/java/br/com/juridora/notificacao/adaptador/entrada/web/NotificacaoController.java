@@ -47,7 +47,7 @@ class NotificacaoController {
 	@GetMapping("/contagem")
 	@PreAuthorize("isAuthenticated()")
 	@Operation(summary = "Quantas notificações não lidas eu tenho")
-	ContagemResponse contar() {
+	ContagemResponse contarNaoLidas() {
 		return new ContagemResponse(central.contarNaoLidas());
 	}
 
