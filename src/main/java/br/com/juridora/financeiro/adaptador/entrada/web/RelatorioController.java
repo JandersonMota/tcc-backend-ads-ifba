@@ -11,6 +11,9 @@ import br.com.juridora.financeiro.aplicacao.consulta.AgrupamentoDoFluxo;
 import br.com.juridora.financeiro.aplicacao.consulta.ConsultarRelatoriosCasoDeUso;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
@@ -51,6 +54,9 @@ class RelatorioController {
 					+ "abertas que vencem na linha e o saldo projetado (acumulado mais o previsto, inclusive o "
 					+ "que ficou em aberto de antes do período). Período padrão: o ano atual (por mês) ou o mês "
 					+ "atual (por dia). formato=csv devolve o CSV.")
+	@ApiResponse(responseCode = "200", description = "Relatório em JSON ou, com formato=csv, em CSV", content = {
+			@Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = FluxoDeCaixaResponse.class)),
+			@Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary")) })
 	ResponseEntity<?> fluxoDeCaixa(
 			@Parameter(description = "Início do período, inclusive")
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataDe,
@@ -70,6 +76,9 @@ class RelatorioController {
 			description = "Realizadas no período (padrão: o mês atual), com o total e o percentual de cada "
 					+ "categoria no seu tipo, do maior valor para o menor; as sem categoria por último. "
 					+ "formato=csv devolve o CSV.")
+	@ApiResponse(responseCode = "200", description = "Relatório em JSON ou, com formato=csv, em CSV", content = {
+			@Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = RelatorioPorCategoriaResponse.class)),
+			@Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary")) })
 	ResponseEntity<?> porCategoria(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataDe,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataAte,
@@ -85,6 +94,9 @@ class RelatorioController {
 	@Operation(summary = "Receitas, despesas e resultado por centro de custo",
 			description = "Realizados no período (padrão: o mês atual), por nome do centro; os sem centro de "
 					+ "custo por último. formato=csv devolve o CSV.")
+	@ApiResponse(responseCode = "200", description = "Relatório em JSON ou, com formato=csv, em CSV", content = {
+			@Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = RelatorioPorCentroCustoResponse.class)),
+			@Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary")) })
 	ResponseEntity<?> porCentroCusto(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataDe,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataAte,

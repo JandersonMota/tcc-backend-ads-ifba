@@ -23,7 +23,7 @@ class PermissaoController {
 
 	@GetMapping
 	@PreAuthorize("hasRole('PROPRIETARIO')")
-	List<String> catalogo() {
+	List<String> listarPermissoes() {
 		return consultarGrupos.catalogo();
 	}
 

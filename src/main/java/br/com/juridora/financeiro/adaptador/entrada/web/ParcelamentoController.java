@@ -62,7 +62,7 @@ class ParcelamentoController {
 
 	@GetMapping(RECEBER + "/{id}")
 	@PreAuthorize("hasAuthority('FINANCEIRO_VISUALIZAR')")
-	ParcelamentoReceberResponse buscarReceber(@PathVariable UUID id) {
+	ParcelamentoReceberResponse buscarParcelamentoReceber(@PathVariable UUID id) {
 		return ParcelamentoReceberResponse.de(consultar.buscarReceber(id));
 	}
 
@@ -71,7 +71,7 @@ class ParcelamentoController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Exclui o parcelamento de contas a receber",
 			description = "Sai com todas as parcelas, inclusive as canceladas, se nenhuma tiver recebimento.")
-	void excluirReceber(@PathVariable UUID id) {
+	void excluirParcelamentoReceber(@PathVariable UUID id) {
 		parcelamentos.excluirReceber(id);
 	}
 
@@ -89,7 +89,7 @@ class ParcelamentoController {
 
 	@GetMapping(PAGAR + "/{id}")
 	@PreAuthorize("hasAuthority('FINANCEIRO_VISUALIZAR')")
-	ParcelamentoPagarResponse buscarPagar(@PathVariable UUID id) {
+	ParcelamentoPagarResponse buscarParcelamentoPagar(@PathVariable UUID id) {
 		return ParcelamentoPagarResponse.de(consultar.buscarPagar(id));
 	}
 
@@ -98,7 +98,7 @@ class ParcelamentoController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Exclui o parcelamento de contas a pagar",
 			description = "Sai com todas as parcelas, inclusive as canceladas, se nenhuma tiver pagamento.")
-	void excluirPagar(@PathVariable UUID id) {
+	void excluirParcelamentoPagar(@PathVariable UUID id) {
 		parcelamentos.excluirPagar(id);
 	}
 

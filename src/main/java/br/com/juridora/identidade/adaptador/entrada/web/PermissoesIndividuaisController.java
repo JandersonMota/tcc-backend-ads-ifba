@@ -48,7 +48,7 @@ class PermissoesIndividuaisController {
 			description = "Conjuntos inteiros; [] limpa. Concedida que o grupo já dá ou revogada que ele não dá "
 					+ "é aceita e guardada (vale se o grupo mudar). A mesma permissão nas duas listas → 400. O "
 					+ "proprietário não recebe exceções (422). Vale no próximo login do usuário.")
-	PermissoesDoUsuarioResponse definir(@PathVariable UUID id,
+	PermissoesDoUsuarioResponse definirPermissoesIndividuais(@PathVariable UUID id,
 			@Valid @RequestBody DefinirPermissoesIndividuaisRequest request) {
 		return PermissoesDoUsuarioResponse.de(servico.definir(id, request.concedidas(), request.revogadas()));
 	}

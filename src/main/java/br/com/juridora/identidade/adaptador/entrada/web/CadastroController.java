@@ -4,6 +4,7 @@ import java.net.URI;
 
 import br.com.juridora.identidade.aplicacao.CadastroEscritorioServico;
 import br.com.juridora.identidade.aplicacao.ResultadoCadastro;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -34,6 +35,7 @@ class CadastroController {
 	@PostMapping("/cadastro")
 	@PreAuthorize("permitAll()")
 	@SecurityRequirements
+	@Operation(operationId = "cadastrarEscritorio")
 	ResponseEntity<CadastroResponse> cadastrar(@Valid @RequestBody CadastrarEscritorioRequest request) {
 		ResultadoCadastro resultado = cadastro.cadastrar(request.paraComando());
 		return ResponseEntity.created(LOCAL_ESCRITORIO)

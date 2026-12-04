@@ -64,7 +64,7 @@ class EnvolvidosController {
 	@PreAuthorize("hasAuthority('PROCESSO_VISUALIZAR')")
 	@Operation(summary = "Clientes, advogados e partes do processo",
 			description = "Clientes e advogados em ordem de nome; partes por polo (ativo, passivo, terceiro) e nome.")
-	EnvolvidosResponse envolvidos(@PathVariable UUID id) {
+	EnvolvidosResponse listarEnvolvidos(@PathVariable UUID id) {
 		return EnvolvidosResponse.de(consultar.envolvidos(id));
 	}
 
@@ -92,7 +92,7 @@ class EnvolvidosController {
 
 	@GetMapping("/partes")
 	@PreAuthorize("hasAuthority('PROCESSO_VISUALIZAR')")
-	List<ParteResponse> partes(@PathVariable UUID id) {
+	List<ParteResponse> listarPartes(@PathVariable UUID id) {
 		return consultar.partes(id).stream().map(ParteResponse::de).toList();
 	}
 
