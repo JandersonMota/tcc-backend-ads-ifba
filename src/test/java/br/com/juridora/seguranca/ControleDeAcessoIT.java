@@ -176,6 +176,8 @@ class ControleDeAcessoIT {
 				new Rota("consultar permissões do usuário", PROPRIETARIO, t -> api.obter(t, usuario + "/permissoes")),
 				new Rota("definir permissões individuais", PROPRIETARIO,
 						t -> api.definirPermissoesIndividuais(t, alvo, List.of("CLIENTE_CRIAR"), List.of())),
+				new Rota("alterar escritório", PROPRIETARIO, t -> api.alterar(t, "/api/escritorio", """
+						{"nome": "Escritório renomeado"}""")),
 				new Rota("consultar auditoria", "AUDITORIA_VISUALIZAR", t -> api.auditoria(t, "")),
 				new Rota("listar clientes", "CLIENTE_VISUALIZAR", t -> api.obter(t, "/api/clientes")),
 				new Rota("buscar cliente", "CLIENTE_VISUALIZAR", t -> api.obter(t, cliente)),

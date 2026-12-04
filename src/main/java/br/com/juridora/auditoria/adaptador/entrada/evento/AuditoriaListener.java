@@ -35,6 +35,7 @@ import br.com.juridora.cliente.ClienteReativadoEvent;
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.documento.DocumentoAnexadoEvent;
 import br.com.juridora.documento.DocumentoExcluidoEvent;
+import br.com.juridora.escritorio.EscritorioAlteradoEvent;
 import br.com.juridora.escritorio.EscritorioCadastradoEvent;
 import br.com.juridora.financeiro.CategoriaCriadaEvent;
 import br.com.juridora.financeiro.CategoriaExcluidaEvent;
@@ -120,6 +121,13 @@ class AuditoriaListener {
 		// gravado na mesma transação, identifica quem fez.
 		registrar(evento.tenantId(), null, AcaoAuditoria.ESCRITORIO_CADASTRADO, evento.tenantId(),
 				evento.ocorridoEm(), null, dados("nome", evento.nome()));
+	}
+
+	@Async
+	@TransactionalEventListener
+	void aoAlterarEscritorio(EscritorioAlteradoEvent evento) {
+		registrar(evento.tenantId(), evento.executadoPor(), AcaoAuditoria.ESCRITORIO_ALTERADO, evento.tenantId(),
+				evento.ocorridoEm(), dados("nome", evento.nomeAnterior()), dados("nome", evento.nomeNovo()));
 	}
 
 	// ------------------------------------------------------------ identidade

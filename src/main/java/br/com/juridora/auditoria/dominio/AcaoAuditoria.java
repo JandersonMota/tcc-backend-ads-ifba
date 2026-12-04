@@ -7,6 +7,7 @@ package br.com.juridora.auditoria.dominio;
 public enum AcaoAuditoria {
 
 	ESCRITORIO_CADASTRADO(EntidadeAuditada.ESCRITORIO),
+	ESCRITORIO_ALTERADO(EntidadeAuditada.ESCRITORIO),
 
 	USUARIO_CADASTRADO(EntidadeAuditada.USUARIO),
 	USUARIO_ALTERADO(EntidadeAuditada.USUARIO),

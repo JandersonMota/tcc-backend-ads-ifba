@@ -53,6 +53,19 @@ public class Escritorio {
 		return new Escritorio(id, Objects.requireNonNull(nome, "nome é obrigatório"), agora);
 	}
 
+	/**
+	 * Troca o nome do escritório (só o proprietário, RN04). Responde se mudou: o mesmo nome não
+	 * gera evento nem auditoria.
+	 */
+	public boolean renomear(NomeEscritorio novo) {
+		Objects.requireNonNull(novo, "nome é obrigatório");
+		if (nome.equals(novo.valor())) {
+			return false;
+		}
+		this.nome = novo.valor();
+		return true;
+	}
+
 	public UUID getId() {
 		return id;
 	}
