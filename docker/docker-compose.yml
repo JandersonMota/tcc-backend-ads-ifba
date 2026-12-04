@@ -5,7 +5,8 @@
 #   Parar:          docker compose -f docker/docker-compose.yml --profile api down
 #   Zerar:          docker compose -f docker/docker-compose.yml --profile api down -v   (apaga os dados)
 #
-# Senhas, portas e chaves JWT: docker/.env (não versionado, está no .gitignore).
+# Senhas, portas e chaves JWT: docker/.env (não versionado, está no .gitignore), copiado de
+# docker/.env.example. As três senhas são obrigatórias: sem elas o compose não sobe.
 # Os scripts de docker/postgres só rodam na PRIMEIRA criação do volume.
 
 name: juridora
@@ -18,9 +19,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-juridora}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}               # superusuário: só administração
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      APP_OWNER_SENHA: ${APP_OWNER_SENHA:-app_owner}          # dono das tabelas (Flyway)
-      APP_USER_SENHA: ${APP_USER_SENHA:-app_user}             # usado pela aplicação (sem BYPASSRLS)
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em docker/.env, copiado de docker/.env.example}
+      APP_OWNER_SENHA: ${APP_OWNER_SENHA:?defina APP_OWNER_SENHA em docker/.env, copiado de docker/.env.example}          # dono das tabelas (Flyway)
+      APP_USER_SENHA: ${APP_USER_SENHA:?defina APP_USER_SENHA em docker/.env, copiado de docker/.env.example}             # usado pela aplicação (sem BYPASSRLS)
       TZ: America/Bahia
     ports:
       - "${POSTGRES_PORTA:-5432}:5432"
@@ -48,8 +49,8 @@ services:
       SPRING_PROFILES_ACTIVE: local
       # O perfil local aponta para localhost; dentro da rede do compose o banco é o serviço juridora-postgres.
       SPRING_DATASOURCE_URL: jdbc:postgresql://juridora-postgres:5432/${POSTGRES_DB:-juridora}
-      APP_OWNER_SENHA: ${APP_OWNER_SENHA:-app_owner}          # Flyway como app_owner
-      APP_USER_SENHA: ${APP_USER_SENHA:-app_user}             # aplicação como app_user (RLS aplicado)
+      APP_OWNER_SENHA: ${APP_OWNER_SENHA:?defina APP_OWNER_SENHA em docker/.env, copiado de docker/.env.example}          # Flyway como app_owner
+      APP_USER_SENHA: ${APP_USER_SENHA:?defina APP_USER_SENHA em docker/.env, copiado de docker/.env.example}             # aplicação como app_user (RLS aplicado)
       # Vazias: par de chaves temporário a cada inicialização (tokens não sobrevivem a reinícios).
       JWT_CHAVE_PRIVADA: ${JWT_CHAVE_PRIVADA:-}
       JWT_CHAVE_PUBLICA: ${JWT_CHAVE_PUBLICA:-}
