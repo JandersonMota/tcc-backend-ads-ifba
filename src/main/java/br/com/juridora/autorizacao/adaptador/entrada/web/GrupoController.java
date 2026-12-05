@@ -70,6 +70,7 @@ class GrupoController {
 
 	@PostMapping
 	@PreAuthorize("hasRole('PROPRIETARIO')")
+	@ResponseStatus(HttpStatus.CREATED)
 	ResponseEntity<DetalheGrupoResponse> criar(@Valid @RequestBody CriarGrupoRequest request) {
 		DetalheGrupo novo = criarGrupo.criar(request.paraComando());
 		return ResponseEntity.created(URI.create("/api/grupos/" + novo.id())).body(DetalheGrupoResponse.de(novo));

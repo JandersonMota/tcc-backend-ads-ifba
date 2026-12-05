@@ -18,6 +18,7 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -47,6 +49,7 @@ class PortabilidadeController {
 	}
 
 	@PostMapping("/backups")
+	@ResponseStatus(HttpStatus.ACCEPTED)
 	@PreAuthorize("hasRole('PROPRIETARIO')")
 	@Operation(summary = "Pede o backup completo do escritório",
 			description = "Todos os dados em JSON, com os arquivos dos documentos e um manifesto com o SHA-256 de "
@@ -56,6 +59,7 @@ class PortabilidadeController {
 	}
 
 	@PostMapping("/exportacoes")
+	@ResponseStatus(HttpStatus.ACCEPTED)
 	@PreAuthorize("hasRole('PROPRIETARIO')")
 	@Operation(summary = "Pede a exportação dos conjuntos de dados escolhidos",
 			description = "Em CSV (planilha em português) ou JSON, num ZIP. 409 se já houver um backup ou "

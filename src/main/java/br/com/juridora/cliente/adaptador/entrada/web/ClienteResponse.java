@@ -8,15 +8,16 @@ import br.com.juridora.cliente.aplicacao.DadosCliente;
 import br.com.juridora.cliente.aplicacao.DadosEndereco;
 import br.com.juridora.cliente.dominio.EstadoCivil;
 import br.com.juridora.cliente.dominio.TipoCliente;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Cliente nas respostas de {@code /api/clientes} (HU13). Documento, CEP e telefones vêm sem
  * pontuação (a máscara é do frontend); {@code telefones} é vazia se não há nenhum, e
  * {@code endereco} é {@code null} se não foi informado.
  */
-record ClienteResponse(UUID id, TipoCliente tipo, String nome, String documento, String nacionalidade,
-		EstadoCivil estadoCivil, String profissao, String email, List<String> telefones, EnderecoResponse endereco,
-		boolean ativo, Instant cadastradoEm) {
+record ClienteResponse(UUID id, TipoCliente tipo, String nome, String documento, @Nullable String nacionalidade,
+		@Nullable EstadoCivil estadoCivil, @Nullable String profissao, @Nullable String email,
+		List<String> telefones, @Nullable EnderecoResponse endereco, boolean ativo, Instant cadastradoEm) {
 
 	static ClienteResponse de(DadosCliente cliente) {
 		return new ClienteResponse(cliente.id(), cliente.tipo(), cliente.nome(), cliente.documento(),
@@ -24,8 +25,8 @@ record ClienteResponse(UUID id, TipoCliente tipo, String nome, String documento,
 				cliente.telefones(), EnderecoResponse.de(cliente.endereco()), cliente.ativo(), cliente.cadastradoEm());
 	}
 
-	record EnderecoResponse(String cep, String logradouro, String numero, String complemento, String bairro,
-			String cidade, String uf) {
+	record EnderecoResponse(@Nullable String cep, @Nullable String logradouro, @Nullable String numero,
+			@Nullable String complemento, @Nullable String bairro, @Nullable String cidade, @Nullable String uf) {
 
 		static EnderecoResponse de(DadosEndereco endereco) {
 			if (endereco == null) {

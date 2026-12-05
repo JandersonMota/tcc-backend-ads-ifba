@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.consulta.RelatorioPorCategoria;
+import org.jspecify.annotations.Nullable;
 
 /** Receitas e despesas por categoria (HU32). */
 record RelatorioPorCategoriaResponse(LocalDate dataDe, LocalDate dataAte, Grupo receitas, Grupo despesas) {
@@ -13,7 +14,7 @@ record RelatorioPorCategoriaResponse(LocalDate dataDe, LocalDate dataAte, Grupo 
 	record Grupo(BigDecimal total, List<Item> itens) {
 	}
 
-	record Item(UUID categoriaId, String nome, BigDecimal valor, BigDecimal percentual) {
+	record Item(@Nullable UUID categoriaId, @Nullable String nome, BigDecimal valor, BigDecimal percentual) {
 	}
 
 	static RelatorioPorCategoriaResponse de(RelatorioPorCategoria relatorio) {

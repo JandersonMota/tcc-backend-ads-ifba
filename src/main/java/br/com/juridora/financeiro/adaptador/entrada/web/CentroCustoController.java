@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -62,6 +63,7 @@ class CentroCustoController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Cria um centro de custo",
 			description = "Nome único no escritório, sem diferenciar maiúsculas (409).")
 	ResponseEntity<CentroCustoResponse> criar(@Valid @RequestBody CentroCustoRequest request) {
@@ -95,7 +97,7 @@ class CentroCustoController {
 	}
 
 	/** Centro de custo nas respostas. */
-	record CentroCustoResponse(UUID id, String nome, UUID criadoPor, Instant criadoEm, Instant atualizadoEm) {
+	record CentroCustoResponse(UUID id, String nome, @Nullable UUID criadoPor, Instant criadoEm, Instant atualizadoEm) {
 
 		static CentroCustoResponse de(DadosDoCentroCusto centro) {
 			return new CentroCustoResponse(centro.id(), centro.nome(), centro.criadoPor(), centro.criadoEm(),

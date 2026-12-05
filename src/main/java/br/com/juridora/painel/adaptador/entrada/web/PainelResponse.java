@@ -16,10 +16,11 @@ import br.com.juridora.painel.aplicacao.DadosDoPainel;
 import br.com.juridora.processo.AgendaJuridica;
 import br.com.juridora.processo.AudienciaResumo;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 /** O dashboard nas respostas (HU26); valores com duas casas (RN22). */
 record PainelResponse(LocalDate hoje, Clientes clientes, Processos processos, Atividades atividades, Agenda agenda,
-		@Schema(description = "Ausente (null) sem FINANCEIRO_VISUALIZAR") Financeiro financeiro) {
+		@Schema(description = "Ausente (null) sem FINANCEIRO_VISUALIZAR") @Nullable Financeiro financeiro) {
 
 	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
@@ -54,7 +55,8 @@ record PainelResponse(LocalDate hoje, Clientes clientes, Processos processos, At
 	record Prazos(long vencidos, long proximos, LocalDate ate) {
 	}
 
-	record Atividade(UUID id, String titulo, String status, String prioridade, LocalDate prazo, boolean atrasada) {
+	record Atividade(UUID id, String titulo, String status, String prioridade, @Nullable LocalDate prazo,
+			boolean atrasada) {
 
 		static Atividade de(AtividadeResumo atividade, LocalDate hoje) {
 			return new Atividade(atividade.id(), atividade.titulo(), atividade.status(), atividade.prioridade(),
@@ -90,7 +92,8 @@ record PainelResponse(LocalDate hoje, Clientes clientes, Processos processos, At
 	record Audiencias(long proximas, List<Audiencia> lista) {
 	}
 
-	record Audiencia(UUID id, UUID processoId, String numeroCnj, String tipo, OffsetDateTime dataHora, String local) {
+	record Audiencia(UUID id, UUID processoId, String numeroCnj, String tipo, OffsetDateTime dataHora,
+			@Nullable String local) {
 
 		static Audiencia de(AudienciaResumo audiencia) {
 			return new Audiencia(audiencia.id(), audiencia.processoId(), audiencia.numeroCnj(), audiencia.tipo(),
@@ -138,8 +141,8 @@ record PainelResponse(LocalDate hoje, Clientes clientes, Processos processos, At
 
 	}
 
-	record Conta(UUID id, TipoConta tipo, String descricao, UUID clienteId, String cliente, String fornecedor,
-			BigDecimal saldo, LocalDate vencimento, boolean atrasada) {
+	record Conta(UUID id, TipoConta tipo, String descricao, @Nullable UUID clienteId, @Nullable String cliente,
+			@Nullable String fornecedor, BigDecimal saldo, LocalDate vencimento, boolean atrasada) {
 
 		static Conta de(DadosDoPainel.Conta dados) {
 			ContaPendente conta = dados.conta();

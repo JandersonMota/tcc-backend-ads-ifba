@@ -101,6 +101,7 @@ class ContaReceberController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Registra uma conta a receber",
 			description = "Cliente ativo obrigatório. Honorário opcional, do mesmo cliente; as contas não canceladas "
 					+ "dele somam até o valor total. Valor maior que zero, com até duas casas decimais.")

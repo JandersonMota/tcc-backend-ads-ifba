@@ -70,6 +70,7 @@ class ClienteController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('CLIENTE_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	ResponseEntity<ClienteResponse> cadastrar(@Valid @RequestBody ClienteRequest request) {
 		DadosCliente novo = gestao.cadastrar(request.paraComando());
 		return ResponseEntity.created(URI.create("/api/clientes/" + novo.id())).body(ClienteResponse.de(novo));

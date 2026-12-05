@@ -59,6 +59,7 @@ class UsuarioController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('USUARIO_GERENCIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	ResponseEntity<UsuarioResponse> cadastrar(@Valid @RequestBody CadastrarUsuarioRequest request) {
 		DadosUsuario novo = gestao.cadastrar(request.paraComando());
 		return ResponseEntity.created(URI.create("/api/usuarios/" + novo.id())).body(UsuarioResponse.de(novo));

@@ -83,6 +83,7 @@ class ContratoController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Registra um contrato",
 			description = "Nasce VIGENTE. Cliente ativo obrigatório; processo opcional, não desativado e com o "
 					+ "cliente entre os seus. Valor maior que zero, com até duas casas; fim, se houver, não antes do "

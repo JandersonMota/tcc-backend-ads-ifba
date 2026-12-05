@@ -91,6 +91,7 @@ class ProcessoController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('PROCESSO_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	ResponseEntity<ProcessoResponse> cadastrar(@Valid @RequestBody ProcessoRequest request) {
 		DadosProcesso novo = cadastrar.cadastrar(request.paraComando());
 		return ResponseEntity.created(URI.create("/api/processos/" + novo.id())).body(ProcessoResponse.de(novo));

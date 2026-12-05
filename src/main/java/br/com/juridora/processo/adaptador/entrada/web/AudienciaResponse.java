@@ -7,10 +7,11 @@ import java.util.UUID;
 import br.com.juridora.processo.aplicacao.consulta.DadosDaAudiencia;
 import br.com.juridora.processo.dominio.modelo.StatusAudiencia;
 import br.com.juridora.processo.dominio.modelo.TipoAudiencia;
+import org.jspecify.annotations.Nullable;
 
 /** Audiência do processo nas respostas (HU27); a data e hora vêm no fuso dos escritórios. */
-record AudienciaResponse(UUID id, UUID processoId, TipoAudiencia tipo, OffsetDateTime dataHora, String local,
-		UUID responsavelId, String observacoes, StatusAudiencia status) {
+record AudienciaResponse(UUID id, UUID processoId, TipoAudiencia tipo, OffsetDateTime dataHora, @Nullable String local,
+		UUID responsavelId, @Nullable String observacoes, StatusAudiencia status) {
 
 	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 

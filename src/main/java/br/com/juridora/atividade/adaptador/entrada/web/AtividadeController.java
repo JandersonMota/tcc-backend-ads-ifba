@@ -124,6 +124,7 @@ class AtividadeController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('ATIVIDADE_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Cria uma atividade",
 			description = "Nasce A_FAZER, com quem criou como responsável. Cliente (ativo) e processo (não "
 					+ "desativado) são opcionais e independentes.")

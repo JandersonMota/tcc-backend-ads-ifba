@@ -62,6 +62,7 @@ class PrazoController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('PROCESSO_EDITAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Agenda um prazo", description = "Só em processo ativo; nasce PENDENTE.")
 	ResponseEntity<PrazoResponse> registrar(@PathVariable UUID id, @Valid @RequestBody PrazoRequest request) {
 		DadosDoPrazo novo = prazos.registrar(id, request.paraComando());

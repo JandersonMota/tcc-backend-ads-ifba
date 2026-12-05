@@ -88,6 +88,7 @@ class HonorarioController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Registra um honorário",
 			description = "Cliente ativo e processo não desativado, obrigatórios; o processo precisa ter o "
 					+ "cliente entre os seus. Valor total maior que zero, com até duas casas decimais. "
