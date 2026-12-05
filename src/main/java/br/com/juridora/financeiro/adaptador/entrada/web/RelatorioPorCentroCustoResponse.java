@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.consulta.RelatorioPorCentroCusto;
+import org.jspecify.annotations.Nullable;
 
 /** Receitas, despesas e resultado por centro de custo (HU32). */
 record RelatorioPorCentroCustoResponse(LocalDate dataDe, LocalDate dataAte, List<Item> itens, BigDecimal receitas,
 		BigDecimal despesas, BigDecimal saldo) {
 
-	record Item(UUID centroCustoId, String nome, BigDecimal receitas, BigDecimal despesas, BigDecimal saldo) {
+	record Item(@Nullable UUID centroCustoId, @Nullable String nome, BigDecimal receitas, BigDecimal despesas,
+			BigDecimal saldo) {
 	}
 
 	static RelatorioPorCentroCustoResponse de(RelatorioPorCentroCusto relatorio) {

@@ -22,7 +22,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * A especificação OpenAPI gera o cliente TypeScript do frontend: cada operação tem um
  * {@code operationId} único e legível (método do controller, mais o recurso quando o
  * nome se repete), sem a numeração do SpringDoc nem a extensão interna; e as respostas têm
- * o tipo real (JSON ou binário), não {@code *}{@code /*}.
+ * o tipo real (JSON ou binário), não {@code *}{@code /*}; criação responde 201 (e o assíncrono,
+ * 202); e os campos das respostas são obrigatórios, com {@code null} só nos {@code @Nullable}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -53,6 +54,37 @@ class DocumentacaoApiIT {
 		assertThat(JsonPath.<Map<String, Object>>read(especificacao,
 				"$.paths['/api/portabilidade/solicitacoes/{id}/arquivo'].get.responses['200'].content"))
 			.containsOnlyKeys("application/octet-stream");
+	}
+
+	@Test
+	void criacaoDocumenta201EAceite202() throws UnsupportedEncodingException {
+		String especificacao = especificacao();
+
+		assertThat(JsonPath.<Map<String, Object>>read(especificacao, "$.paths['/api/processos'].post.responses"))
+			.containsKey("201").doesNotContainKey("200");
+		assertThat(JsonPath.<Map<String, Object>>read(especificacao,
+				"$.paths['/api/clientes/{id}/documentos'].post.responses")).containsKey("201").doesNotContainKey("200");
+		assertThat(JsonPath.<Map<String, Object>>read(especificacao,
+				"$.paths['/api/portabilidade/backups'].post.responses")).containsKey("202").doesNotContainKey("200");
+	}
+
+	@Test
+	void camposDasRespostasSaoObrigatoriosEOsAnulaveisAceitamNull() throws UnsupportedEncodingException {
+		String especificacao = especificacao();
+		String processo = "$.components.schemas.ProcessoResponse";
+
+		assertThat(JsonPath.<List<String>>read(especificacao, processo + ".required")).contains("id", "numeroCnj",
+				"status", "comarca");
+		assertThat(JsonPath.<String>read(especificacao, processo + ".properties.numeroCnj.type")).isEqualTo("string");
+		assertThat(JsonPath.<List<String>>read(especificacao, processo + ".properties.comarca.type"))
+			.containsExactlyInAnyOrder("string", "null");
+		assertThat(JsonPath.<List<Object>>read(especificacao,
+				"$.components.schemas.ClienteResponse.properties.endereco.anyOf")).hasSize(2);
+		assertThat(JsonPath.<List<String>>read(especificacao,
+				"$.components.schemas.PagedModelProcessoResponse.required"))
+			.contains("content", "page");
+		assertThat(JsonPath.<List<String>>read(especificacao, "$.components.schemas.ProcessoRequest.required"))
+			.containsExactly("numeroCnj");
 	}
 
 	private String especificacao() throws UnsupportedEncodingException {

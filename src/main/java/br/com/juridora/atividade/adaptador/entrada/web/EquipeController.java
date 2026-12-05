@@ -67,6 +67,7 @@ class EquipeController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('EQUIPE_GERENCIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Cria uma equipe",
 			description = "Nome único no escritório (409). Membros opcionais, todos usuários ativos (422).")
 	ResponseEntity<EquipeResponse> criar(@Valid @RequestBody CriarEquipeRequest request) {

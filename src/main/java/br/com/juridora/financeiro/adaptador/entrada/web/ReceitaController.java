@@ -77,6 +77,7 @@ class ReceitaController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Registra uma receita avulsa",
 			description = "Descrição, valor maior que zero (até duas casas decimais) e data, que não pode ser futura.")
 	ResponseEntity<LancamentoResponse> registrar(@Valid @RequestBody LancamentoRequest request) {

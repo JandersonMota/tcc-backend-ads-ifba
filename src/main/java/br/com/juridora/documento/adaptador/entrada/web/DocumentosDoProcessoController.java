@@ -66,6 +66,7 @@ class DocumentosDoProcessoController {
 	}
 
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasAuthority('PROCESSO_EDITAR')")
 	@Operation(summary = "Anexa um arquivo",
 			description = "Multipart com o arquivo em 'arquivo' (até 25 MB, tipos aceitos) e 'descricao' opcional.")

@@ -48,6 +48,7 @@ class ParcelamentoController {
 	}
 
 	@PostMapping(RECEBER)
+	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
 	@Operation(summary = "Parcela uma conta a receber",
 			description = "Divide o valor total em 2 a 120 contas abertas do cliente, com vencimento mensal a partir do "
@@ -76,6 +77,7 @@ class ParcelamentoController {
 	}
 
 	@PostMapping(PAGAR)
+	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
 	@Operation(summary = "Parcela uma conta a pagar",
 			description = "Divide o valor total em 2 a 120 contas abertas ao fornecedor, com vencimento mensal a partir "

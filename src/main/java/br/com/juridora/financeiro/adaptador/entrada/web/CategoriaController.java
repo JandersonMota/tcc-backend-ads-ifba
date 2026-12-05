@@ -17,6 +17,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -66,6 +67,7 @@ class CategoriaController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Cria uma categoria",
 			description = "Nome único por tipo no escritório, sem diferenciar maiúsculas (409). O tipo não muda depois.")
 	ResponseEntity<CategoriaResponse> criar(@Valid @RequestBody CriarCategoriaRequest request) {
@@ -111,7 +113,7 @@ class CategoriaController {
 	}
 
 	/** Categoria nas respostas. */
-	record CategoriaResponse(UUID id, String nome, TipoCategoria tipo, UUID criadoPor, Instant criadoEm,
+	record CategoriaResponse(UUID id, String nome, TipoCategoria tipo, @Nullable UUID criadoPor, Instant criadoEm,
 			Instant atualizadoEm) {
 
 		static CategoriaResponse de(DadosDaCategoria categoria) {

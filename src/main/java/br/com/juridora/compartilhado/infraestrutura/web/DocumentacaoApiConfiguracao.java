@@ -36,7 +36,10 @@ import org.springframework.context.annotation.Configuration;
  * <p>
  * Sem {@code produces} nos controllers, o SpringDoc documenta as respostas como {@code *}{@code /*};
  * o cliente gerado as leria como {@code Blob}. Aqui elas viram {@code application/json}, e as
- * binárias (downloads), {@code application/octet-stream}.
+ * binárias (downloads), {@code application/octet-stream}. Endpoints de criação declaram
+ * {@code @ResponseStatus(CREATED)} (e os assíncronos, {@code ACCEPTED}), o mesmo status que o
+ * {@code ResponseEntity} devolve, para a especificação mostrar 201/202 em vez de 200. Os campos
+ * das respostas são obrigatórios, e os anuláveis marcados com {@code @Nullable} ({@link CamposDasRespostas}).
  */
 @Configuration(proxyBeanMethods = false)
 class DocumentacaoApiConfiguracao {
@@ -61,6 +64,11 @@ class DocumentacaoApiConfiguracao {
 						.scheme("bearer")
 						.bearerFormat("JWT")))
 				.addSecurityItem(new SecurityRequirement().addList(ESQUEMA_BEARER));
+	}
+
+	@Bean
+	CamposDasRespostas camposDasRespostas() {
+		return new CamposDasRespostas();
 	}
 
 	/** Exemplo do {@code size} em toda listagem paginada, num lugar só. */

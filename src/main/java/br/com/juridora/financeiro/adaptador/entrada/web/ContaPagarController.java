@@ -100,6 +100,7 @@ class ContaPagarController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('FINANCEIRO_CRIAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Registra uma conta a pagar",
 			description = "Fornecedor, descrição, valor maior que zero (até duas casas decimais) e vencimento.")
 	ResponseEntity<ContaPagarResponse> registrar(@Valid @RequestBody ContaPagarRequest request) {

@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.consulta.DadosDaContaPagar;
 import br.com.juridora.financeiro.dominio.modelo.StatusConta;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Conta a pagar nas respostas (HU23, HU24); valores com duas casas (RN22), o status como o usuário
@@ -14,8 +15,9 @@ import br.com.juridora.financeiro.dominio.modelo.StatusConta;
  * parcelamento e o número dela (HU31).
  */
 record ContaPagarResponse(UUID id, String fornecedor, String descricao, BigDecimal valor, BigDecimal valorPago,
-		BigDecimal saldo, LocalDate vencimento, StatusConta status, UUID categoriaId, UUID centroCustoId,
-		UUID parcelamentoId, Integer parcela, UUID criadoPor, Instant criadoEm, Instant atualizadoEm) {
+		BigDecimal saldo, LocalDate vencimento, StatusConta status, @Nullable UUID categoriaId,
+		@Nullable UUID centroCustoId, @Nullable UUID parcelamentoId, @Nullable Integer parcela,
+		@Nullable UUID criadoPor, Instant criadoEm, Instant atualizadoEm) {
 
 	static ContaPagarResponse de(DadosDaContaPagar conta) {
 		return new ContaPagarResponse(conta.id(), conta.fornecedor(), conta.descricao(), conta.valor(),

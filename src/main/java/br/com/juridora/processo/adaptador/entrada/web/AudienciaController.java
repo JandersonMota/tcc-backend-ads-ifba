@@ -62,6 +62,7 @@ class AudienciaController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('PROCESSO_EDITAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Agenda uma audiência", description = "Só em processo ativo; nasce AGENDADA.")
 	ResponseEntity<AudienciaResponse> agendar(@PathVariable UUID id, @Valid @RequestBody AudienciaRequest request) {
 		DadosDaAudiencia nova = audiencias.agendar(id, request.paraComando());

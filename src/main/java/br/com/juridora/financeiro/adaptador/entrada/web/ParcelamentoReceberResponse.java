@@ -8,13 +8,14 @@ import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.consulta.DadosDaContaReceber;
 import br.com.juridora.financeiro.aplicacao.consulta.DadosDoParcelamento;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Parcelamento de contas a receber nas respostas (HU31): o que foi informado ao parcelar e as
  * parcelas, da primeira à última.
  */
 record ParcelamentoReceberResponse(UUID id, String descricao, BigDecimal valorTotal, int quantidade,
-		LocalDate primeiroVencimento, List<ContaReceberResponse> parcelas, UUID criadoPor, Instant criadoEm) {
+		LocalDate primeiroVencimento, List<ContaReceberResponse> parcelas, @Nullable UUID criadoPor, Instant criadoEm) {
 
 	static ParcelamentoReceberResponse de(DadosDoParcelamento<DadosDaContaReceber> parcelamento) {
 		return new ParcelamentoReceberResponse(parcelamento.id(), parcelamento.descricao(), parcelamento.valorTotal(),

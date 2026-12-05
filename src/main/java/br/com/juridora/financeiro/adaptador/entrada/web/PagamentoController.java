@@ -60,6 +60,7 @@ class PagamentoController {
 	}
 
 	@PostMapping(RECEBER)
+	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasAuthority('FINANCEIRO_PAGAMENTO_REGISTRAR')")
 	@Operation(summary = "Registra um recebimento da conta a receber",
 			description = "Parcial ou total, até o saldo (RN20); quitada, a conta passa a PAGA. Gera uma receita "
@@ -89,6 +90,7 @@ class PagamentoController {
 	}
 
 	@PostMapping(PAGAR)
+	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasAuthority('FINANCEIRO_PAGAMENTO_REGISTRAR')")
 	@Operation(summary = "Registra um pagamento da conta a pagar",
 			description = "Parcial ou total, até o saldo (RN20); quitada, a conta passa a PAGA. Gera uma despesa "
