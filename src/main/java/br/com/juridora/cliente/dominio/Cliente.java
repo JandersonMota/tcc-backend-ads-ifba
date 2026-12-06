@@ -24,8 +24,8 @@ import org.hibernate.type.SqlTypes;
  * O documento (CPF ou CNPJ) é válido para o tipo e único no escritório (RN10). Cliente
  * desativado sai da lista padrão, mas continua consultável, editável e contando no limite do
  * plano (RN09); só a exclusão libera vaga. A qualificação civil (nacionalidade,
- * estado civil e profissão) é só de pessoa física. O cliente pode ter vários telefones; o
- * primeiro é o principal.
+ * estado civil e profissão) é só de pessoa física. O cliente tem de 1 a
+ * {@value #MAXIMO_TELEFONES} telefones; o primeiro é o principal.
  */
 @Entity
 @Table(name = "cliente")
@@ -36,7 +36,10 @@ public class Cliente extends EntidadeTenant {
 	public static final int MAXIMO_TELEFONES = 5;
 
 	private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
-	private static final Pattern TELEFONE = Pattern.compile("\\d{10,13}");
+	/** Também é a mensagem da validação da requisição. */
+	public static final String TELEFONE_OBRIGATORIO = "Informe ao menos um telefone.";
+
+	private static final Pattern TELEFONE =Pattern.compile("\\d{10,13}");
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 2)
@@ -72,7 +75,7 @@ public class Cliente extends EntidadeTenant {
 	 * Cliente novo, já ativo.
 	 *
 	 * @param qualificacao {@code null} ou vazia para cliente sem qualificação; só para PF
-	 * @param telefones    {@code null} ou vazia para cliente sem telefone
+	 * @param telefones    ao menos um; os vazios são ignorados
 	 * @throws ValidacaoException se algum dado for inválido
 	 */
 	public Cliente(TipoCliente tipo, String nome, String documento, QualificacaoCivil qualificacao, String email,
@@ -160,7 +163,7 @@ public class Cliente extends EntidadeTenant {
 		return limpo;
 	}
 
-	/** Sem os vazios e os repetidos, na ordem informada; até {@value #MAXIMO_TELEFONES}. */
+	/** Sem os vazios e os repetidos, na ordem informada; de 1 a {@value #MAXIMO_TELEFONES}. */
 	private static List<String> telefonesValidos(List<String> telefones) {
 		Set<String> validos = new LinkedHashSet<>();
 		if (telefones != null) {
@@ -169,6 +172,9 @@ public class Cliente extends EntidadeTenant {
 					validos.add(telefoneValido(telefone));
 				}
 			}
+		}
+		if (validos.isEmpty()) {
+			throw new ValidacaoException(TELEFONE_OBRIGATORIO);
 		}
 		if (validos.size() > MAXIMO_TELEFONES) {
 			throw new ValidacaoException("O cliente pode ter até " + MAXIMO_TELEFONES + " telefones.");

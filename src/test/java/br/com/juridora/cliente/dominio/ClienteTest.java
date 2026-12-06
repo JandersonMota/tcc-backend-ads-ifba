@@ -15,6 +15,8 @@ class ClienteTest {
 	private static final String CPF = "529.982.247-25";
 	private static final String CNPJ = "11.222.333/0001-81";
 
+	private static final List<String> TELEFONES = List.of("71999990000");
+
 	@Test
 	void clienteNovoFicaAtivoComOsDadosNormalizados() {
 		Cliente cliente = new Cliente(TipoCliente.PF, "  Ana Souza ", CPF,
@@ -39,11 +41,11 @@ class ClienteTest {
 	@Test
 	void camposOpcionaisVaziosFicamNulos() {
 		Cliente cliente = new Cliente(TipoCliente.PF, "Ana", CPF, new QualificacaoCivil(" ", null, ""), " ",
-				Arrays.asList("", null, " "), new Endereco("", null, " ", null, null, null, ""));
+				Arrays.asList("", null, " ", "71999990000"), new Endereco("", null, " ", null, null, null, ""));
 
 		assertThat(cliente.getQualificacao()).isNull();
 		assertThat(cliente.getEmail()).isNull();
-		assertThat(cliente.getTelefones()).isEmpty();
+		assertThat(cliente.getTelefones()).containsExactly("71999990000");
 		assertThat(cliente.getEndereco()).isNull();
 	}
 
@@ -61,8 +63,21 @@ class ClienteTest {
 
 		assertThatThrownBy(() -> new Cliente(TipoCliente.PJ, "Empresa", CNPJ, qualificacao, null, null, null))
 				.hasMessage("Nacionalidade, estado civil e profissão são só de pessoa física.");
-		assertThat(new Cliente(TipoCliente.PJ, "Empresa", CNPJ, new QualificacaoCivil(null, null, " "), null, null,
-				null).getQualificacao()).isNull();
+		assertThat(new Cliente(TipoCliente.PJ, "Empresa", CNPJ, new QualificacaoCivil(null, null, " "), null,
+				TELEFONES, null).getQualificacao()).isNull();
+	}
+
+	@Test
+	void telefoneEObrigatorio() {
+		assertThatThrownBy(() -> new Cliente(TipoCliente.PF, "Ana", CPF, null, null, null, null))
+				.hasMessage("Informe ao menos um telefone.");
+		assertThatThrownBy(() -> new Cliente(TipoCliente.PF, "Ana", CPF, null, null, List.of(), null))
+				.hasMessage("Informe ao menos um telefone.");
+		assertThatThrownBy(() -> new Cliente(TipoCliente.PF, "Ana", CPF, null, null, List.of(" ", ""), null))
+				.hasMessage("Informe ao menos um telefone.");
+		Cliente cliente = new Cliente(TipoCliente.PF, "Ana", CPF, null, null, TELEFONES, null);
+		assertThatThrownBy(() -> cliente.alterar(TipoCliente.PF, "Ana", CPF, null, null, List.of(), null))
+				.hasMessage("Informe ao menos um telefone.");
 	}
 
 	@Test
@@ -91,17 +106,17 @@ class ClienteTest {
 		Cliente cliente = new Cliente(TipoCliente.PF, "Ana", CPF,
 				new QualificacaoCivil("brasileira", EstadoCivil.SOLTEIRO, null), null, List.of("71999990000"), null);
 
-		cliente.alterar(TipoCliente.PJ, "Ana Ltda", CNPJ, null, null, null, null);
+		cliente.alterar(TipoCliente.PJ, "Ana Ltda", CNPJ, null, null, List.of("7133334444"), null);
 
 		assertThat(cliente.getTipo()).isEqualTo(TipoCliente.PJ);
 		assertThat(cliente.getDocumento()).isEqualTo("11222333000181");
 		assertThat(cliente.getQualificacao()).isNull();
-		assertThat(cliente.getTelefones()).isEmpty();
+		assertThat(cliente.getTelefones()).containsExactly("7133334444");
 	}
 
 	@Test
 	void desativarEReativarDizemSeMudaramAlgo() {
-		Cliente cliente = new Cliente(TipoCliente.PF, "Ana", CPF, null, null, null, null);
+		Cliente cliente = new Cliente(TipoCliente.PF, "Ana", CPF, null, null, TELEFONES, null);
 
 		assertThat(cliente.desativar()).isTrue();
 		assertThat(cliente.isAtivo()).isFalse();

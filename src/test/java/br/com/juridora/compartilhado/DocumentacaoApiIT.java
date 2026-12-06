@@ -85,6 +85,8 @@ class DocumentacaoApiIT {
 			.contains("content", "page");
 		assertThat(JsonPath.<List<String>>read(especificacao, "$.components.schemas.ProcessoRequest.required"))
 			.containsExactly("numeroCnj");
+		assertThat(JsonPath.<List<String>>read(especificacao, "$.components.schemas.ClienteRequest.required"))
+			.containsExactlyInAnyOrder("tipo", "nome", "documento", "telefones");
 	}
 
 	private String especificacao() throws UnsupportedEncodingException {
