@@ -89,6 +89,21 @@ class DocumentacaoApiIT {
 			.containsExactlyInAnyOrder("tipo", "nome", "documento", "telefones");
 	}
 
+	@Test
+	void cadaRelatorioTemOProprioItem() throws UnsupportedEncodingException {
+		String especificacao = especificacao();
+		String esquemas = "$.components.schemas";
+
+		assertThat(JsonPath.<Map<String, Object>>read(especificacao, esquemas)).doesNotContainKeys("Item", "Grupo");
+		assertThat(JsonPath.<Map<String, Object>>read(especificacao, esquemas + ".ItemPorCategoria.properties"))
+			.containsOnlyKeys("categoriaId", "nome", "valor", "percentual");
+		assertThat(JsonPath.<Map<String, Object>>read(especificacao, esquemas + ".ItemPorCentroCusto.properties"))
+			.containsOnlyKeys("centroCustoId", "nome", "receitas", "despesas", "saldo");
+		assertThat(JsonPath.<String>read(especificacao,
+				esquemas + ".RelatorioPorCentroCustoResponse.properties.itens.items['$ref']"))
+			.endsWith("/ItemPorCentroCusto");
+	}
+
 	private String especificacao() throws UnsupportedEncodingException {
 		MvcTestResult resposta = mvc.get().uri("/v3/api-docs").exchange();
 		assertThat(resposta).hasStatus(HttpStatus.OK);
