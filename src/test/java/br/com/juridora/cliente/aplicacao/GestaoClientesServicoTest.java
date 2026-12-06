@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -62,7 +63,7 @@ class GestaoClientesServicoTest {
 	void preparar() {
 		gestao = new GestaoClientesServico(clientes, vinculos, financeiro, escritorio, tenantContext, eventos,
 				Clock.fixed(AGORA, ZoneOffset.UTC));
-		ana = comId(new Cliente(TipoCliente.PF, "Ana", CPF, null, "ana@exemplo.com", null, null));
+		ana = comId(new Cliente(TipoCliente.PF, "Ana", CPF, null, "ana@exemplo.com", TELEFONES, null));
 		when(clientes.buscar(ana.getId())).thenReturn(Optional.of(ana));
 		when(clientes.buscarComTravaDeEscrita(ana.getId())).thenReturn(Optional.of(ana));
 		when(clientes.adicionar(any())).thenAnswer(chamada -> comId(chamada.getArgument(0)));
@@ -219,8 +220,10 @@ class GestaoClientesServicoTest {
 
 	// ------------------------------------------------------------------ apoio
 
+	private static final List<String> TELEFONES = List.of("71999990000");
+
 	private static SalvarClienteComando comando(String nome, String documento, String email) {
-		return new SalvarClienteComando(TipoCliente.PF, nome, documento, null, null, null, email, null, null);
+		return new SalvarClienteComando(TipoCliente.PF, nome, documento, null, null, null, email, TELEFONES, null);
 	}
 
 	private <T> T executar(Supplier<T> acao) {

@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -57,8 +58,9 @@ record ClienteRequest(
 		@Size(max = Cliente.TAMANHO_MAXIMO_EMAIL, message = "O e-mail deve ter até {max} caracteres.")
 		String email,
 
-		@ArraySchema(arraySchema = @Schema(description = "Até 5, com DDD; o primeiro é o principal"),
+		@ArraySchema(arraySchema = @Schema(description = "De 1 a 5, com DDD; o primeiro é o principal"),
 				schema = @Schema(description = "Pontuação é ignorada", example = "(71) 99999-0000"))
+		@NotEmpty(message = Cliente.TELEFONE_OBRIGATORIO)
 		@Size(max = Cliente.MAXIMO_TELEFONES, message = "O cliente pode ter até {max} telefones.")
 		List<@Size(max = 25, message = "Cada telefone deve ter até {max} caracteres.") String> telefones,
 

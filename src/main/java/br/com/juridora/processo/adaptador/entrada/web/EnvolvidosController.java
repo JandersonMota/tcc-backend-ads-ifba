@@ -97,6 +97,7 @@ class EnvolvidosController {
 	}
 
 	@PostMapping("/partes")
+	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasAuthority('PROCESSO_EDITAR')")
 	ResponseEntity<ParteResponse> adicionarParte(@PathVariable UUID id, @Valid @RequestBody ParteRequest request) {
 		DadosDaParte nova = adicionarParte.adicionar(id, request.paraComando());

@@ -146,7 +146,7 @@ public final class ApoioApi {
 	/** {@code POST /api/clientes} de pessoa física com o nome e o CPF informados. */
 	public MvcTestResult cadastrarCliente(String token, String nome, String cpf) {
 		return postar(token, "/api/clientes", """
-				{"tipo": "PF", "nome": "%s", "documento": "%s"}""".formatted(nome, cpf));
+				{"tipo": "PF", "nome": "%s", "documento": "%s", "telefones": ["71999990000"]}""".formatted(nome, cpf));
 	}
 
 	/** Cliente PF com CPF novo que precisa dar certo; devolve o ID. */

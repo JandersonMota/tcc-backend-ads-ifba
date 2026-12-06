@@ -8,10 +8,11 @@ import java.util.UUID;
 
 import br.com.juridora.financeiro.aplicacao.consulta.DadosDoPagamento;
 import br.com.juridora.financeiro.dominio.modelo.FormaPagamento;
+import org.jspecify.annotations.Nullable;
 
 /** Pagamento de uma conta nas respostas (HU24); o valor vem com duas casas (RN22). */
 record PagamentoResponse(UUID id, UUID contaId, LocalDate data, BigDecimal valor, FormaPagamento forma,
-		UUID criadoPor, Instant criadoEm) {
+		@Nullable UUID criadoPor, Instant criadoEm) {
 
 	static PagamentoResponse de(DadosDoPagamento pagamento) {
 		return new PagamentoResponse(pagamento.id(), pagamento.contaId(), pagamento.data(), pagamento.valor(),

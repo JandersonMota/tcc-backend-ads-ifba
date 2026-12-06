@@ -87,38 +87,51 @@ class ClientesIT {
 	@Test
 	void cadastraPessoaJuridicaComCnpjAlfanumericoESemEndereco() {
 		MvcTestResult resposta = api.postar(proprietario, "/api/clientes", """
-				{"tipo": "PJ", "nome": "Empresa X Ltda", "documento": "12.ABC.345/01DE-35"}""");
+				{"tipo": "PJ", "nome": "Empresa X Ltda", "documento": "12.ABC.345/01DE-35",
+				 "telefones": ["(71) 3333-4444"]}""");
 
 		assertThat(resposta).hasStatus(HttpStatus.CREATED);
 		assertThat(campo(resposta, "$.documento")).isEqualTo("12ABC34501DE35");
 		assertThat(campo(resposta, "$.estadoCivil")).isEqualTo("null");
-		assertThat(JsonPath.<List<String>>read(corpo(resposta), "$.telefones")).isEmpty();
+		assertThat(JsonPath.<List<String>>read(corpo(resposta), "$.telefones")).containsExactly("7133334444");
 		assertThat(campo(resposta, "$.endereco")).isEqualTo("null");
 	}
 
 	@Test
 	void dadosInvalidosRespondem400() {
+		String telefone = """
+				"telefones": ["71999990000"]""";
 		List<String> corpos = List.of(
 				"""
-				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-24"}""",
+				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-24", %s}""".formatted(telefone),
 				"""
-				{"tipo": "PJ", "nome": "Empresa", "documento": "11.222.333/0001-82"}""",
+				{"tipo": "PJ", "nome": "Empresa", "documento": "11.222.333/0001-82", %s}""".formatted(telefone),
 				"""
-				{"tipo": "PJ", "nome": "Empresa", "documento": "529.982.247-25"}""",
+				{"tipo": "PJ", "nome": "Empresa", "documento": "529.982.247-25", %s}""".formatted(telefone),
 				"""
-				{"nome": "Ana", "documento": "529.982.247-25"}""",
+				{"nome": "Ana", "documento": "529.982.247-25", %s}""".formatted(telefone),
 				"""
-				{"tipo": "XX", "nome": "Ana", "documento": "529.982.247-25"}""",
+				{"tipo": "XX", "nome": "Ana", "documento": "529.982.247-25", %s}""".formatted(telefone),
 				"""
-				{"tipo": "PF", "nome": " ", "documento": "529.982.247-25"}""",
+				{"tipo": "PF", "nome": " ", "documento": "529.982.247-25", %s}""".formatted(telefone),
 				"""
-				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", "email": "sem-arroba"}""",
+				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", %s, "email": "sem-arroba"}"""
+					.formatted(telefone),
 				"""
-				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", "endereco": {"uf": "XX"}}""",
+				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", %s, "endereco": {"uf": "XX"}}"""
+					.formatted(telefone),
 				"""
-				{"tipo": "PJ", "nome": "Empresa", "documento": "11.222.333/0001-81", "profissao": "Comércio"}""",
+				{"tipo": "PJ", "nome": "Empresa", "documento": "11.222.333/0001-81", %s, "profissao": "Comércio"}"""
+					.formatted(telefone),
 				"""
-				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", "estadoCivil": "NAMORANDO"}""",
+				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", %s, "estadoCivil": "NAMORANDO"}"""
+					.formatted(telefone),
+				"""
+				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25"}""",
+				"""
+				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", "telefones": []}""",
+				"""
+				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", "telefones": [" "]}""",
 				"""
 				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", "telefones": ["9999-0000"]}""",
 				"""
@@ -152,7 +165,7 @@ class ClientesIT {
 		String outro = api.token(outroEscritorio.email());
 
 		MvcTestResult resposta = api.postar(proprietario, "/api/clientes", """
-				{"tipo": "PF", "nome": "Ana", "documento": "%s", "tenantId": "%s"}"""
+				{"tipo": "PF", "nome": "Ana", "documento": "%s", "telefones": ["71999990000"], "tenantId": "%s"}"""
 				.formatted(cpf(), outroEscritorio.escritorioId()));
 
 		assertThat(resposta).hasStatus(HttpStatus.CREATED);
@@ -193,7 +206,7 @@ class ClientesIT {
 		List<MvcTestResult> respostas = List.of(
 				api.obter(proprietario, cliente),
 				api.alterar(proprietario, cliente, """
-						{"tipo": "PF", "nome": "Invadido", "documento": "%s"}""".formatted(cpf())),
+						{"tipo": "PF", "nome": "Invadido", "documento": "%s", "telefones": ["71999990000"]}""".formatted(cpf())),
 				api.acionar(proprietario, cliente + "/desativar"),
 				api.acionar(proprietario, cliente + "/reativar"),
 				api.excluir(proprietario, cliente));
@@ -233,7 +246,7 @@ class ClientesIT {
 		UUID bruno = api.cliente(proprietario);
 
 		MvcTestResult resposta = api.alterar(proprietario, "/api/clientes/" + bruno, """
-				{"tipo": "PF", "nome": "Bruno", "documento": "%s"}""".formatted(documento));
+				{"tipo": "PF", "nome": "Bruno", "documento": "%s", "telefones": ["71999990000"]}""".formatted(documento));
 
 		assertThat(resposta).hasStatus(HttpStatus.CONFLICT);
 		assertThat(campo(api.obter(proprietario, "/api/clientes/" + bruno), "$.nome")).isEqualTo("Cliente");
@@ -262,7 +275,8 @@ class ClientesIT {
 				.hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(api.obter(proprietario, "/api/clientes/" + primeiro)).hasStatus(HttpStatus.OK);
 		assertThat(api.alterar(proprietario, "/api/clientes/" + primeiro, """
-				{"tipo": "PF", "nome": "Primeiro", "documento": "%s"}""".formatted(cpf()))).hasStatus(HttpStatus.OK);
+				{"tipo": "PF", "nome": "Primeiro", "documento": "%s", "telefones": ["71999990000"]}"""
+				.formatted(cpf()))).hasStatus(HttpStatus.OK);
 
 		// Só a exclusão libera vaga.
 		assertThat(api.excluir(proprietario, "/api/clientes/" + segundo)).hasStatus(HttpStatus.NO_CONTENT);
@@ -288,7 +302,8 @@ class ClientesIT {
 	@Test
 	void cadaOperacaoFicaNaAuditoriaComAntesEDepois() {
 		MvcTestResult cadastro = api.postar(proprietario, "/api/clientes", """
-				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", "email": "ana@exemplo.com"}""");
+				{"tipo": "PF", "nome": "Ana", "documento": "529.982.247-25", "email": "ana@exemplo.com",
+				 "telefones": ["7133334444"]}""");
 		String id = campo(cadastro, "$.id");
 		String cliente = "/api/clientes/" + id;
 		api.alterar(proprietario, cliente, """
@@ -311,8 +326,10 @@ class ClientesIT {
 		assertThat(registros).allSatisfy(registro ->
 				assertThat(registro.get("usuarioId")).isEqualTo(escritorio.usuarioId().toString()));
 		assertThat(registros.get(4).get("depois")).isEqualTo(Map.of("tipo", "PF", "nome", "Ana",
-				"documento", "52998224725", "email", "ana@exemplo.com", "ativo", true));
-		assertThat(registros.get(3).get("antes")).isEqualTo(Map.of("nome", "Ana", "telefones", List.of()));
+				"documento", "52998224725", "email", "ana@exemplo.com", "telefones", List.of("7133334444"),
+				"ativo", true));
+		assertThat(registros.get(3).get("antes")).isEqualTo(
+				Map.of("nome", "Ana", "telefones", List.of("7133334444")));
 		assertThat(registros.get(3).get("depois")).isEqualTo(
 				Map.of("nome", "Ana Souza", "telefones", List.of("71999990000")));
 		assertThat(registros.get(0).get("antes")).isEqualTo(Map.of("tipo", "PF", "nome", "Ana Souza",

@@ -10,7 +10,7 @@ import br.com.juridora.cliente.dominio.TipoCliente;
  * campo opcional não enviado fica vazio.
  *
  * @param nacionalidade só para PF, como {@code estadoCivil} e {@code profissao}
- * @param telefones     {@code null} ou vazia para cliente sem telefone; o primeiro é o principal
+ * @param telefones     ao menos um (o domínio confere); o primeiro é o principal
  * @param endereco      {@code null} para cliente sem endereço
  */
 public record SalvarClienteComando(TipoCliente tipo, String nome, String documento, String nacionalidade,

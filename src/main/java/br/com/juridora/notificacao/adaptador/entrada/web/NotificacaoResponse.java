@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import br.com.juridora.notificacao.aplicacao.DadosDaNotificacao;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Uma notificação da central (HU34). A mensagem é texto puro (pode conter o que os usuários
@@ -15,8 +16,8 @@ import br.com.juridora.notificacao.aplicacao.DadosDaNotificacao;
  * @param autorId    quem fez a ação
  * @param lidaEm     {@code null} enquanto não lida
  */
-record NotificacaoResponse(UUID id, String tipo, String mensagem, String entidade, UUID entidadeId, UUID itemId,
-		UUID autorId, Instant ocorridaEm, boolean lida, Instant lidaEm) {
+record NotificacaoResponse(UUID id, String tipo, String mensagem, String entidade, UUID entidadeId,
+		@Nullable UUID itemId, @Nullable UUID autorId, Instant ocorridaEm, boolean lida, @Nullable Instant lidaEm) {
 
 	static NotificacaoResponse de(DadosDaNotificacao dados) {
 		return new NotificacaoResponse(dados.id(), dados.tipo().name(), dados.mensagem(), dados.entidade().name(),

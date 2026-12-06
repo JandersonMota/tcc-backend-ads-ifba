@@ -183,7 +183,7 @@ class ControleDeAcessoIT {
 				new Rota("buscar cliente", "CLIENTE_VISUALIZAR", t -> api.obter(t, cliente)),
 				new Rota("cadastrar cliente", "CLIENTE_CRIAR", t -> api.cadastrarCliente(t, "Novo", cpf())),
 				new Rota("editar cliente", "CLIENTE_EDITAR", t -> api.alterar(t, cliente, """
-						{"tipo": "PF", "nome": "Editado", "documento": "%s"}""".formatted(cpf()))),
+						{"tipo": "PF", "nome": "Editado", "documento": "%s", "telefones": ["71999990000"]}""".formatted(cpf()))),
 				new Rota("desativar cliente", "CLIENTE_EDITAR", t -> api.acionar(t, cliente + "/desativar")),
 				new Rota("reativar cliente", "CLIENTE_EDITAR", t -> api.acionar(t, cliente + "/reativar")),
 				// Cliente novo a cada chamada: a exclusão que dá certo não pode tirar o alvo das outras rotas.
@@ -627,7 +627,7 @@ class ControleDeAcessoIT {
 				api.obter(proprietario, cliente),
 				api.obter(proprietario, cliente + "/processos"),
 				api.alterar(proprietario, cliente, """
-						{"tipo": "PF", "nome": "Invadido", "documento": "%s"}""".formatted(cpf())),
+						{"tipo": "PF", "nome": "Invadido", "documento": "%s", "telefones": ["71999990000"]}""".formatted(cpf())),
 				api.acionar(proprietario, cliente + "/desativar"),
 				api.acionar(proprietario, cliente + "/reativar"),
 				api.excluir(proprietario, cliente),

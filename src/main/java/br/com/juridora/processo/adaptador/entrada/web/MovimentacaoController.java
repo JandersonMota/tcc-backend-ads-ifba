@@ -72,6 +72,7 @@ class MovimentacaoController {
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('PROCESSO_EDITAR')")
+	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Registra uma movimentação manual",
 			description = "Só em processo ativo (senão 422). A data não pode estar no futuro nem antes do ano "
 					+ "do número CNJ.")

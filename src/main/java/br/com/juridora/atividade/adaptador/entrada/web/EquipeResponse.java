@@ -6,9 +6,10 @@ import java.util.UUID;
 
 import br.com.juridora.atividade.aplicacao.consulta.DadosDaEquipe;
 import br.com.juridora.identidade.UsuarioResumo;
+import org.jspecify.annotations.Nullable;
 
 /** Equipe nas respostas (HU28), com os membros em ordem de nome. */
-record EquipeResponse(UUID id, String nome, String descricao, List<Membro> membros, Instant criadaEm,
+record EquipeResponse(UUID id, String nome, @Nullable String descricao, List<Membro> membros, Instant criadaEm,
 		Instant atualizadaEm) {
 
 	/** Membro da equipe; desativado continua na lista com {@code ativo = false}. */
