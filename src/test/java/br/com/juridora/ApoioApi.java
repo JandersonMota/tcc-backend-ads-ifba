@@ -69,6 +69,10 @@ public final class ApoioApi {
 		return mvc.post().uri("/api/autenticacao/sair").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
 	}
 
+	public MvcTestResult renovar(String token) {
+		return mvc.post().uri("/api/autenticacao/renovar").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
+	}
+
 	public MvcTestResult postar(String uri, String json) {
 		return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
 	}
