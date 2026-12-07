@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import br.com.juridora.cliente.ClienteApi;
 import br.com.juridora.processo.dominio.modelo.FiltroProcessos;
-import br.com.juridora.processo.dominio.repositorio.ProcessoRepositorio;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -21,11 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ConsultarProcessosDoClienteCasoDeUso {
 
-	private final ProcessoRepositorio processos;
+	private final ConsultarProcessosCasoDeUso processos;
 
 	private final ClienteApi clienteApi;
 
-	ConsultarProcessosDoClienteCasoDeUso(ProcessoRepositorio processos, ClienteApi clienteApi) {
+	ConsultarProcessosDoClienteCasoDeUso(ConsultarProcessosCasoDeUso processos, ClienteApi clienteApi) {
 		this.processos = processos;
 		this.clienteApi = clienteApi;
 	}
@@ -36,7 +35,7 @@ public class ConsultarProcessosDoClienteCasoDeUso {
 		if (clienteApi.resumos(List.of(clienteId)).isEmpty()) {
 			throw new ClienteNaoEncontradoException();
 		}
-		return processos.listar(filtro.doCliente(clienteId), pagina).map(DadosProcesso::de);
+		return processos.listar(filtro.doCliente(clienteId), pagina);
 	}
 
 }

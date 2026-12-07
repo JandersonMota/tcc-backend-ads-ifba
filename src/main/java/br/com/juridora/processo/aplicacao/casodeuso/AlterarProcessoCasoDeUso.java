@@ -8,6 +8,7 @@ import br.com.juridora.processo.DadosCadastraisProcesso;
 import br.com.juridora.processo.ProcessoAlteradoEvent;
 import br.com.juridora.processo.aplicacao.comando.SalvarProcessoComando;
 import br.com.juridora.processo.aplicacao.consulta.DadosProcesso;
+import br.com.juridora.processo.aplicacao.consulta.MontagemDosProcessos;
 import br.com.juridora.processo.dominio.modelo.NumeroCnj;
 import br.com.juridora.processo.dominio.modelo.Processo;
 import br.com.juridora.processo.dominio.modelo.ProcessoNaoEncontradoException;
@@ -28,12 +29,15 @@ public class AlterarProcessoCasoDeUso {
 
 	private final Clock relogio;
 
+	private final MontagemDosProcessos montagem;
+
 	AlterarProcessoCasoDeUso(ProcessoRepositorio processos, TenantContext tenantContext,
-			ApplicationEventPublisher eventos, Clock relogio) {
+			ApplicationEventPublisher eventos, Clock relogio, MontagemDosProcessos montagem) {
 		this.processos = processos;
 		this.tenantContext = tenantContext;
 		this.eventos = eventos;
 		this.relogio = relogio;
+		this.montagem = montagem;
 	}
 
 	/**
@@ -55,7 +59,7 @@ public class AlterarProcessoCasoDeUso {
 			eventos.publishEvent(new ProcessoAlteradoEvent(tenantContext.tenantAtual(), id, anteriores, atuais,
 					tenantContext.usuarioAtual(), relogio.instant()));
 		}
-		return DadosProcesso.de(atualizado);
+		return montagem.dados(atualizado);
 	}
 
 }

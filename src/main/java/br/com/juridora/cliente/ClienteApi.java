@@ -26,6 +26,15 @@ public interface ClienteApi {
 	/** Resumo dos clientes informados que existem no escritório, ativos e desativados, em ordem de nome. */
 	List<ClienteResumo> resumos(Collection<UUID> clienteIds);
 
+	/**
+	 * IDs dos clientes do escritório, ativos e desativados, com o trecho no nome (sem caixa),
+	 * para a busca de processos pelo nome do cliente; no máximo {@link #LIMITE_IDS_POR_NOME}.
+	 */
+	List<UUID> idsPorNome(String trecho);
+
+	/** shortcut: um trecho muito comum num escritório enorme corta a busca aqui; trocar por busca textual se acontecer. */
+	int LIMITE_IDS_POR_NOME = 1000;
+
 	/** Quantidade de clientes ativos do escritório (dashboard, HU26). */
 	long contarAtivos();
 

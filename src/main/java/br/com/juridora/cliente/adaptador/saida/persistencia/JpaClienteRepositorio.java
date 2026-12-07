@@ -15,6 +15,7 @@ import br.com.juridora.cliente.dominio.FiltroClientes;
 import jakarta.persistence.criteria.Predicate;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -78,6 +79,11 @@ class JpaClienteRepositorio implements ClienteRepositorio {
 	@Override
 	public List<Cliente> buscarTodos(Collection<UUID> ids) {
 		return spring.findAllById(ids);
+	}
+
+	@Override
+	public List<UUID> idsPorNome(String trecho, int limite) {
+		return spring.idsPorNome(contendo(trecho.toLowerCase(Locale.ROOT)), Limit.of(limite));
 	}
 
 	@Override

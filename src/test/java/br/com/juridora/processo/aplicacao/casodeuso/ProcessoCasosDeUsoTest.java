@@ -29,6 +29,7 @@ import br.com.juridora.processo.ProcessoStatusAlteradoEvent;
 import br.com.juridora.processo.VinculosFinanceirosDoProcesso;
 import br.com.juridora.processo.aplicacao.comando.SalvarProcessoComando;
 import br.com.juridora.processo.aplicacao.consulta.DadosProcesso;
+import br.com.juridora.processo.aplicacao.consulta.MontagemDosProcessos;
 import br.com.juridora.processo.dominio.modelo.NumeroCnj;
 import br.com.juridora.processo.dominio.modelo.Processo;
 import br.com.juridora.processo.dominio.modelo.ProcessoNaoEncontradoException;
@@ -109,7 +110,8 @@ class ProcessoCasosDeUsoTest {
 
 	@Test
 	void alterarPublicaAntesEDepoisESoQuandoMuda() {
-		AlterarProcessoCasoDeUso alterar = new AlterarProcessoCasoDeUso(processos, tenantContext, eventos, relogio);
+		AlterarProcessoCasoDeUso alterar = new AlterarProcessoCasoDeUso(processos, tenantContext, eventos, relogio,
+				mock(MontagemDosProcessos.class));
 		// Mesmo número sem pontuação e mesma comarca com espaços: nada mudou.
 		executar(() -> alterar.alterar(existente.getId(),
 				new SalvarProcessoComando("00012349120268050001", " Salvador ", null, null, null, null, null)));
