@@ -23,6 +23,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
 
 /**
  * Processo judicial acompanhado pelo escritório (HU14, RF12). Agregado do módulo processo:
@@ -90,6 +91,7 @@ public class Processo extends EntidadeTenant {
 
 	/** Clientes do escritório vinculados (RF13), só pelo ID: o cliente é de outro módulo. */
 	@ElementCollection
+	@BatchSize(size = 50) // a lista de processos lê os clientes de uma página em poucas consultas
 	@CollectionTable(name = "processo_cliente", joinColumns = @JoinColumn(name = "processo_id"))
 	@Column(name = "cliente_id", nullable = false)
 	private Set<UUID> clienteIds = new HashSet<>();

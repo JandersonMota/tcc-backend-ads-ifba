@@ -20,6 +20,8 @@ import br.com.juridora.processo.dominio.modelo.StatusProcesso;
 import br.com.juridora.processo.dominio.repositorio.ProcessoRepositorio;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
@@ -135,7 +137,8 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 
 	/**
 	 * Cliente vinculado (subconsulta em {@code processo_cliente}, sem repetir processos), status e
-	 * busca por trecho do número (sem pontuação), da classe ou do assunto (sem caixa).
+	 * busca por trecho do número (sem pontuação), da classe, do assunto (sem caixa) ou pelos clientes
+	 * que o módulo cliente achou pelo nome.
 	 */
 	private static Specification<Processo> especificacao(FiltroProcessos filtro) {
 		return (raiz, consulta, cb) -> {
@@ -154,6 +157,14 @@ class JpaProcessoRepositorio implements ProcessoRepositorio {
 				String digitos = NumeroCnj.semPontuacao(filtro.busca());
 				if (!digitos.isEmpty() && digitos.chars().allMatch(Character::isDigit)) {
 					alternativas.add(cb.like(raiz.get("numeroCnj"), contendo(digitos), '\\'));
+				}
+				if (!filtro.clientesDaBusca().isEmpty()) {
+					// Subconsulta em processo_cliente: um processo com dois clientes do nome não se repete.
+					Subquery<UUID> comOCliente = consulta.subquery(UUID.class);
+					Root<Processo> vinculado = comOCliente.from(Processo.class);
+					comOCliente.select(vinculado.get("id"))
+							.where(vinculado.join("clienteIds").in(filtro.clientesDaBusca()));
+					alternativas.add(raiz.get("id").in(comOCliente));
 				}
 				condicoes.add(cb.or(alternativas.toArray(Predicate[]::new)));
 			}

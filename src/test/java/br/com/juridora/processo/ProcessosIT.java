@@ -2,6 +2,7 @@ package br.com.juridora.processo;
 
 import static br.com.juridora.ApoioApi.campo;
 import static br.com.juridora.ApoioApi.corpo;
+import static br.com.juridora.ApoioApi.cpf;
 import static br.com.juridora.ApoioApi.numeroCnj;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -167,6 +168,36 @@ class ProcessosIT {
 		MvcTestResult pagina = api.obter(proprietario, "/api/processos?size=1&page=1");
 		assertThat(campo(pagina, "$.page.totalElements")).isEqualTo("2");
 		assertThat(campo(pagina, "$.content[0].id")).isEqualTo(civel.toString());
+	}
+
+	@Test
+	void listaTrazOsClientesEBuscaPeloNomeDeles() {
+		UUID joao = UUID.fromString(campo(api.cadastrarCliente(proprietario, "João da Silva", cpf()), "$.id"));
+		UUID maria = UUID.fromString(campo(api.cadastrarCliente(proprietario, "Maria Souza", cpf()), "$.id"));
+		UUID doJoao = api.processo(proprietario);
+		UUID dosDois = api.processo(proprietario);
+		UUID semCliente = api.processo(proprietario);
+		api.definirClientes(proprietario, doJoao, joao);
+		api.definirClientes(proprietario, dosDois, maria, joao);
+		api.acionar(proprietario, "/api/clientes/" + joao + "/desativar");
+		// Outro escritório com cliente do mesmo nome: a busca não passa para lá (RN02).
+		String outro = api.token(api.cadastrarEscritorio().email());
+		UUID joaoDoOutro = UUID.fromString(campo(api.cadastrarCliente(outro, "João da Silva", cpf()), "$.id"));
+		api.definirClientes(outro, api.processo(outro), joaoDoOutro);
+
+		MvcTestResult lista = api.obter(proprietario, "/api/processos");
+		assertThat(JsonPath.<List<String>>read(ApoioApi.corpo(lista), "$.content[?(@.id=='%s')].clientes[*].nome"
+				.formatted(dosDois))).containsExactly("João da Silva", "Maria Souza");
+		assertThat(JsonPath.<List<Object>>read(ApoioApi.corpo(lista), "$.content[?(@.id=='%s')].clientes[*]"
+				.formatted(semCliente))).isEmpty();
+		assertThat(campo(api.obter(proprietario, "/api/processos/" + doJoao), "$.clientes[0].id"))
+				.isEqualTo(joao.toString());
+
+		assertThat(ids("busca=joão da")).containsExactlyInAnyOrder(doJoao.toString(), dosDois.toString());
+		assertThat(ids("busca=SOUZA")).containsExactly(dosDois.toString());
+		assertThat(ids("busca=ninguém")).isEmpty();
+		assertThat(campo(api.obter(proprietario, "/api/clientes/" + maria + "/processos?busca=joão"),
+				"$.content[0].id")).isEqualTo(dosDois.toString());
 	}
 
 	@Test

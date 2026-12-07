@@ -43,6 +43,9 @@ public interface ClienteRepositorio {
 	/** Clientes do escritório da execução com os IDs informados; os demais são ignorados. */
 	List<Cliente> buscarTodos(Collection<UUID> ids);
 
+	/** IDs dos clientes, ativos e desativados, com o trecho no nome (sem caixa), no máximo {@code limite}. */
+	List<UUID> idsPorNome(String trecho, int limite);
+
 	/** Clientes do escritório da execução que atendem ao filtro. */
 	Page<Cliente> listar(FiltroClientes filtro, Pageable pagina);
 

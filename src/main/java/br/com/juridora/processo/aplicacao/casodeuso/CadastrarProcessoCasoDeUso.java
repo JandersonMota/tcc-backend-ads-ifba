@@ -1,6 +1,7 @@
 package br.com.juridora.processo.aplicacao.casodeuso;
 
 import java.time.Clock;
+import java.util.List;
 
 import br.com.juridora.compartilhado.infraestrutura.tenant.TenantContext;
 import br.com.juridora.escritorio.EscritorioApi;
@@ -59,7 +60,8 @@ public class CadastrarProcessoCasoDeUso {
 		Processo gravado = processos.adicionar(novo);
 		eventos.publishEvent(new ProcessoCadastradoEvent(tenantContext.tenantAtual(), gravado.getId(),
 				Retratos.dadosCadastrais(gravado), tenantContext.usuarioAtual(), relogio.instant()));
-		return DadosProcesso.de(gravado);
+		// Processo novo ainda não tem clientes (HU15).
+		return DadosProcesso.de(gravado, List.of());
 	}
 
 }

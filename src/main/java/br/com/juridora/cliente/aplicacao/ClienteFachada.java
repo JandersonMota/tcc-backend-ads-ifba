@@ -44,6 +44,12 @@ class ClienteFachada implements ClienteApi {
 
 	@Override
 	@Transactional(readOnly = true)
+	public List<UUID> idsPorNome(String trecho) {
+		return clientes.idsPorNome(trecho, LIMITE_IDS_POR_NOME);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
 	public long contarAtivos() {
 		return clientes.contarAtivos();
 	}
