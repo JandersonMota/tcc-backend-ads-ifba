@@ -18,6 +18,12 @@ public final class ClaimsToken {
 	/** Se o usuário é o Proprietário do escritório (operações exclusivas, RN04). */
 	public static final String PROPRIETARIO = "proprietario";
 
+	/**
+	 * Início da sessão (login), em segundos desde a época, como no OpenID Connect. Passa de
+	 * um token para o seguinte na renovação, que respeita a duração máxima (ADR-018).
+	 */
+	public static final String INICIO_SESSAO = "auth_time";
+
 	private ClaimsToken() {
 	}
 
