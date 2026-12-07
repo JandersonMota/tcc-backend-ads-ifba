@@ -570,7 +570,9 @@ class ControleDeAcessoIT {
 		assertThat(api.obter(semPermissoes, "/api/notificacoes")).hasStatus(HttpStatus.OK);
 		assertThat(api.obter(semPermissoes, "/api/notificacoes/contagem")).hasStatus(HttpStatus.OK);
 		assertThat(api.acionar(semPermissoes, "/api/notificacoes/marcar-todas-como-lidas")).hasStatus(HttpStatus.OK);
-		assertThat(api.sair(semPermissoes)).hasStatus(HttpStatus.NO_CONTENT);
+		MvcTestResult renovacao = api.renovar(semPermissoes);
+		assertThat(renovacao).hasStatus(HttpStatus.OK);
+		assertThat(api.sair(campo(renovacao, "$.token"))).hasStatus(HttpStatus.NO_CONTENT);
 	}
 
 	@Test

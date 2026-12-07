@@ -56,6 +56,8 @@ juridora:
     jwt:
       emissor: juridora
       validade: 15m
+      # POST /api/autenticacao/renovar troca o token até este limite desde o login (ADR-018).
+      duracao-maxima-sessao: 12h
       # Chaves em PEM (privada PKCS#8, pública X.509). Vazias: par temporário gerado na
       # inicialização (perfil local e testes); em produção, defina as duas variáveis.
       chave-privada: ${JWT_CHAVE_PRIVADA:}

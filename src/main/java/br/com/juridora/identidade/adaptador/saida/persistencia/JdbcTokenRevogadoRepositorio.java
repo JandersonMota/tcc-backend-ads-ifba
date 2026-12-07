@@ -38,12 +38,12 @@ class JdbcTokenRevogadoRepositorio implements TokenRevogadoRepositorio {
 
 	@Override
 	@Transactional
-	public void revogar(UUID jti, UUID usuarioId, Instant expiraEm) {
-		jdbc.sql(REVOGAR)
+	public boolean revogar(UUID jti, UUID usuarioId, Instant expiraEm) {
+		return jdbc.sql(REVOGAR)
 				.param("jti", jti)
 				.param("usuarioId", usuarioId)
 				.param("expiraEm", Timestamp.from(expiraEm))
-				.update();
+				.update() == 1;
 	}
 
 	@Override

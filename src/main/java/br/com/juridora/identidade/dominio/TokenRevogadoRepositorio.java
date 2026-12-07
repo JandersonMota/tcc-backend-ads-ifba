@@ -9,8 +9,12 @@ import java.util.UUID;
  */
 public interface TokenRevogadoRepositorio {
 
-	/** Revoga o token no tenant da execução. Revogar duas vezes não é erro. */
-	void revogar(UUID jti, UUID usuarioId, Instant expiraEm);
+	/**
+	 * Revoga o token no tenant da execução. Revogar duas vezes não é erro.
+	 *
+	 * @return {@code false} se o token já estava revogado
+	 */
+	boolean revogar(UUID jti, UUID usuarioId, Instant expiraEm);
 
 	/** Remove os registros vencidos de todos os escritórios e devolve quantos removeu. */
 	int removerVencidos();
