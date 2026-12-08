@@ -74,7 +74,7 @@ class ProcessoController {
 	@PreAuthorize("hasAuthority('PROCESSO_VISUALIZAR')")
 	@Operation(summary = "Lista os processos",
 			description = "Todos os status, do cadastrado mais recente ao mais antigo, salvo outra ordenação. "
-					+ "busca: trecho do número CNJ (com ou sem pontuação), da classe ou do assunto. "
+					+ "busca: trecho do número CNJ (com ou sem pontuação), da classe, do assunto ou do nome de um cliente vinculado. "
 					+ "sort aceita numeroCnj, tribunal, status, dataDistribuicao e cadastradoEm.")
 	PagedModel<ProcessoResponse> listar(@RequestParam(required = false) String busca,
 			@RequestParam(required = false) StatusProcesso status,
