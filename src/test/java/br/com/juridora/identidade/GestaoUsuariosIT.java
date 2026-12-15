@@ -70,7 +70,7 @@ class GestaoUsuariosIT {
 
 		MvcTestResult perfil = api.perfil(api.token(email));
 		assertThat(campo(perfil, "$.escritorioId")).isEqualTo(escritorio.escritorioId().toString());
-		assertThat(corpo(perfil)).contains("USUARIO_VISUALIZAR").doesNotContain("USUARIO_GERENCIAR");
+		assertThat(corpo(perfil)).contains("USUARIO_VISUALIZAR").doesNotContain("USUARIO_CRIAR", "USUARIO_EDITAR");
 	}
 
 	@Test

@@ -27,8 +27,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Usuários do escritório (HU08, HU10). Ler exige {@code USUARIO_VISUALIZAR}; cadastrar, editar,
- * trocar o grupo, desativar e reativar exigem {@code USUARIO_GERENCIAR} (Matriz de Permissões). O
+ * Usuários do escritório (HU08, HU10). Ler exige {@code USUARIO_VISUALIZAR}; cadastrar,
+ * {@code USUARIO_CRIAR}; editar, trocar o grupo, desativar e reativar, {@code USUARIO_EDITAR}
+ * (Matriz de Permissões). O
  * escritório vem do token; usuário de outro escritório responde 404.
  */
 @RestController
@@ -58,7 +59,7 @@ class UsuarioController {
 	}
 
 	@PostMapping
-	@PreAuthorize("hasAuthority('USUARIO_GERENCIAR')")
+	@PreAuthorize("hasAuthority('USUARIO_CRIAR')")
 	@ResponseStatus(HttpStatus.CREATED)
 	ResponseEntity<UsuarioResponse> cadastrar(@Valid @RequestBody CadastrarUsuarioRequest request) {
 		DadosUsuario novo = gestao.cadastrar(request.paraComando());
@@ -66,26 +67,26 @@ class UsuarioController {
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize("hasAuthority('USUARIO_GERENCIAR')")
+	@PreAuthorize("hasAuthority('USUARIO_EDITAR')")
 	UsuarioResponse alterar(@PathVariable UUID id, @Valid @RequestBody AlterarUsuarioRequest request) {
 		return UsuarioResponse.de(gestao.alterar(id, request.paraComando()));
 	}
 
 	@PutMapping("/{id}/grupo")
-	@PreAuthorize("hasAuthority('USUARIO_GERENCIAR')")
+	@PreAuthorize("hasAuthority('USUARIO_EDITAR')")
 	UsuarioResponse trocarGrupo(@PathVariable UUID id, @Valid @RequestBody TrocarGrupoRequest request) {
 		return UsuarioResponse.de(gestao.trocarGrupo(id, request.grupoId()));
 	}
 
 	@PostMapping("/{id}/desativar")
-	@PreAuthorize("hasAuthority('USUARIO_GERENCIAR')")
+	@PreAuthorize("hasAuthority('USUARIO_EDITAR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void desativar(@PathVariable UUID id) {
 		gestao.desativar(id);
 	}
 
 	@PostMapping("/{id}/reativar")
-	@PreAuthorize("hasAuthority('USUARIO_GERENCIAR')")
+	@PreAuthorize("hasAuthority('USUARIO_EDITAR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void reativar(@PathVariable UUID id) {
 		gestao.reativar(id);

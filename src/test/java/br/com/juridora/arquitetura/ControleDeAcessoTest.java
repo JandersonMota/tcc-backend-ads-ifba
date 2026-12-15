@@ -142,12 +142,12 @@ class ControleDeAcessoTest {
 
 	@Test
 	void validadorDeExpressoesRecusaErrosComuns() {
-		assertThat(problema("hasAuthority('USUARIO_GERENCIAR')")).isEmpty();
-		assertThat(problema("hasAnyAuthority('USUARIO_GERENCIAR', 'CLIENTE_CRIAR')"))
+		assertThat(problema("hasAuthority('USUARIO_EDITAR')")).isEmpty();
+		assertThat(problema("hasAnyAuthority('USUARIO_CRIAR', 'USUARIO_EDITAR')"))
 				.isEmpty();
 		assertThat(problema("hasRole('PROPRIETARIO') or hasAuthority('CLIENTE_CRIAR')"))
 				.isEmpty();
-		assertThat(problema("hasAuthority('USUARIO_GERENCIA')")).isPresent();
+		assertThat(problema("hasAuthority('USUARIO_GERENCIAR')")).isPresent();
 		assertThat(problema("hasRole('ADMIN')")).isPresent();
 		assertThat(problema("hasAuthority('ROLE_PROPRIETARIO')")).isPresent();
 		assertThat(problema("true")).isPresent();

@@ -133,7 +133,7 @@ class TrocaDeGrupoIT {
 
 	@Test
 	void quemGerenciaUsuariosNaoTrocaOProprioGrupo() {
-		UUID gestores = api.grupoPersonalizado(proprietario, "Gestores", "USUARIO_VISUALIZAR", "USUARIO_GERENCIAR");
+		UUID gestores = api.grupoPersonalizado(proprietario, "Gestores", "USUARIO_VISUALIZAR", "USUARIO_EDITAR");
 		String email = emailUnico();
 		UUID gestor = UUID.fromString(campo(api.cadastrarUsuario(proprietario, email, gestores), "$.id"));
 

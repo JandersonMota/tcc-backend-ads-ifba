@@ -156,14 +156,15 @@ class ControleDeAcessoIT {
 		List<Rota> rotas = new ArrayList<>(List.of(
 				new Rota("listar usuários", "USUARIO_VISUALIZAR", t -> api.obter(t, "/api/usuarios")),
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
-				new Rota("listar grupos", "USUARIO_GERENCIAR", t -> api.obter(t, "/api/grupos")),
-				new Rota("cadastrar usuário", "USUARIO_GERENCIAR",
+				new Rota("listar grupos para cadastrar", "USUARIO_CRIAR", t -> api.obter(t, "/api/grupos")),
+				new Rota("listar grupos para trocar", "USUARIO_EDITAR", t -> api.obter(t, "/api/grupos")),
+				new Rota("cadastrar usuário", "USUARIO_CRIAR",
 						t -> api.cadastrarUsuario(t, emailUnico(), advogado)),
-				new Rota("editar usuário", "USUARIO_GERENCIAR", t -> api.alterar(t, usuario, """
+				new Rota("editar usuário", "USUARIO_EDITAR", t -> api.alterar(t, usuario, """
 						{"nome": "Alvo", "email": "%s"}""".formatted(emailUnico()))),
-				new Rota("trocar grupo", "USUARIO_GERENCIAR", t -> api.trocarGrupo(t, alvo, advogado)),
-				new Rota("desativar usuário", "USUARIO_GERENCIAR", t -> api.acionar(t, usuario + "/desativar")),
-				new Rota("reativar usuário", "USUARIO_GERENCIAR", t -> api.acionar(t, usuario + "/reativar")),
+				new Rota("trocar grupo", "USUARIO_EDITAR", t -> api.trocarGrupo(t, alvo, advogado)),
+				new Rota("desativar usuário", "USUARIO_EDITAR", t -> api.acionar(t, usuario + "/desativar")),
+				new Rota("reativar usuário", "USUARIO_EDITAR", t -> api.acionar(t, usuario + "/reativar")),
 				new Rota("catálogo de permissões", PROPRIETARIO, t -> api.obter(t, "/api/permissoes")),
 				new Rota("detalhar grupo", PROPRIETARIO, t -> api.obter(t, grupo)),
 				new Rota("criar grupo", PROPRIETARIO, t -> api.criarGrupo(t, "Grupo " + UUID.randomUUID())),
@@ -280,14 +281,14 @@ class ControleDeAcessoIT {
 						t -> api.obter(t, "/api/atividades/" + atividadeAlvo + "/historico")),
 				new Rota("listar equipes", "ATIVIDADE_VISUALIZAR", t -> api.obter(t, "/api/equipes")),
 				new Rota("buscar equipe", "ATIVIDADE_VISUALIZAR", t -> api.obter(t, "/api/equipes/" + equipeAlvo)),
-				new Rota("criar equipe", "EQUIPE_GERENCIAR", t -> api.criarEquipe(t, "Equipe " + UUID.randomUUID())),
-				new Rota("editar equipe", "EQUIPE_GERENCIAR", t -> api.alterar(t, "/api/equipes/" + equipeAlvo, """
+				new Rota("criar equipe", "EQUIPE_CRIAR", t -> api.criarEquipe(t, "Equipe " + UUID.randomUUID())),
+				new Rota("editar equipe", "EQUIPE_EDITAR", t -> api.alterar(t, "/api/equipes/" + equipeAlvo, """
 						{"nome": "Equipe %s"}""".formatted(UUID.randomUUID()))),
-				new Rota("definir membros da equipe", "EQUIPE_GERENCIAR",
+				new Rota("definir membros da equipe", "EQUIPE_EDITAR",
 						t -> api.alterar(t, "/api/equipes/" + equipeAlvo + "/membros", """
 								{"membroIds": ["%s"]}""".formatted(alvo))),
 				// Equipe nova a cada chamada, pelo mesmo motivo do cliente.
-				new Rota("excluir equipe", "EQUIPE_GERENCIAR",
+				new Rota("excluir equipe", "EQUIPE_EXCLUIR",
 						t -> api.excluir(t, "/api/equipes/" + api.equipe(proprietario))),
 				// Atividade nova a cada chamada, já no status de onde a ação parte.
 				new Rota("iniciar atividade", "ATIVIDADE_EDITAR", t -> acaoDeStatus(t, "iniciar")),
@@ -541,12 +542,14 @@ class ControleDeAcessoIT {
 	@Test
 	void usuarioComAPermissaoExecutaAAcao() {
 		String visualizar = membro("USUARIO_VISUALIZAR");
-		String gerenciar = membro("USUARIO_GERENCIAR");
+		String criar = membro("USUARIO_CRIAR");
+		String editar = membro("USUARIO_EDITAR");
 
 		for (Rota rota : rotas()) {
 			String token = switch (rota.regra()) {
 				case "USUARIO_VISUALIZAR" -> visualizar;
-				case "USUARIO_GERENCIAR" -> gerenciar;
+				case "USUARIO_CRIAR" -> criar;
+				case "USUARIO_EDITAR" -> editar;
 				default -> proprietario;
 			};
 			assertThat(rota.com(token).getResponse().getStatus()).as(rota.descricao()).isBetween(200, 299);
