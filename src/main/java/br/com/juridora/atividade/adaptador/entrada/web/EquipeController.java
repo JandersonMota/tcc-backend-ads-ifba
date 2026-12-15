@@ -27,8 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Equipes do escritório (HU28, RF21). Ver exige {@code ATIVIDADE_VISUALIZAR} (quem vê as
- * atividades vê para quem elas podem ir); criar, editar, definir os membros e excluir,
- * {@code EQUIPE_GERENCIAR} (por padrão, Proprietário e Gerente). Delegar a uma equipe é
+ * atividades vê para quem elas podem ir); criar, {@code EQUIPE_CRIAR}; editar e definir os membros,
+ * {@code EQUIPE_EDITAR}; excluir, {@code EQUIPE_EXCLUIR} (por padrão, Proprietário e Gerente). Delegar a uma equipe é
  * {@code POST /api/atividades/{id}/delegar}. Equipe de outro escritório responde 404.
  */
 @RestController
@@ -66,7 +66,7 @@ class EquipeController {
 	}
 
 	@PostMapping
-	@PreAuthorize("hasAuthority('EQUIPE_GERENCIAR')")
+	@PreAuthorize("hasAuthority('EQUIPE_CRIAR')")
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Cria uma equipe",
 			description = "Nome único no escritório (409). Membros opcionais, todos usuários ativos (422).")
@@ -76,14 +76,14 @@ class EquipeController {
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize("hasAuthority('EQUIPE_GERENCIAR')")
+	@PreAuthorize("hasAuthority('EQUIPE_EDITAR')")
 	@Operation(summary = "Substitui o nome e a descrição da equipe")
 	EquipeResponse alterar(@PathVariable UUID id, @Valid @RequestBody AlterarEquipeRequest request) {
 		return EquipeResponse.de(alterar.alterar(id, request.nome(), request.descricao()));
 	}
 
 	@PutMapping("/{id}/membros")
-	@PreAuthorize("hasAuthority('EQUIPE_GERENCIAR')")
+	@PreAuthorize("hasAuthority('EQUIPE_EDITAR')")
 	@Operation(summary = "Substitui os membros da equipe",
 			description = "Conjunto inteiro; [] retira todos. Membro novo precisa ser usuário ativo (422); quem já "
 					+ "era continua, mesmo desativado. Quem sai continua responsável pelas atividades que assumiu.")
@@ -92,7 +92,7 @@ class EquipeController {
 	}
 
 	@DeleteMapping("/{id}")
-	@PreAuthorize("hasAuthority('EQUIPE_GERENCIAR')")
+	@PreAuthorize("hasAuthority('EQUIPE_EXCLUIR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Exclui a equipe",
 			description = "Com atividade na fila (sem responsável) → 422. As demais atividades perdem a equipe e "

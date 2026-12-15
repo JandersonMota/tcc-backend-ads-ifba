@@ -262,7 +262,7 @@ class GruposIT {
 		String naoProprietario = api.token(email);
 		UUID personalizado = api.grupoPersonalizado(proprietario, "Financeiro");
 
-		// Com USUARIO_GERENCIAR, lista os grupos para atribuí-los (HU08)...
+		// Com USUARIO_CRIAR ou USUARIO_EDITAR, lista os grupos para atribuí-los (HU08)...
 		assertThat(api.obter(naoProprietario, "/api/grupos")).hasStatus(HttpStatus.OK);
 		// ...mas não os gerencia (RN04, RN05).
 		List<MvcTestResult> exclusivas = List.of(

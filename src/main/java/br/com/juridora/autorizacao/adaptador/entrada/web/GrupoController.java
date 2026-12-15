@@ -26,8 +26,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Grupos do escritório. A listagem exige {@code USUARIO_GERENCIAR}, porque serve para
- * escolher o grupo de um usuário (HU08). Consultar, criar, renomear, editar permissões e
+ * Grupos do escritório. A listagem exige {@code USUARIO_CRIAR} ou {@code USUARIO_EDITAR}, porque
+ * serve para escolher o grupo de um usuário (HU08, HU10). Consultar, criar, renomear, editar permissões e
  * excluir grupos são operações exclusivas do proprietário (HU09, RN04): nenhuma permissão
  * atribuível dá esse acesso (RN05). Grupo de outro escritório responde 404.
  */
@@ -57,7 +57,7 @@ class GrupoController {
 	}
 
 	@GetMapping
-	@PreAuthorize("hasAuthority('USUARIO_GERENCIAR')")
+	@PreAuthorize("hasAnyAuthority('USUARIO_CRIAR', 'USUARIO_EDITAR')")
 	List<GrupoResponse> listar() {
 		return consultarGrupos.listar().stream().map(GrupoResponse::de).toList();
 	}

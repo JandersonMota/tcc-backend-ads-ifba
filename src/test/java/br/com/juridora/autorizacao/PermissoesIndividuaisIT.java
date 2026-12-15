@@ -137,7 +137,7 @@ class PermissoesIndividuaisIT {
 		assertThat(doDono).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 		assertThat(campo(doDono, "$.type")).isEqualTo("/problemas/permissoes-do-proprietario");
 
-		// Mesmo com USUARIO_GERENCIAR (e o catálogo inteiro), só o proprietário gerencia.
+		// Mesmo com USUARIO_EDITAR (e o catálogo inteiro), só o proprietário gerencia.
 		String quaseDono = tokenComTodasAsPermissoes();
 		assertThat(api.obter(quaseDono, "/api/usuarios/" + joao + "/permissoes")).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(api.definirPermissoesIndividuais(quaseDono, joao, List.of("AUDITORIA_VISUALIZAR"), List.of()))

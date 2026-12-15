@@ -23,7 +23,7 @@ class GrupoPadraoTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "GERENTE, 20", "ADVOGADO, 12", "ESTAGIARIO, 8", "USUARIO, 6" })
+	@CsvSource({ "GERENTE, 22", "ADVOGADO, 12", "ESTAGIARIO, 8", "USUARIO, 6" })
 	void quantidadeDePermissoesConfereComAMatriz(GrupoPadrao grupo, int quantidade) {
 		assertThat(grupo.permissoes()).hasSize(quantidade);
 	}
@@ -33,7 +33,8 @@ class GrupoPadraoTest {
 		for (GrupoPadrao grupo : GrupoPadrao.values()) {
 			if (grupo != GrupoPadrao.PROPRIETARIO) {
 				assertThat(grupo.permissoes()).doesNotContain(
-						Permissao.USUARIO_GERENCIAR, Permissao.AUDITORIA_VISUALIZAR, Permissao.FINANCEIRO_EXCLUIR);
+						Permissao.USUARIO_CRIAR, Permissao.USUARIO_EDITAR,
+						Permissao.AUDITORIA_VISUALIZAR, Permissao.FINANCEIRO_EXCLUIR);
 			}
 		}
 	}

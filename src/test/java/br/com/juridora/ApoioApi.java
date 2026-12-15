@@ -429,7 +429,7 @@ public final class ApoioApi {
 
 	/** Conta a receber avulsa de um cliente novo, que precisa dar certo; devolve o ID. */
 	public UUID contaReceber(String token) {
-		MvcTestResult resposta = registrarContaReceber(token, cliente(token), null, "500.00", "2026-12-10");
+		MvcTestResult resposta = registrarContaReceber(token, cliente(token), null, "500.00", "2099-12-31");
 		assertThat(resposta).hasStatus(HttpStatus.CREATED);
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
@@ -443,7 +443,7 @@ public final class ApoioApi {
 
 	/** Conta a pagar que precisa dar certo; devolve o ID. */
 	public UUID contaPagar(String token) {
-		MvcTestResult resposta = registrarContaPagar(token, "Fornecedor", "300.00", "2026-12-10");
+		MvcTestResult resposta = registrarContaPagar(token, "Fornecedor", "300.00", "2099-12-31");
 		assertThat(resposta).hasStatus(HttpStatus.CREATED);
 		return UUID.fromString(campo(resposta, "$.id"));
 	}
