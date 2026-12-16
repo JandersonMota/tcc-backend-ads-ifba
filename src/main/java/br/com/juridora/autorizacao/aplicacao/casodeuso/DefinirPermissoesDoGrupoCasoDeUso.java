@@ -43,16 +43,19 @@ public class DefinirPermissoesDoGrupoCasoDeUso {
 	/**
 	 * Gravar o mesmo conjunto não é erro e não gera evento.
 	 *
+	 * @param doExecutor as autoridades de quem altera: só entram ou saem permissões que ele tem
 	 * @throws br.com.juridora.compartilhado.excecao.ValidacaoException se uma permissão não existir
 	 * @throws GrupoNaoEncontradoException se o grupo não existir ou for de outro escritório
 	 * @throws br.com.juridora.autorizacao.dominio.modelo.GrupoProprietarioProtegidoException se for o grupo Proprietário
+	 * @throws br.com.juridora.compartilhado.excecao.AcessoNegadoException se uma permissão alterada faltar a quem altera
 	 */
 	@Transactional
-	public DetalheGrupo definir(UUID grupoId, Collection<String> codigos) {
+	public DetalheGrupo definir(UUID grupoId, Collection<String> codigos, Collection<String> doExecutor) {
 		Set<Permissao> novas = Permissao.dosCodigos(codigos);
 		Grupo grupo = grupos.buscarParaAlterar(grupoId).orElseThrow(GrupoNaoEncontradoException::new);
 		Set<Permissao> anteriores = grupo.getPermissoes();
 		grupo.definirPermissoes(novas);
+		Permissao.conferirAlcance(Permissao.diferenca(anteriores, novas), doExecutor);
 		if (anteriores.equals(novas)) {
 			return DetalheGrupo.de(grupo);
 		}

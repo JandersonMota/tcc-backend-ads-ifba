@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Catálogo de permissões que podem ser dadas a um grupo (HU09); só o proprietário edita grupos. */
+/** Catálogo de permissões que podem ser dadas a um grupo ou a um usuário (HU09, HU30). */
 @RestController
 @RequestMapping("/api/permissoes")
 @Tag(name = "Grupos", description = "Grupos de permissões do escritório")
@@ -22,7 +22,7 @@ class PermissaoController {
 	}
 
 	@GetMapping
-	@PreAuthorize("hasRole('PROPRIETARIO')")
+	@PreAuthorize("hasAuthority('USUARIO_PERMISSOES_CONFIGURAR')")
 	List<String> listarPermissoes() {
 		return consultarGrupos.catalogo();
 	}

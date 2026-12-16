@@ -139,6 +139,8 @@ class ControleDeAcessoIT {
 
 	private static final String PROPRIETARIO = "hasRole('PROPRIETARIO')";
 
+	private static final String CONFIGURAR = "USUARIO_PERMISSOES_CONFIGURAR";
+
 	/** Todas as rotas protegidas da API, na ordem em que podem ser chamadas com sucesso. */
 	private List<Rota> rotas() {
 		String usuario = "/api/usuarios/" + alvo;
@@ -158,6 +160,7 @@ class ControleDeAcessoIT {
 				new Rota("buscar usuário", "USUARIO_VISUALIZAR", t -> api.obter(t, usuario)),
 				new Rota("listar grupos para cadastrar", "USUARIO_CRIAR", t -> api.obter(t, "/api/grupos")),
 				new Rota("listar grupos para trocar", "USUARIO_GRUPO_TROCAR", t -> api.obter(t, "/api/grupos")),
+				new Rota("listar grupos para configurar", CONFIGURAR, t -> api.obter(t, "/api/grupos")),
 				new Rota("cadastrar usuário", "USUARIO_CRIAR",
 						t -> api.cadastrarUsuario(t, emailUnico(), advogado)),
 				new Rota("editar usuário", "USUARIO_EDITAR", t -> api.alterar(t, usuario, """
@@ -165,17 +168,17 @@ class ControleDeAcessoIT {
 				new Rota("trocar grupo", "USUARIO_GRUPO_TROCAR", t -> api.trocarGrupo(t, alvo, advogado)),
 				new Rota("desativar usuário", "USUARIO_DESATIVAR", t -> api.acionar(t, usuario + "/desativar")),
 				new Rota("reativar usuário", "USUARIO_DESATIVAR", t -> api.acionar(t, usuario + "/reativar")),
-				new Rota("catálogo de permissões", PROPRIETARIO, t -> api.obter(t, "/api/permissoes")),
-				new Rota("detalhar grupo", PROPRIETARIO, t -> api.obter(t, grupo)),
-				new Rota("criar grupo", PROPRIETARIO, t -> api.criarGrupo(t, "Grupo " + UUID.randomUUID())),
-				new Rota("renomear grupo", PROPRIETARIO, t -> api.alterar(t, grupo, """
+				new Rota("catálogo de permissões", CONFIGURAR, t -> api.obter(t, "/api/permissoes")),
+				new Rota("detalhar grupo", CONFIGURAR, t -> api.obter(t, grupo)),
+				new Rota("criar grupo", CONFIGURAR, t -> api.criarGrupo(t, "Grupo " + UUID.randomUUID())),
+				new Rota("renomear grupo", CONFIGURAR, t -> api.alterar(t, grupo, """
 						{"nome": "Recepção %s"}""".formatted(UUID.randomUUID()))),
-				new Rota("definir permissões", PROPRIETARIO,
+				new Rota("definir permissões", CONFIGURAR,
 						t -> api.alterar(t, grupo + "/permissoes", "{\"permissoes\": []}")),
-				new Rota("excluir grupo", PROPRIETARIO, t -> api.excluir(t, grupo)),
+				new Rota("excluir grupo", CONFIGURAR, t -> api.excluir(t, grupo)),
 				// Permissões individuais (HU30).
-				new Rota("consultar permissões do usuário", PROPRIETARIO, t -> api.obter(t, usuario + "/permissoes")),
-				new Rota("definir permissões individuais", PROPRIETARIO,
+				new Rota("consultar permissões do usuário", CONFIGURAR, t -> api.obter(t, usuario + "/permissoes")),
+				new Rota("definir permissões individuais", CONFIGURAR,
 						t -> api.definirPermissoesIndividuais(t, alvo, List.of("CLIENTE_CRIAR"), List.of())),
 				new Rota("alterar escritório", PROPRIETARIO, t -> api.alterar(t, "/api/escritorio", """
 						{"nome": "Escritório renomeado"}""")),
@@ -546,6 +549,8 @@ class ControleDeAcessoIT {
 		String editar = membro("USUARIO_EDITAR");
 		String trocarGrupo = membro("USUARIO_GRUPO_TROCAR");
 		String desativar = membro("USUARIO_DESATIVAR");
+		// Quem configura só dá ou tira o que tem: com o catálogo inteiro, alcança as rotas de teste.
+		String configurar = membro(Arrays.stream(Permissao.values()).map(Permissao::name).toArray(String[]::new));
 
 		for (Rota rota : rotas()) {
 			String token = switch (rota.regra()) {
@@ -554,6 +559,7 @@ class ControleDeAcessoIT {
 				case "USUARIO_EDITAR" -> editar;
 				case "USUARIO_GRUPO_TROCAR" -> trocarGrupo;
 				case "USUARIO_DESATIVAR" -> desativar;
+				case CONFIGURAR -> configurar;
 				default -> proprietario;
 			};
 			assertThat(rota.com(token).getResponse().getStatus()).as(rota.descricao()).isBetween(200, 299);
@@ -746,6 +752,7 @@ class ControleDeAcessoIT {
 
 	@Test
 	void todasAsPermissoesSemSerProprietarioNaoDaoAcessoAsOperacoesDoDono() {
+		// Alterar o escritório e o backup continuam do dono; grupos e permissões são uma permissão.
 		String[] catalogo = Arrays.stream(Permissao.values()).map(Permissao::name).toArray(String[]::new);
 		String quaseDono = membro(catalogo);
 

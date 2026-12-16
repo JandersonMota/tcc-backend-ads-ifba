@@ -131,17 +131,41 @@ class PermissoesIndividuaisIT {
 	}
 
 	@Test
-	void proprietarioNaoRecebeExcecoesESoEleGerencia() {
+	void proprietarioNaoRecebeExcecoesESemAPermissaoDeConfigurarNinguemGerencia() {
 		MvcTestResult doDono = api.definirPermissoesIndividuais(proprietario, escritorio.usuarioId(), List.of(),
 				List.of("AUDITORIA_VISUALIZAR"));
 		assertThat(doDono).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 		assertThat(campo(doDono, "$.type")).isEqualTo("/problemas/permissoes-do-proprietario");
 
-		// Mesmo com USUARIO_EDITAR (e o catálogo inteiro), só o proprietário gerencia.
-		String quaseDono = tokenComTodasAsPermissoes();
+		// Com o catálogo inteiro menos USUARIO_PERMISSOES_CONFIGURAR, não gerencia.
+		String quaseDono = tokenComTodasAsPermissoesMenosConfigurar();
 		assertThat(api.obter(quaseDono, "/api/usuarios/" + joao + "/permissoes")).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(api.definirPermissoesIndividuais(quaseDono, joao, List.of("AUDITORIA_VISUALIZAR"), List.of()))
 				.hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
+	void quemRecebeAPermissaoDeConfigurarSoConcedeOQueTemENaoMexeNasProprias() {
+		String emailDaMaria = emailUnico();
+		UUID maria = api.membro(proprietario, emailDaMaria, "Usuário");
+		assertThat(api.definirPermissoesIndividuais(proprietario, maria,
+				List.of("USUARIO_PERMISSOES_CONFIGURAR", "CLIENTE_CRIAR"), List.of())).hasStatus(HttpStatus.OK);
+		String configuradora = api.token(emailDaMaria);
+
+		assertThat(api.obter(configuradora, "/api/usuarios/" + joao + "/permissoes")).hasStatus(HttpStatus.OK);
+		assertThat(api.definirPermissoesIndividuais(configuradora, joao, List.of("CLIENTE_CRIAR"), List.of()))
+				.hasStatus(HttpStatus.OK);
+
+		MvcTestResult foraDoAlcance = api.definirPermissoesIndividuais(configuradora, joao,
+				List.of("CLIENTE_CRIAR", "AUDITORIA_VISUALIZAR"), List.of());
+		assertThat(foraDoAlcance).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(campo(foraDoAlcance, "$.detail")).contains("AUDITORIA_VISUALIZAR");
+		MvcTestResult asProprias = api.definirPermissoesIndividuais(configuradora, maria,
+				List.of("USUARIO_PERMISSOES_CONFIGURAR"), List.of());
+		assertThat(asProprias).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(campo(asProprias, "$.type")).isEqualTo("/problemas/auto-alteracao-de-permissoes");
+		assertThat(JsonPath.<List<String>>read(ApoioApi.corpo(api.obter(proprietario,
+				"/api/usuarios/" + joao + "/permissoes")), "$.concedidas")).containsExactly("CLIENTE_CRIAR");
 	}
 
 	@Test
@@ -175,9 +199,9 @@ class PermissoesIndividuaisIT {
 		assertThat(registros.get(0).get("usuarioId")).isEqualTo(escritorio.usuarioId().toString());
 	}
 
-	private String tokenComTodasAsPermissoes() {
+	private String tokenComTodasAsPermissoesMenosConfigurar() {
 		String[] catalogo = java.util.Arrays.stream(br.com.juridora.autorizacao.dominio.modelo.Permissao.values())
-				.map(Enum::name).toArray(String[]::new);
+				.map(Enum::name).filter(nome -> !nome.equals("USUARIO_PERMISSOES_CONFIGURAR")).toArray(String[]::new);
 		UUID grupo = UUID.fromString(campo(api.criarGrupo(proprietario, "Quase dono", catalogo), "$.id"));
 		String emailDoQuaseDono = emailUnico();
 		assertThat(api.cadastrarUsuario(proprietario, emailDoQuaseDono, grupo)).hasStatus(HttpStatus.CREATED);

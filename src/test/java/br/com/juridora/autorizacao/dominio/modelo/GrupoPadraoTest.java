@@ -34,7 +34,7 @@ class GrupoPadraoTest {
 			if (grupo != GrupoPadrao.PROPRIETARIO) {
 				assertThat(grupo.permissoes()).doesNotContain(
 						Permissao.USUARIO_CRIAR, Permissao.USUARIO_EDITAR, Permissao.USUARIO_GRUPO_TROCAR,
-						Permissao.USUARIO_DESATIVAR,
+						Permissao.USUARIO_DESATIVAR, Permissao.USUARIO_PERMISSOES_CONFIGURAR,
 						Permissao.AUDITORIA_VISUALIZAR, Permissao.FINANCEIRO_EXCLUIR);
 			}
 		}

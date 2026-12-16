@@ -15,6 +15,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,10 +28,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Grupos do escritório. A listagem exige {@code USUARIO_CRIAR} ou {@code USUARIO_GRUPO_TROCAR}, porque
- * serve para escolher o grupo de um usuário (HU08, HU10). Consultar, criar, renomear, editar permissões e
- * excluir grupos são operações exclusivas do proprietário (HU09, RN04): nenhuma permissão
- * atribuível dá esse acesso (RN05). Grupo de outro escritório responde 404.
+ * Grupos do escritório. A listagem exige {@code USUARIO_CRIAR}, {@code USUARIO_GRUPO_TROCAR} ou
+ * {@code USUARIO_PERMISSOES_CONFIGURAR}, porque serve para escolher o grupo de um usuário (HU08, HU10).
+ * Consultar, criar, renomear, editar permissões e excluir grupos exigem
+ * {@code USUARIO_PERMISSOES_CONFIGURAR} (HU09), que o grupo ou a própria pessoa podem ter; quem não é o
+ * proprietário só dá ou tira as permissões que tem ({@link br.com.juridora.autorizacao.dominio.modelo.Permissao#conferirAlcance}).
+ * Grupo de outro escritório responde 404.
  */
 @RestController
 @RequestMapping("/api/grupos")
@@ -57,43 +61,48 @@ class GrupoController {
 	}
 
 	@GetMapping
-	@PreAuthorize("hasAnyAuthority('USUARIO_CRIAR', 'USUARIO_GRUPO_TROCAR')")
+	@PreAuthorize("hasAnyAuthority('USUARIO_CRIAR', 'USUARIO_GRUPO_TROCAR', 'USUARIO_PERMISSOES_CONFIGURAR')")
 	List<GrupoResponse> listar() {
 		return consultarGrupos.listar().stream().map(GrupoResponse::de).toList();
 	}
 
 	@GetMapping("/{id}")
-	@PreAuthorize("hasRole('PROPRIETARIO')")
+	@PreAuthorize("hasAuthority('USUARIO_PERMISSOES_CONFIGURAR')")
 	DetalheGrupoResponse detalhar(@PathVariable UUID id) {
 		return DetalheGrupoResponse.de(consultarGrupos.detalhar(id));
 	}
 
 	@PostMapping
-	@PreAuthorize("hasRole('PROPRIETARIO')")
+	@PreAuthorize("hasAuthority('USUARIO_PERMISSOES_CONFIGURAR')")
 	@ResponseStatus(HttpStatus.CREATED)
-	ResponseEntity<DetalheGrupoResponse> criar(@Valid @RequestBody CriarGrupoRequest request) {
-		DetalheGrupo novo = criarGrupo.criar(request.paraComando());
+	ResponseEntity<DetalheGrupoResponse> criar(@Valid @RequestBody CriarGrupoRequest request,
+			Authentication autenticacao) {
+		DetalheGrupo novo = criarGrupo.criar(request.paraComando(), autoridades(autenticacao));
 		return ResponseEntity.created(URI.create("/api/grupos/" + novo.id())).body(DetalheGrupoResponse.de(novo));
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize("hasRole('PROPRIETARIO')")
+	@PreAuthorize("hasAuthority('USUARIO_PERMISSOES_CONFIGURAR')")
 	DetalheGrupoResponse renomear(@PathVariable UUID id, @Valid @RequestBody RenomearGrupoRequest request) {
 		return DetalheGrupoResponse.de(renomearGrupo.renomear(id, request.nome()));
 	}
 
 	@PutMapping("/{id}/permissoes")
-	@PreAuthorize("hasRole('PROPRIETARIO')")
+	@PreAuthorize("hasAuthority('USUARIO_PERMISSOES_CONFIGURAR')")
 	DetalheGrupoResponse definirPermissoes(@PathVariable UUID id,
-			@Valid @RequestBody DefinirPermissoesRequest request) {
-		return DetalheGrupoResponse.de(definirPermissoes.definir(id, request.permissoes()));
+			@Valid @RequestBody DefinirPermissoesRequest request, Authentication autenticacao) {
+		return DetalheGrupoResponse.de(definirPermissoes.definir(id, request.permissoes(), autoridades(autenticacao)));
 	}
 
 	@DeleteMapping("/{id}")
-	@PreAuthorize("hasRole('PROPRIETARIO')")
+	@PreAuthorize("hasAuthority('USUARIO_PERMISSOES_CONFIGURAR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void excluir(@PathVariable UUID id) {
 		excluirGrupo.excluir(id);
+	}
+
+	static List<String> autoridades(Authentication autenticacao) {
+		return autenticacao.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
 	}
 
 }

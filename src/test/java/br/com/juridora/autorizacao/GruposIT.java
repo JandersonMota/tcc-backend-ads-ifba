@@ -251,10 +251,10 @@ class GruposIT {
 	// -------------------------------------------------------------- critério 4
 
 	@Test
-	void usuarioComTodasAsPermissoesQueNaoEProprietarioRecebe403() {
+	void semAPermissaoDeConfigurarMesmoComAsOutrasTodasRecebe403() {
 		UUID gerente = api.grupo(proprietario, "Gerente");
-		String todas = Arrays.stream(Permissao.values()).map(p -> "\"" + p.name() + "\"")
-				.reduce((a, b) -> a + ", " + b).orElseThrow();
+		String todas = Arrays.stream(Permissao.values()).filter(p -> p != Permissao.USUARIO_PERMISSOES_CONFIGURAR)
+				.map(p -> "\"" + p.name() + "\"").reduce((a, b) -> a + ", " + b).orElseThrow();
 		assertThat(api.alterar(proprietario, "/api/grupos/" + gerente + "/permissoes",
 				"{\"permissoes\": [" + todas + "]}")).hasStatus(HttpStatus.OK);
 		String email = emailUnico();
@@ -264,7 +264,7 @@ class GruposIT {
 
 		// Com USUARIO_CRIAR ou USUARIO_GRUPO_TROCAR, lista os grupos para atribuí-los (HU08)...
 		assertThat(api.obter(naoProprietario, "/api/grupos")).hasStatus(HttpStatus.OK);
-		// ...mas não os gerencia (RN04, RN05).
+		// ...mas não os gerencia sem USUARIO_PERMISSOES_CONFIGURAR (HU09).
 		List<MvcTestResult> exclusivas = List.of(
 				api.obter(naoProprietario, "/api/permissoes"),
 				api.obter(naoProprietario, "/api/grupos/" + personalizado),
@@ -276,6 +276,38 @@ class GruposIT {
 			assertThat(resposta).hasStatus(HttpStatus.FORBIDDEN);
 			assertThat(campo(resposta, "$.type")).isEqualTo("/problemas/sem-permissao");
 		});
+	}
+
+	@Test
+	void quemConfiguraPeloGrupoSoDaOuTiraOQueTem() {
+		api.grupoPersonalizado(proprietario, "Configuradores", "USUARIO_PERMISSOES_CONFIGURAR", "CLIENTE_VISUALIZAR",
+				"CLIENTE_CRIAR");
+		String email = emailUnico();
+		api.membro(proprietario, email, "Configuradores");
+		String configurador = api.token(email);
+		UUID financeiro = api.grupoPersonalizado(proprietario, "Financeiro", "FINANCEIRO_VISUALIZAR");
+		String uri = "/api/grupos/" + financeiro;
+
+		assertThat(api.obter(configurador, "/api/permissoes")).hasStatus(HttpStatus.OK);
+		assertThat(api.obter(configurador, uri)).hasStatus(HttpStatus.OK);
+		assertThat(api.criarGrupo(configurador, "Recepção", "CLIENTE_VISUALIZAR")).hasStatus(HttpStatus.CREATED);
+		// O que ele não tem fica onde está, mas ele mexe no resto do grupo.
+		assertThat(api.alterar(configurador, uri + "/permissoes",
+				"{\"permissoes\": [\"FINANCEIRO_VISUALIZAR\", \"CLIENTE_VISUALIZAR\"]}")).hasStatus(HttpStatus.OK);
+		assertThat(api.alterar(configurador, uri, "{\"nome\": \"Financeiro e clientes\"}")).hasStatus(HttpStatus.OK);
+
+		List<MvcTestResult> foraDoAlcance = List.of(
+				api.criarGrupo(configurador, "Auditores", "AUDITORIA_VISUALIZAR"),
+				api.alterar(configurador, uri + "/permissoes", "{\"permissoes\": [\"CLIENTE_VISUALIZAR\"]}"),
+				api.alterar(configurador, uri + "/permissoes",
+						"{\"permissoes\": [\"FINANCEIRO_VISUALIZAR\", \"CLIENTE_VISUALIZAR\", \"FINANCEIRO_CRIAR\"]}"));
+		assertThat(foraDoAlcance).allSatisfy(resposta -> {
+			assertThat(resposta).hasStatus(HttpStatus.FORBIDDEN);
+			assertThat(campo(resposta, "$.type")).isEqualTo("/problemas/sem-permissao");
+			assertThat(campo(resposta, "$.detail")).contains("Fora do seu alcance");
+		});
+		assertThat(JsonPath.<List<String>>read(corpo(api.obter(proprietario, uri)), "$.permissoes"))
+				.containsExactlyInAnyOrder("FINANCEIRO_VISUALIZAR", "CLIENTE_VISUALIZAR");
 	}
 
 	@Test
