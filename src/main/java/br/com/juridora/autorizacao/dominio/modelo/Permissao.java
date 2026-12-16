@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+import br.com.juridora.compartilhado.excecao.AcessoNegadoException;
 import br.com.juridora.compartilhado.excecao.ValidacaoException;
 
 /**
@@ -48,6 +49,11 @@ public enum Permissao {
 	USUARIO_GRUPO_TROCAR,
 	/** Desativar e reativar: usuário não é excluído (HU08). */
 	USUARIO_DESATIVAR,
+	/**
+	 * Configurar os grupos e as permissões individuais (HU09, HU30). Quem não é o proprietário só
+	 * dá ou tira o que tem e não mexe nas próprias permissões individuais.
+	 */
+	USUARIO_PERMISSOES_CONFIGURAR,
 
 	DASHBOARD_VISUALIZAR,
 
@@ -79,6 +85,34 @@ public enum Permissao {
 	/** Códigos das permissões, na ordem do catálogo. */
 	public static List<String> codigos(Collection<Permissao> permissoes) {
 		return permissoes.stream().sorted().map(Permissao::name).toList();
+	}
+
+	/**
+	 * Ninguém dá ou tira o que não tem: senão, quem configura as permissões poderia ampliar as
+	 * próprias por meio de outro grupo ou usuário. O proprietário tem o catálogo inteiro.
+	 *
+	 * @param alteradas as permissões que entram ou saem
+	 * @param doExecutor as autoridades de quem altera, como vêm do token
+	 * @throws AcessoNegadoException se alguma das alteradas faltar a quem altera
+	 */
+	public static void conferirAlcance(Set<Permissao> alteradas, Collection<String> doExecutor) {
+		List<String> fora = codigos(alteradas).stream().filter(codigo -> !doExecutor.contains(codigo)).toList();
+		if (!fora.isEmpty()) {
+			throw new AcessoNegadoException("Você só pode dar ou tirar permissões que você tem. Fora do seu alcance: "
+					+ String.join(", ", fora) + ".");
+		}
+	}
+
+	/** As que estão em um conjunto e não no outro: as que entram e as que saem. */
+	public static Set<Permissao> diferenca(Set<Permissao> antes, Set<Permissao> depois) {
+		Set<Permissao> diferenca = EnumSet.noneOf(Permissao.class);
+		diferenca.addAll(antes);
+		diferenca.addAll(depois);
+		Set<Permissao> nasDuas = EnumSet.noneOf(Permissao.class);
+		nasDuas.addAll(antes);
+		nasDuas.retainAll(depois);
+		diferenca.removeAll(nasDuas);
+		return diferenca;
 	}
 
 }

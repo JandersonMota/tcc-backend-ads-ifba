@@ -55,11 +55,13 @@ public class DefinirPermissoesIndividuaisCasoDeUso {
 	}
 
 	/**
+	 * @param doExecutor as autoridades de quem altera: só concede ou revoga o que ele tem
 	 * @throws ValidacaoException se uma lista faltar, uma permissão não existir ou aparecer nas duas listas
+	 * @throws br.com.juridora.compartilhado.excecao.AcessoNegadoException se uma permissão alterada faltar a quem altera
 	 */
 	@Transactional
 	public PermissoesDoUsuario definir(UUID grupoId, UUID usuarioId, Collection<String> concedidas,
-			Collection<String> revogadas) {
+			Collection<String> revogadas, Collection<String> doExecutor) {
 		if (concedidas == null || revogadas == null) {
 			throw new ValidacaoException("Informe as permissões concedidas e as revogadas (use [] para nenhuma).");
 		}
@@ -80,6 +82,9 @@ public class DefinirPermissoesIndividuaisCasoDeUso {
 		if (concedidasAnteriores.equals(novasConcedidas) && revogadasAnteriores.equals(novasRevogadas)) {
 			return ConsultarPermissoesDoUsuarioCasoDeUso.montar(grupo, usuarioId, atuais);
 		}
+		Set<Permissao> alteradas = Permissao.diferenca(concedidasAnteriores, novasConcedidas);
+		alteradas.addAll(Permissao.diferenca(revogadasAnteriores, novasRevogadas));
+		Permissao.conferirAlcance(alteradas, doExecutor);
 
 		List<PermissaoIndividual> novas = new ArrayList<>();
 		novasConcedidas.forEach(p -> novas.add(new PermissaoIndividual(usuarioId, p, TipoPermissaoIndividual.CONCEDIDA)));

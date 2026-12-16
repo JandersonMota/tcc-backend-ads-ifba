@@ -1,6 +1,7 @@
 package br.com.juridora.autorizacao.aplicacao.casodeuso;
 
 import java.time.Clock;
+import java.util.Collection;
 import java.util.Set;
 
 import br.com.juridora.autorizacao.GrupoCriadoEvent;
@@ -35,12 +36,15 @@ public class CriarGrupoCasoDeUso {
 	}
 
 	/**
+	 * @param doExecutor as autoridades de quem cria: o grupo só recebe permissões que ele tem
 	 * @throws br.com.juridora.compartilhado.excecao.ValidacaoException se o nome ou uma permissão forem inválidos
+	 * @throws br.com.juridora.compartilhado.excecao.AcessoNegadoException se uma permissão faltar a quem cria
 	 * @throws br.com.juridora.autorizacao.dominio.modelo.NomeDeGrupoJaUsadoException se o nome já existir
 	 */
 	@Transactional
-	public DetalheGrupo criar(CriarGrupoComando comando) {
+	public DetalheGrupo criar(CriarGrupoComando comando, Collection<String> doExecutor) {
 		Set<Permissao> permissoes = Permissao.dosCodigos(comando.permissoes());
+		Permissao.conferirAlcance(permissoes, doExecutor);
 		Grupo grupo = grupos.adicionar(Grupo.personalizado(comando.nome(), permissoes));
 		eventos.publishEvent(new GrupoCriadoEvent(tenantContext.tenantAtual(), grupo.getId(), grupo.getNome(),
 				Set.copyOf(Permissao.codigos(permissoes)), tenantContext.usuarioAtual(), relogio.instant()));

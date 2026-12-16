@@ -58,9 +58,11 @@ public interface AutorizacaoApi {
 	 * proprietário e está travado até o fim da transação. Publica
 	 * {@link PermissoesIndividuaisAlteradasEvent} se algo mudar.
 	 *
+	 * @param doExecutor as autoridades de quem altera: só concede ou revoga o que ele tem
 	 * @throws br.com.juridora.compartilhado.excecao.ValidacaoException se uma lista faltar, uma permissão não existir ou aparecer nas duas
+	 * @throws br.com.juridora.compartilhado.excecao.AcessoNegadoException se uma permissão alterada faltar a quem altera
 	 */
 	PermissoesDoUsuario definirPermissoesIndividuais(UUID grupoId, UUID usuarioId, Collection<String> concedidas,
-			Collection<String> revogadas);
+			Collection<String> revogadas, Collection<String> doExecutor);
 
 }

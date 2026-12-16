@@ -73,8 +73,8 @@ class AutorizacaoFachada implements AutorizacaoApi {
 
 	@Override
 	public PermissoesDoUsuario definirPermissoesIndividuais(UUID grupoId, UUID usuarioId,
-			Collection<String> concedidas, Collection<String> revogadas) {
-		return definirIndividuais.definir(grupoId, usuarioId, concedidas, revogadas);
+			Collection<String> concedidas, Collection<String> revogadas, Collection<String> doExecutor) {
+		return definirIndividuais.definir(grupoId, usuarioId, concedidas, revogadas, doExecutor);
 	}
 
 }
