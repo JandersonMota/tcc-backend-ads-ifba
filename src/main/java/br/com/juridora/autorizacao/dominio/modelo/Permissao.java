@@ -29,10 +29,11 @@ public enum Permissao {
 	ATIVIDADE_EXCLUIR,
 	ATIVIDADE_DELEGAR,
 
-	/** Ver as equipes vem de ATIVIDADE_VISUALIZAR (HU28). Editar inclui definir os membros. */
+	/** Ver as equipes vem de ATIVIDADE_VISUALIZAR (HU28). */
 	EQUIPE_CRIAR,
 	EQUIPE_EDITAR,
 	EQUIPE_EXCLUIR,
+	EQUIPE_MEMBROS_DEFINIR,
 
 	FINANCEIRO_VISUALIZAR,
 	FINANCEIRO_CRIAR,
@@ -42,8 +43,11 @@ public enum Permissao {
 
 	USUARIO_VISUALIZAR,
 	USUARIO_CRIAR,
-	/** Editar inclui trocar o grupo, desativar e reativar: usuário não é excluído (HU08, HU10). */
 	USUARIO_EDITAR,
+	/** Trocar o grupo do usuário (HU10); também lista os grupos para escolher. */
+	USUARIO_GRUPO_TROCAR,
+	/** Desativar e reativar: usuário não é excluído (HU08). */
+	USUARIO_DESATIVAR,
 
 	DASHBOARD_VISUALIZAR,
 
