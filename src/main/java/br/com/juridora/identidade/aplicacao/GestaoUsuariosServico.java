@@ -32,7 +32,7 @@ import org.springframework.transaction.support.TransactionOperations;
  * Gestão dos usuários do escritório (HU08, HU10, RF04): cadastrar, consultar, editar, trocar o
  * grupo, desativar e reativar. Tudo roda no tenant do token e sob RLS: usuário de outro
  * escritório não é encontrado e responde 404 (RN02). A permissão ({@code USUARIO_VISUALIZAR}
- * ou {@code USUARIO_CRIAR} e {@code USUARIO_EDITAR}) é exigida no controller.
+ * ou {@code USUARIO_CRIAR}, {@code USUARIO_EDITAR}, {@code USUARIO_GRUPO_TROCAR} e {@code USUARIO_DESATIVAR}) é exigida no controller.
  * <p>
  * Regras:
  * <ul>

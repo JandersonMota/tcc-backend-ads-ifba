@@ -27,8 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Equipes do escritório (HU28, RF21). Ver exige {@code ATIVIDADE_VISUALIZAR} (quem vê as
- * atividades vê para quem elas podem ir); criar, {@code EQUIPE_CRIAR}; editar e definir os membros,
- * {@code EQUIPE_EDITAR}; excluir, {@code EQUIPE_EXCLUIR} (por padrão, Proprietário e Gerente). Delegar a uma equipe é
+ * atividades vê para quem elas podem ir); criar, {@code EQUIPE_CRIAR}; editar,
+ * {@code EQUIPE_EDITAR}; excluir, {@code EQUIPE_EXCLUIR}; definir os membros, {@code EQUIPE_MEMBROS_DEFINIR} (por
+ * padrão, Proprietário e Gerente). Delegar a uma equipe é
  * {@code POST /api/atividades/{id}/delegar}. Equipe de outro escritório responde 404.
  */
 @RestController
@@ -83,7 +84,7 @@ class EquipeController {
 	}
 
 	@PutMapping("/{id}/membros")
-	@PreAuthorize("hasAuthority('EQUIPE_EDITAR')")
+	@PreAuthorize("hasAuthority('EQUIPE_MEMBROS_DEFINIR')")
 	@Operation(summary = "Substitui os membros da equipe",
 			description = "Conjunto inteiro; [] retira todos. Membro novo precisa ser usuário ativo (422); quem já "
 					+ "era continua, mesmo desativado. Quem sai continua responsável pelas atividades que assumiu.")

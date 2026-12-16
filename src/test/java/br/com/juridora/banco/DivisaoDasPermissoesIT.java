@@ -19,8 +19,9 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
 /**
- * V29: EQUIPE_GERENCIAR e USUARIO_GERENCIAR viram uma permissão por ação, nos grupos e nas
- * exceções individuais, sem ninguém perder acesso, e o RLS volta a ser forçado. O banco é
+ * V29 e V30: EQUIPE_GERENCIAR e USUARIO_GERENCIAR viram uma permissão por ação (V29), e definir os
+ * membros, trocar o grupo e desativar saem de editar (V30), nos grupos e nas exceções individuais, sem ninguém
+ * perder acesso, e o RLS volta a ser forçado. O banco é
  * migrado até a V28, recebe dados no formato antigo e só então vai até a última versão, como
  * aconteceria num ambiente já em uso. Flyway como {@code app_owner}, igual ao da aplicação.
  */
@@ -63,8 +64,8 @@ class DivisaoDasPermissoesIT {
 	@Test
 	void grupoComAPermissaoAntigaGanhaTodasAsNovas() throws SQLException {
 		assertThat(consultar("SELECT permissao FROM grupo_permissao WHERE grupo_id = '%s'".formatted(GERENTES)))
-				.containsExactlyInAnyOrder("EQUIPE_CRIAR", "EQUIPE_EDITAR", "EQUIPE_EXCLUIR", "USUARIO_CRIAR",
-						"USUARIO_EDITAR", "USUARIO_VISUALIZAR");
+				.containsExactlyInAnyOrder("EQUIPE_CRIAR", "EQUIPE_EDITAR", "EQUIPE_EXCLUIR", "EQUIPE_MEMBROS_DEFINIR",
+						"USUARIO_CRIAR", "USUARIO_EDITAR", "USUARIO_GRUPO_TROCAR", "USUARIO_DESATIVAR", "USUARIO_VISUALIZAR");
 		assertThat(consultar("SELECT permissao FROM grupo_permissao WHERE grupo_id = '%s'".formatted(LEITORES)))
 				.containsExactly("USUARIO_VISUALIZAR");
 	}
@@ -72,10 +73,11 @@ class DivisaoDasPermissoesIT {
 	@Test
 	void excecaoIndividualPassaParaCadaPermissaoNovaComOMesmoTipo() throws SQLException {
 		assertThat(consultar("SELECT permissao || ':' || tipo FROM permissao_individual WHERE usuario_id = '%s'"
-				.formatted(CONCEDIDO))).containsExactlyInAnyOrder("USUARIO_CRIAR:CONCEDIDA", "USUARIO_EDITAR:CONCEDIDA");
+				.formatted(CONCEDIDO))).containsExactlyInAnyOrder("USUARIO_CRIAR:CONCEDIDA", "USUARIO_EDITAR:CONCEDIDA",
+						"USUARIO_GRUPO_TROCAR:CONCEDIDA", "USUARIO_DESATIVAR:CONCEDIDA");
 		assertThat(consultar("SELECT permissao || ':' || tipo FROM permissao_individual WHERE usuario_id = '%s'"
 				.formatted(REVOGADO))).containsExactlyInAnyOrder("EQUIPE_CRIAR:REVOGADA", "EQUIPE_EDITAR:REVOGADA",
-						"EQUIPE_EXCLUIR:REVOGADA");
+						"EQUIPE_EXCLUIR:REVOGADA", "EQUIPE_MEMBROS_DEFINIR:REVOGADA");
 	}
 
 	@Test

@@ -28,8 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Usuários do escritório (HU08, HU10). Ler exige {@code USUARIO_VISUALIZAR}; cadastrar,
- * {@code USUARIO_CRIAR}; editar, trocar o grupo, desativar e reativar, {@code USUARIO_EDITAR}
- * (Matriz de Permissões). O
+ * {@code USUARIO_CRIAR}; editar, {@code USUARIO_EDITAR}; trocar o grupo, {@code USUARIO_GRUPO_TROCAR}; desativar e reativar,
+ * {@code USUARIO_DESATIVAR} (Matriz de Permissões). O
  * escritório vem do token; usuário de outro escritório responde 404.
  */
 @RestController
@@ -73,20 +73,20 @@ class UsuarioController {
 	}
 
 	@PutMapping("/{id}/grupo")
-	@PreAuthorize("hasAuthority('USUARIO_EDITAR')")
+	@PreAuthorize("hasAuthority('USUARIO_GRUPO_TROCAR')")
 	UsuarioResponse trocarGrupo(@PathVariable UUID id, @Valid @RequestBody TrocarGrupoRequest request) {
 		return UsuarioResponse.de(gestao.trocarGrupo(id, request.grupoId()));
 	}
 
 	@PostMapping("/{id}/desativar")
-	@PreAuthorize("hasAuthority('USUARIO_EDITAR')")
+	@PreAuthorize("hasAuthority('USUARIO_DESATIVAR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void desativar(@PathVariable UUID id) {
 		gestao.desativar(id);
 	}
 
 	@PostMapping("/{id}/reativar")
-	@PreAuthorize("hasAuthority('USUARIO_EDITAR')")
+	@PreAuthorize("hasAuthority('USUARIO_DESATIVAR')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void reativar(@PathVariable UUID id) {
 		gestao.reativar(id);
