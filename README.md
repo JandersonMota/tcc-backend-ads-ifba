@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/JandersonMota/tcc-backend-ads-ifba/actions/workflows/ci.yml/badge.svg)](https://github.com/JandersonMota/tcc-backend-ads-ifba/actions/workflows/ci.yml)
 
-Backend do **Juridora**, sistema web multi-tenant de gestão jurídica para escritórios de advocacia (MVP do TCC – ADS/IFBA).
+Backend do **Juridora**, sistema web multi-tenant de gestão jurídica para escritórios de advocacia (MVP do TCC – ADS/IFBA). A interface web (Angular 22) está em [`tcc-frontend-ads-ifba`](https://github.com/JandersonMota/tcc-frontend-ads-ifba), com o cliente TypeScript gerado da especificação OpenAPI desta API.
 
 Arquitetura: **monólito modular** (Spring Modulith) + **DDD** + **Hexagonal** (Ports and Adapters). As decisões estão em [`tcc-ads-ifba/README.md`](../tcc-ads-ifba/README.md) e em [`doc-mvp/04-arquitetura-e-design-tecnico`](../tcc-ads-ifba/doc-mvp/04-arquitetura-e-design-tecnico/).
 
@@ -16,6 +16,7 @@ Arquitetura: **monólito modular** (Spring Modulith) + **DDD** + **Hexagonal** (
 | Modularidade | Spring Modulith 2.2.0 (core, JPA, actuator, observability) |
 | Segurança | Spring Security 7.2 + JWT RS256 emitido pela aplicação (`JwtEncoder`) e validado pelo OAuth2 Resource Server (ADR-014) · Validation |
 | API | Spring Web MVC · SpringDoc OpenAPI 3.2.1 (Swagger UI) |
+| Armazenamento de documentos | Disco local (padrão) ou S3 compatível (AWS SDK v2: S3, MinIO, R2), escolhido por `juridora.armazenamento.tipo` (ADR-017) |
 | Observabilidade | Spring Boot Actuator |
 | Testes | JUnit 6 · Testcontainers 2 (PostgreSQL) · Spring Modulith Test · ArchUnit 1.5.1 (via Spring Modulith) · JaCoCo |
 
@@ -45,9 +46,16 @@ docker compose -f docker/docker-compose.yml down           # para (mantém os da
 docker compose -f docker/docker-compose.yml down -v        # para e apaga os dados
 ```
 
+Para subir também a API em contêiner (imagem do `Dockerfile` multi-stage, Temurin 25 JRE), use o perfil `api`; é o jeito usado para rodar o frontend localmente:
+
+```bash
+docker compose -f docker/docker-compose.yml --profile api up -d --build   # banco + API em localhost:8080
+docker compose -f docker/docker-compose.yml --profile api down
+```
+
 | Item | Valor |
 |---|---|
-| Contêiner / imagem | `juridora-postgres` / `postgres:18.7` |
+| Contêiner / imagem | `juridora-postgres` / `postgres:18.7` (com `--profile api`, também `juridora-api` / `juridora-api:local`) |
 | Host / porta / banco | `localhost` / `5432` / `juridora` |
 | Superusuário (só administração) | `postgres` / `POSTGRES_PASSWORD` |
 | Flyway (dono das tabelas) | `app_owner` / `APP_OWNER_SENHA` |
@@ -68,11 +76,13 @@ Configuração completa do ambiente: [`configuracao-do-ambiente.md`](../tcc-ads-
 
 ```
 tcc-backend-ads-ifba
+├── .claude/skills                     ← skills do projeto (arquitetura, Java/Spring) usadas pelo Claude Code
 ├── .github
 │   ├── workflows/ci.yml               ← CI: ./mvnw verify (JDK 25 + Testcontainers) a cada push e PR
-│   └── dependabot.yml                 ← atualizações semanais (Maven, actions, docker-compose)
+│   └── dependabot.yml                 ← atualizações semanais (Maven, actions, docker-compose, Dockerfile)
+├── Dockerfile                         ← imagem da API (build com JDK 25, execução com JRE 25, usuário sem privilégios)
 ├── docker
-│   ├── docker-compose.yml             ← contêiner juridora-postgres (PostgreSQL 18.7)
+│   ├── docker-compose.yml             ← juridora-postgres (PostgreSQL 18.7); juridora-api com --profile api
 │   ├── .env                           ← senhas, porta e perfil local (não versionado)
 │   ├── .env.example                   ← modelo do .env (versionado, sem segredos)
 │   └── postgres                       ← scripts de inicialização (usuários app_owner/app_user)
@@ -80,10 +90,14 @@ tcc-backend-ads-ifba
     ├── main
     │   ├── java/br/com/juridora
     │   │   ├── JuridoraApiApplication.java        ← classe principal (pacote raiz)
-    │   │   ├── compartilhado          ← módulo aberto (shared kernel): tipos base, exceções, TenantContext, segurança
+    │   │   ├── compartilhado          ← módulo aberto (shared kernel): tipos base, exceções, TenantContext, segurança, armazenamento, exportação
     │   │   │   ├── dominio
     │   │   │   ├── excecao
+    │   │   │   ├── armazenamento      ← porta ArmazenamentoDeArquivos (documentos e pacotes de portabilidade)
+    │   │   │   ├── exportacao         ← contrato FonteDeExportacao (cada módulo exporta as suas tabelas)
     │   │   │   └── infraestrutura
+    │   │   │       ├── armazenamento  ← adaptadores de disco e S3
+    │   │   │       ├── exportacao     ← LeitorDeTabelas (JDBC com cursor, só o tenant da transação)
     │   │   │       ├── tenant
     │   │   │       ├── seguranca
     │   │   │       └── web
@@ -94,15 +108,15 @@ tcc-backend-ads-ifba
     │   │   ├── processo               ← DDD completo
     │   │   ├── atividade              ← DDD completo
     │   │   ├── financeiro             ← DDD completo
-    │   │   ├── documento              ← simplificado (+ adaptador/saida/armazenamento)
+    │   │   ├── documento              ← simplificado (armazenamento em compartilhado.armazenamento)
     │   │   ├── notificacao            ← simplificado (+ entrada/evento, saida/email)
     │   │   ├── auditoria              ← simplificado (+ entrada/evento)
-    │   │   ├── portabilidade          ← aplicacao + adaptador (sem domínio próprio)
+    │   │   ├── portabilidade          ← simplificado: backup e exportação (HU35), pacote ZIP gerado em segundo plano
     │   │   └── painel                 ← dashboard (HU26): aplicacao + adaptador/entrada/web, só leitura pelas APIs dos demais
     │   └── resources
     │       ├── application.yaml       ← configuração (perfis em application-{perfil}.yaml)
     │       ├── application-local.yaml ← perfil local: banco do docker-compose
-    │       └── db/migration           ← migrações Flyway (V{n}__descricao.sql), com RLS; V1 = event_publication (Spring Modulith), V2 = escritorio
+    │       └── db/migration           ← migrações Flyway (V{n}__descricao.sql), com RLS; V1 = event_publication (Spring Modulith), V2 = escritorio, … V30 (a mais recente)
     └── test
         ├── java/br/com/juridora
         │   ├── TestcontainersConfiguration.java     ← PostgreSQL em contêiner; Flyway como app_owner, aplicação como app_user (sem BYPASSRLS)
@@ -137,7 +151,7 @@ processo
 
 ### Módulo simplificado
 
-`identidade`, `cliente`, `documento`, `notificacao`, `auditoria`:
+`identidade`, `cliente`, `documento`, `notificacao`, `auditoria`, `portabilidade` e `painel` (este só leitura, sem tabelas nem domínio):
 
 ```
 cliente
