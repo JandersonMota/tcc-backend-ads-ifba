@@ -116,7 +116,7 @@ tcc-backend-ads-ifba
     │   └── resources
     │       ├── application.yaml       ← configuração (perfis em application-{perfil}.yaml)
     │       ├── application-local.yaml ← perfil local: banco do docker-compose
-    │       └── db/migration           ← migrações Flyway (V{n}__descricao.sql), com RLS; V1 = event_publication (Spring Modulith), V2 = escritorio, … V30 (a mais recente)
+    │       └── db/migration           ← migrações Flyway (V{n}__descricao.sql), com RLS; V1 = event_publication (Spring Modulith), V2 = escritorio, … V31 (a mais recente)
     └── test
         ├── java/br/com/juridora
         │   ├── TestcontainersConfiguration.java     ← PostgreSQL em contêiner; Flyway como app_owner, aplicação como app_user (sem BYPASSRLS)
