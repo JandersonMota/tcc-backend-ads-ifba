@@ -59,7 +59,7 @@ class AtividadeDelegadaListener {
 
 - Os eventos implementam `compartilhado.dominio.EventoDominio` (`tenantId()`, `ocorridoEm()`).
 - O listener executa **após o commit**, de forma assíncrona (`@Async` + `@TransactionalEventListener`; habilitar `@EnableAsync`).
-- Usar o **Event Publication Registry** do Spring Modulith (`spring-modulith-starter-jpa`), que persiste a publicação e permite reprocessar eventos cujo consumidor falhou, garantindo que não sejam perdidos.
+- Usar o **Event Publication Registry** do Spring Modulith (`spring-modulith-starter-jpa`), que persiste a publicação e permite reprocessar eventos cujo consumidor falhou, garantindo que não sejam perdidos. Com `completion-mode: delete`, a publicação entregue é apagada e a tabela guarda só as pendentes.
 - Como o consumidor não tem JWT, ele **define o tenant a partir do `tenantId` do evento** com `TenantContext.executarComo` e só então chama o caso de uso `@Transactional`.
 - **Não use `@ApplicationModuleListener` em listeners que acessam dados**: ele abre a transação (`REQUIRES_NEW`) *antes* do corpo do método, quando ainda não há tenant, e o `executarComo` falha com `IllegalStateException` (ver `multi-tenancy.md`, "Tenant antes da transação").
 

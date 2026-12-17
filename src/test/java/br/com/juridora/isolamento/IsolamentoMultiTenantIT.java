@@ -229,7 +229,9 @@ class IsolamentoMultiTenantIT {
 
 	private UUID criarEscritorio(String nome) {
 		UUID id = UUID.randomUUID();
-		jdbc.update("INSERT INTO escritorio (id, nome) VALUES (?, ?)", id, nome);
+		// RLS do escritório: o INSERT só passa no tenant do próprio escritório novo, como no cadastro.
+		tenantContext.executarComo(id, null, () -> transacao.executeWithoutResult(
+				status -> jdbc.update("INSERT INTO escritorio (id, nome) VALUES (?, ?)", id, nome)));
 		return id;
 	}
 

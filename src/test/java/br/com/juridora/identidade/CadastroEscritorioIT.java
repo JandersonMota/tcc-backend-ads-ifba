@@ -72,8 +72,8 @@ class CadastroEscritorioIT {
 			UUID escritorioId = UUID.fromString(campo(resposta, "escritorioId"));
 			UUID usuarioId = UUID.fromString(campo(resposta, "usuarioId"));
 
-			Map<String, Object> escritorio = jdbc.queryForMap("SELECT nome, plano, ativo FROM escritorio WHERE id = ?",
-					escritorioId);
+			Map<String, Object> escritorio = noTenant(escritorioId, () -> jdbc.queryForMap(
+					"SELECT nome, plano, ativo FROM escritorio WHERE id = ?", escritorioId));
 			assertThat(escritorio).containsEntry("nome", "Silva Advogados")
 					.containsEntry("plano", "FREE")
 					.containsEntry("ativo", true);
@@ -123,7 +123,8 @@ class CadastroEscritorioIT {
 
 			assertThat(resposta).hasStatus(HttpStatus.CREATED);
 			assertThat(campo(resposta, "escritorioId")).isNotEqualTo(forjado.toString());
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM escritorio WHERE id = ?", Long.class, forjado))
+			assertThat(noTenant(forjado,
+					() -> jdbc.queryForObject("SELECT count(*) FROM escritorio WHERE id = ?", Long.class, forjado)))
 					.isZero();
 		}
 

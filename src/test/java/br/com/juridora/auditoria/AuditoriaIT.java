@@ -171,15 +171,16 @@ class AuditoriaIT {
 	}
 
 	@Test
-	void entregaPassaPeloRegistroDePublicacoesEFicaConcluida() {
+	void entregaPassaPeloRegistroDePublicacoesESaiDele() {
 		UUID grupo = api.grupoPersonalizado(proprietario, "Financeiro");
 		api.registrosDeAuditoria(proprietario, "entidadeId=" + grupo, 1);
 
 		// Se a gravação falhasse, a publicação ficaria pendente e seria reentregue ao reiniciar.
-		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(jdbc.queryForList("""
-				SELECT completion_date IS NOT NULL FROM event_publication
-				WHERE listener_id LIKE '%AuditoriaListener%' AND serialized_event LIKE ?""", Boolean.class,
-				"%" + grupo + "%")).containsExactly(true));
+		// Entregue, ela é apagada (completion-mode: delete).
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(jdbc.queryForObject("""
+				SELECT count(*) FROM event_publication
+				WHERE listener_id LIKE '%AuditoriaListener%' AND serialized_event LIKE ?""", Long.class,
+				"%" + grupo + "%")).isZero());
 	}
 
 	// ---------------------------------------------------------------- filtros
