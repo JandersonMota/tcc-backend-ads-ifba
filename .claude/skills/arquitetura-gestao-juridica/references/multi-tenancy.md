@@ -32,7 +32,7 @@ A infraestrutura já está implementada (HU03, ADR-012) em `compartilhado`. **Re
   - listener de evento: a partir de `evento.tenantId()` (ver `comunicacao-eventos.md`);
   - testes: diretamente.
 - Casos de uso e domínio **leem** (`tenantAtual()`, `usuarioAtual()`), nunca definem.
-- Operações sem tenant (criar escritório, login) são exceções explícitas e ficam restritas aos módulos `escritorio` e `identidade`. No login, a única leitura sem tenant é a função `credencial_por_email` (`V5`, ADR-015); na limpeza do logout, a função `remover_tokens_revogados_vencidos` (`V6`, ADR-016), que só apaga revogações vencidas. Nunca crie outra política ou função que ignore o RLS sem uma ADR.
+- Operações sem tenant (criar escritório, login) são exceções explícitas e ficam restritas aos módulos `escritorio` e `identidade`. No login, a única leitura sem tenant é a função `credencial_por_email` (`V5`, ADR-015); na limpeza do logout, a função `remover_tokens_revogados_vencidos` (`V6`, ADR-016), que só apaga revogações vencidas; nas tarefas agendadas, `remover_notificacoes_lidas` (`V27`) e `encerrar_solicitacoes_portabilidade` (`V28`), todas `SECURITY DEFINER`. Nunca crie outra política ou função que ignore o RLS sem uma ADR.
 
 ```java
 // leitura (caso de uso, adaptador)
@@ -117,7 +117,7 @@ Cuidados:
 
 ## Migrações Flyway
 
-- Padrão de nome: `V{n}__criar_{tabela}.sql`. Já existem `V1__criar_event_publication.sql` (Spring Modulith), `V2__criar_escritorio.sql`, `V3__criar_usuario.sql` e `V4__criar_grupo.sql` (HU05) , `V5__criar_funcao_credencial_login.sql` (HU06) , `V6__criar_token_revogado.sql` (HU07) , `V7__adicionar_sessoes_validas_desde_usuario.sql` (HU08) e `V8__nome_grupo_unico_sem_caixa.sql` (HU09); a próxima é `V9`. Alteração de tabela existente usa `V{n}__adicionar_{coluna}_{tabela}.sql`.
+- Padrão de nome: `V{n}__criar_{tabela}.sql`. Já existem `V1__criar_event_publication.sql` (Spring Modulith), `V2__criar_escritorio.sql`, `V3__criar_usuario.sql` e `V4__criar_grupo.sql` (HU05) , `V5__criar_funcao_credencial_login.sql` (HU06) , `V6__criar_token_revogado.sql` (HU07) , `V7__adicionar_sessoes_validas_desde_usuario.sql` (HU08), `V8__nome_grupo_unico_sem_caixa.sql` (HU09) e assim por diante, uma ou mais por HU, até `V30__separar_acoes_de_equipe_e_usuario.sql`. Confira a última em `src/main/resources/db/migration` (e nos PRs abertos) antes de criar a próxima. Migração que converte dados de tabela com `FORCE ROW LEVEL SECURITY` (sem tenant) tira o `FORCE` e o devolve na mesma transação (V29, V30). Alteração de tabela existente usa `V{n}__adicionar_{coluna}_{tabela}.sql`.
 - Uma migração aplicada nunca é editada; correções vão em nova versão.
 - Toda tabela de negócio nasce com `tenant_id`, índice e RLS na **mesma** migração.
 - Tabelas pertencem a um único módulo; não crie FKs entre tabelas de módulos diferentes (exceto para `escritorio`, que é referência comum).
@@ -130,14 +130,15 @@ O MVP exige controle granular de permissões com grupos (módulo `autorizacao`).
 
 Convenção (catálogo e grupos padrão em `doc-mvp/10-seguranca-e-conformidade/matriz-de-permissoes.md`, no repositório `tcc-ads-ifba`):
 - Permissões no formato `RECURSO_ACAO` em português, conforme o projeto completo (ex.: `PROCESSO_CRIAR`, `CLIENTE_VISUALIZAR`, `FINANCEIRO_PAGAMENTO_REGISTRAR`).
-- Usuário pertence a grupos; grupos agregam permissões; as permissões efetivas viram authorities no token ou são carregadas na autenticação.
-- **Todo** endpoint declara `@PreAuthorize` (HU11): `hasAuthority('RECURSO_ACAO')`/`hasAnyAuthority` com permissão do enum `Permissao`, `hasRole('PROPRIETARIO')` para operações exclusivas do dono, `isAuthenticated()` para o que é do próprio usuário e `permitAll()` só para rotas que também estão na lista pública da `SegurancaConfiguracao`. O `ControleDeAcessoTest` reprova endpoint sem regra ou com permissão/papel desconhecido; acrescente a rota nova à tabela `rotas()` do `ControleDeAcessoIT`.
+- Uma permissão por ação (V29/V30), para caber nas colunas da matriz de grupos. Permissão nova entra no enum `Permissao` (catálogo, 30 hoje), no `GrupoPadrao` se algum grupo padrão a tiver e no `compartilhado/permissoes.ts` do frontend.
+- Usuário pertence a um grupo; o grupo agrega permissões; as efetivas (grupo + concedidas − revogadas, `PermissoesEfetivas`, RN06) vão para a claim `permissoes` do token no login. Quem configura grupos ou exceções (`USUARIO_PERMISSOES_CONFIGURAR`) só dá ou tira o que tem (`Permissao.conferirAlcance`, autoridades do token passadas pelo controller).
+- **Todo** endpoint declara `@PreAuthorize` (HU11): `hasAuthority('RECURSO_ACAO')`/`hasAnyAuthority` com permissão do enum `Permissao`, `hasRole('PROPRIETARIO')` para operações exclusivas do dono, `isAuthenticated()` para o que é do próprio usuário, `@responsavelDaAtividade.eh(#id)` (única regra de recurso aceita, `REGRAS_DE_RECURSO`, combinada com `or` a uma permissão) e `permitAll()` só para rotas que também estão na lista pública da `SegurancaConfiguracao`. O `ControleDeAcessoTest` reprova endpoint sem regra ou com permissão/papel desconhecido; acrescente a rota nova à tabela `rotas()` do `ControleDeAcessoIT`.
 
 Respostas:
 - Sem permissão → **403**.
 - Recurso de outro escritório → **404** (com o filtro de tenant, o recurso simplesmente não é encontrado; não revele que existe).
 
-Exceções de `compartilhado.excecao`, traduzidas pelo `TratadorErros` (`type` `/problemas/<tipo>`): `ValidacaoException` 400, `AutenticacaoException` 401, `AcessoNegadoException` 403 (regra que depende do recurso, ex.: só o proprietário altera o próprio cadastro), `RecursoNaoEncontradoException` 404 (crie uma subclasse por recurso, ex.: `UsuarioNaoEncontradoException`), `ConflitoException` 409, `RegraNegocioException` 422 (ex.: limite do plano) e `LimiteExcedidoException` 429.
+Exceções de `compartilhado.excecao`, traduzidas pelo `TratadorErros` (`type` `/problemas/<tipo>`): `ValidacaoException` 400, `AutenticacaoException` 401, `AcessoNegadoException` 403 (regra que depende do recurso, ex.: só o proprietário altera o próprio cadastro), `RecursoNaoEncontradoException` 404 (crie uma subclasse por recurso, ex.: `UsuarioNaoEncontradoException`), `ConflitoException` 409, `RecursoExpiradoException` 410, `ConteudoMuitoGrandeException` 413, `ConteudoNaoSuportadoException` 415, `RegraNegocioException` 422 (ex.: limite do plano) e `LimiteExcedidoException` 429.
 
 Limites do plano (RN09): leia com `EscritorioApi.limitesDoPlano()` e conte os ativos sob uma trava consultiva por tenant (`pg_advisory_xact_lock`), como em `JpaUsuarioRepositorio.contarAtivosComTrava()`, para que duas criações simultâneas não passem juntas do limite.
 
