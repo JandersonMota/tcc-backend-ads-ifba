@@ -113,6 +113,7 @@ Cuidados:
 - Índices e chaves únicas de negócio começam por `tenant_id` (ex.: `UNIQUE (tenant_id, numero)`). Exceção: `usuario.email` é único na plataforma (`uk_usuario_email`); a restrição vale para a tabela inteira mesmo com RLS.
 - **Tabelas de coleção** (`@ElementCollection`, ex.: `grupo_permissao`): o Hibernate não preenche `@TenantId` nelas. Use `tenant_id UUID NOT NULL DEFAULT NULLIF(current_setting('app.tenant_id', true), '')::uuid`; o `WITH CHECK` continua validando (ver `V4__criar_grupo.sql`).
 - Toda tabela com `tenant_id` precisa de RLS `ENABLE` + `FORCE` e de política: o `RlsTodaTabelaNegocioIT` falha caso contrário.
+- **Chave estrangeira dentro do módulo inclui o tenant**: `FOREIGN KEY (tenant_id, x_id) REFERENCES pai (tenant_id, id)`, e o pai tem `UNIQUE (tenant_id, id)` (V31). A verificação de chave estrangeira ignora o RLS; só a chave composta impede a linha de um escritório de apontar para a de outro (`IntegridadePorTenantIT`).
 - O modelo de referência, testado, é `src/test/resources/db/migration-teste/V9999__criar_registro_isolamento.sql`.
 
 ## Migrações Flyway
@@ -121,7 +122,7 @@ Cuidados:
 - Uma migração aplicada nunca é editada; correções vão em nova versão.
 - Toda tabela de negócio nasce com `tenant_id`, índice e RLS na **mesma** migração.
 - Tabelas pertencem a um único módulo; não crie FKs entre tabelas de módulos diferentes (exceto para `escritorio`, que é referência comum).
-- `escritorio` não tem RLS por `tenant_id` (é o próprio tenant).
+- `escritorio` não tem `tenant_id` (é o próprio tenant), mas tem RLS por `id = app.tenant_id` (V31): o cadastro público define o tenant do escritório novo antes do `INSERT`, e o `app_user` não exclui escritório.
 - Migrações só de teste ficam em `src/test/resources/db/migration-teste`, com versão alta (`V9999`).
 
 ## Autorização
