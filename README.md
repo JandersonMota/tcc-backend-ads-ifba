@@ -10,7 +10,7 @@ Arquitetura: **monólito modular** (Spring Modulith) + **DDD** + **Hexagonal** (
 
 | Item | Tecnologia |
 |---|---|
-| Linguagem / build | Java 25 (LTS) · Maven 3.10.2 (Maven Wrapper incluído) |
+| Linguagem / build | Java 25 (LTS) · Maven 3.10.3 (Maven Wrapper incluído) |
 | Framework | Spring Boot 4.2.0 (Spring Framework 7.1) |
 | Persistência | Spring Data JPA / Hibernate 7.4 · PostgreSQL · Flyway 12.11 |
 | Modularidade | Spring Modulith 2.2.0 (core, JPA, actuator, observability) |
