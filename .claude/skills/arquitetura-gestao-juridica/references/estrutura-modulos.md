@@ -68,7 +68,7 @@ Regras:
 
 ## Módulo simplificado
 
-Usado em `cliente`, `identidade`, `documento`, `notificacao`, `auditoria`, `portabilidade` e cadastros auxiliares (categorias).
+Usado em `cliente`, `identidade`, `documento`, `notificacao`, `auditoria`, `portabilidade` e `painel`. As categorias e os centros de custo (HU31) acabaram como agregados do `financeiro`.
 
 ```
 cliente
@@ -80,7 +80,7 @@ cliente
     └── saida/persistencia
 ```
 
-Mantém a separação entre `dominio`, `aplicacao` e `adaptador`, mas sem agregados elaborados nem CQRS. Variações previstas: `documento` tem também `adaptador/saida/armazenamento`; `notificacao` e `auditoria` têm `adaptador/entrada/evento` (listeners); `portabilidade` não tem domínio próprio; `painel` (dashboard, HU26) também não: só `aplicacao` e `adaptador/entrada/web`, lendo as APIs públicas dos outros módulos.
+Mantém a separação entre `dominio`, `aplicacao` e `adaptador`, mas sem agregados elaborados nem CQRS. Variações: `documento` guarda o conteúdo pela porta `ArmazenamentoDeArquivos` do `compartilhado.armazenamento` (adaptadores de disco e S3 em `compartilhado.infraestrutura.armazenamento`), sem adaptador de armazenamento próprio; `notificacao`, `auditoria` e `portabilidade` têm `adaptador/entrada/evento` (listeners) e `notificacao` e `portabilidade` também `adaptador/entrada/agendamento` (limpeza e manutenção agendadas); `notificacao/adaptador/saida/email` está reservado (só `package-info`, o MVP não envia e-mail); `portabilidade` tem `adaptador/saida/arquivo` (o ZIP); `painel` (dashboard, HU26) não tem domínio nem tabelas: só `aplicacao` e `adaptador/entrada/web`, lendo as APIs públicas dos outros módulos.
 
 ## API pública do módulo
 
@@ -146,7 +146,7 @@ Isso permite trocar o provedor e usar implementações falsas nos testes.
 
 ## Frontend
 
-Estrutura prevista (framework a definir), também em português:
+Angular 22 + Angular Material 22, no repositório `tcc-frontend-ads-ifba`, que consome esta API pelo cliente TypeScript gerado de `/v3/api-docs` (ng-openapi-gen). Estrutura prevista, também em português:
 
 ```
 src/

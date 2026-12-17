@@ -18,12 +18,9 @@ Nunca acesse repositório, entidade ou tabela de outro módulo.
 ```java
 package br.com.juridora.atividade;
 
-public record AtividadeDelegadaEvent(
-        UUID tenantId,
-        UUID atividadeId,
-        UUID delegadoPara,
-        UUID executadoPor,
-        Instant ocorridoEm) {}
+public record AtividadeDelegadaEvent(UUID tenantId, UUID atividadeId, String titulo, UUID responsavelAnterior,
+        UUID responsavelId, UUID equipeAnterior, UUID equipeId, UUID delegadoPor, Instant ocorridoEm)
+        implements EventoDominio {}
 ```
 
 Publicação, dentro do caso de uso transacional:
@@ -38,7 +35,7 @@ public void executar(DelegarAtividadeComando comando) {
 }
 ```
 
-Consumo em outro módulo:
+Consumo em outro módulo (esquema; no código, a `notificacao` tem um só `NotificacoesListener` que chama o `GerarNotificacoesServico`):
 
 ```java
 package br.com.juridora.notificacao.adaptador.entrada.evento;
@@ -96,7 +93,7 @@ financeiro ──(PagamentoRegistradoEvent)──► auditoria
 
 - O backup oferecido pelo sistema é dos **dados do escritório** (todos os registros do seu `tenant_id`), não do banco inteiro.
 - Backup e exportação são unificados no módulo **`portabilidade`** (estrutura simplificada).
-- `portabilidade` **não lê tabelas de outros módulos diretamente**: obtém os dados pela API pública de cada módulo (ex.: método de exportação por tenant).
-- Acesso restrito a quem tem a permissão correspondente (ex.: proprietário do escritório), e a operação gera evento de auditoria.
-- Formato do arquivo (JSON, CSV compactado etc.) ainda não foi definido: pergunte ao usuário.
+- `portabilidade` **não lê tabelas de outros módulos diretamente**: cada módulo exporta as suas por uma `FonteDeExportacao` (contrato em `compartilhado.exportacao`), implementada no próprio `adaptador.saida.persistencia` com o `LeitorDeTabelas` (`compartilhado.infraestrutura.exportacao`: JDBC com cursor, só o tenant da transação, sem `tenant_id`). Tabela nova com dados do escritório entra na fonte do seu módulo; segredos (`senha_hash`, `chave_armazenamento`) nunca saem.
+- Só o proprietário (`hasRole('PROPRIETARIO')`, RN04) pede, acompanha e baixa; pedido e download geram auditoria (`PORTABILIDADE_SOLICITADA`/`PORTABILIDADE_BAIXADA`).
+- Formato (HU35): pacote ZIP gerado em segundo plano (`PortabilidadeSolicitadaEvent` → `GerarPacoteListener`), com `manifesto.json`; backup em JSON com os arquivos dos documentos, exportação dos conjuntos escolhidos em CSV ou JSON. O arquivo fica 7 dias; não há restauração.
 - Backup do banco inteiro (`pg_dump`, snapshot) é **infraestrutura**: não implemente como funcionalidade de negócio nem exponha a usuários.
