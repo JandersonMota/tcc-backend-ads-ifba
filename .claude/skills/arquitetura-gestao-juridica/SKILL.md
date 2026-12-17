@@ -14,7 +14,7 @@ Você implementa e revisa código de um **SaaS multi-tenant para escritórios de
 | Item | Tecnologia |
 |---|---|
 | Linguagem | Java 25 (LTS) |
-| Build | Maven 3.10.2 |
+| Build | Maven 3.10.3 |
 | IDE | IntelliJ IDEA |
 | Framework | Spring Boot 4.2.0, Spring Data JPA / Hibernate 7.4, Spring Modulith 2.2.0, Spring Security 7.2 + JWT (OAuth2 Resource Server), SpringDoc OpenAPI 3.2.1, Spring Boot Actuator |
 | Banco | PostgreSQL + Flyway |
