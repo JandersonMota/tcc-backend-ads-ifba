@@ -20,9 +20,9 @@ Você implementa e revisa código de um **SaaS multi-tenant para escritórios de
 | Banco | PostgreSQL + Flyway |
 | Testes | JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit |
 | Containers | Docker |
-| Frontend | a definir |
+| Frontend | Angular 22 + Angular Material 22 (repositório `tcc-frontend-ads-ifba`), com o cliente TypeScript gerado do OpenAPI |
 
-Itens marcados como "a definir" no README (ex.: framework do frontend) **não devem ser escolhidos por conta própria**: pergunte ao usuário ou registre a premissa. O emissor do JWT já foi decidido: próprio, com `JwtEncoder` (ADR-014).
+Itens marcados como "a definir" no README **não devem ser escolhidos por conta própria**: pergunte ao usuário ou registre a premissa. O frontend já foi decidido (Angular, repositório próprio). O emissor do JWT já foi decidido: próprio, com `JwtEncoder` (ADR-014).
 
 ## Regras invioláveis
 
@@ -41,7 +41,7 @@ Itens marcados como "a definir" no README (ex.: framework do frontend) **não de
 
 | Módulo | Responsabilidade | Abordagem |
 |---|---|---|
-| `compartilhado` | Tipos base, exceções, infraestrutura comum (contexto de tenant) | — |
+| `compartilhado` | Tipos base, exceções, infraestrutura comum (tenant, segurança, web), porta de armazenamento de arquivos (disco ou S3) e contrato de exportação | — |
 | `identidade` | Cadastro, login, emissão/validação de credenciais | Simplificada |
 | `escritorio` | Escritórios (tenants) | DDD completo |
 | `autorizacao` | Grupos, permissões, controle de acesso | DDD completo |
