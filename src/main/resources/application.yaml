@@ -49,10 +49,14 @@ spring:
         await-termination: true
         await-termination-period: 10s
 
+# Documentação da API desligada por padrão (produção): expõe todo o contrato. Ligada no perfil
+# "local" e nos testes (src/test/resources/config/application.yaml), de onde o frontend gera o cliente.
 springdoc:
   api-docs:
+    enabled: false
     path: /v3/api-docs
   swagger-ui:
+    enabled: false
     path: /swagger-ui.html
 
 management:
