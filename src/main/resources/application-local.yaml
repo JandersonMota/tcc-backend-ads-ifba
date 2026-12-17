@@ -12,3 +12,10 @@ spring:
     # O Flyway conecta como app_owner, dono das tabelas e das políticas de RLS.
     user: app_owner
     password: ${APP_OWNER_SENHA:app_owner}
+
+# Documentação da API (Swagger UI e /v3/api-docs) só em desenvolvimento.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

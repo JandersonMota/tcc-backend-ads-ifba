@@ -64,6 +64,8 @@ docker compose -f docker/docker-compose.yml --profile api down
 
 Senhas, portas e chaves do JWT ficam em `docker/.env`, que **não é versionado** (está no `.gitignore`), copiado de `docker/.env.example`. As três senhas (`POSTGRES_PASSWORD`, `APP_OWNER_SENHA`, `APP_USER_SENHA`) são obrigatórias: sem elas o compose não sobe. Fora do Docker, o perfil `local` ainda aceita `app_owner`/`app_user` como padrão, só para desenvolvimento. O IntelliJ pode carregá-lo na configuração de execução (EnvFile). Os usuários são criados por `docker/postgres/01-criar-usuarios.sh` apenas na primeira criação do volume. Depois de mudar o script ou as senhas, rode `down -v` para recriar o banco.
 
+A documentação da API só existe no perfil `local` e nos testes (`./mvnw spring-boot:test-run`); sem perfil, como em produção, ela fica desligada.
+
 | Endereço | Conteúdo |
 |---|---|
 | `http://localhost:8080/swagger-ui.html` | Swagger UI |

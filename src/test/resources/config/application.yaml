@@ -1,0 +1,7 @@
+# Somado ao application.yaml principal nos testes e no ./mvnw spring-boot:test-run.
+# Documentação da API ligada, como no perfil "local" (DocumentacaoApiIT, cliente do frontend).
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
